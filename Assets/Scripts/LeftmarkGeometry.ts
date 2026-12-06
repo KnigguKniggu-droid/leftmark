@@ -176,3 +176,52 @@ export function beadTrailDistanceCm(headDistanceCm: number, k: number, gapCm: nu
   const d = headDistanceCm - k * Math.max(0, gapCm)
   return d > 0 ? d : -1
 }
+
+/** Off the look direction by more than this (horizontal) the first-run panel is outside the view. */
+const PANEL_RECALL_DEG = 25
+/** Nearer than this it is too close to read; farther than this it is out of easy reach. */
+const PANEL_RECALL_NEAR_CM = 35
+const PANEL_RECALL_FAR_CM = 120
+/** Higher or lower than the eyes by more than this: the wearer sat down or stood up. */
+const PANEL_RECALL_HEIGHT_CM = 40
+const PANEL_RECALL_HOLD_S = 1
+
+/**
+ * First-run panel recall (pure, Node-tested). With no mark yet the panel is the only thing in the
+ * Lens, so it must not be left behind: when it has been out of view or out of reach for 1 s, Main
+ * places it in front of the wearer again. This also corrects a first frame with a head pose that
+ * was not ready. The angle is horizontal only: looking down at the task does not move the panel.
+ */
+export class PanelRecall {
+  private outS = 0
+
+  reset(): void {
+    this.outS = 0
+  }
+
+  /** True once per PANEL_RECALL_HOLD_S of continuous "out"; the caller then places the panel again. */
+  update(dt: number, head: Vec3, look: Vec3, panel: Vec3): boolean {
+    if (!(dt > 0) || !isFinite(dt)) return false
+    if (!panelIsOut(head, look, panel)) {
+      this.outS = 0
+      return false
+    }
+    this.outS += dt
+    if (this.outS < PANEL_RECALL_HOLD_S) return false
+    this.outS = 0
+    return true
+  }
+}
+
+/** Out of view or out of reach (horizontal angle, horizontal distance, height). An unusable head pose or a vertical look gives false. */
+export function panelIsOut(head: Vec3, look: Vec3, panel: Vec3): boolean {
+  const px = panel.x - head.x
+  const pz = panel.z - head.z
+  const d = Math.sqrt(px * px + pz * pz)
+  if (!isFinite(d)) return false
+  if (Math.abs(panel.y - head.y) > PANEL_RECALL_HEIGHT_CM) return true
+  if (d < PANEL_RECALL_NEAR_CM || d > PANEL_RECALL_FAR_CM) return true
+  const l = Math.sqrt(look.x * look.x + look.z * look.z)
+  if (!isFinite(l) || l < 0.1) return false
+  return px * look.x + pz * look.z < d * l * Math.cos(PANEL_RECALL_DEG / RAD2DEG)
+}

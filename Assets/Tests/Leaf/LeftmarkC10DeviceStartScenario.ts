@@ -129,6 +129,23 @@ export class LeftmarkC10DeviceStartScenario extends Scenario {
     check(iDone.visible === true && iDone.hintVisible === true && iDone.markCount === 0 && iDone.firstRun === true,
       "10c Done with zero marks keeps setup open with the hint (no empty Lens)")
 
+    // ---- 10c: the only panel in the Lens is never left behind ----
+    const away: V3 = {x: SHELF_HEAD.x + 100, y: SHELF_HEAD.y, z: SHELF_HEAD.z}
+    const aside: V3 = {x: SHELF_HEAD.x + 100 * Math.sin(Math.PI / 9), y: SHELF_HEAD.y, z: SHELF_HEAD.z + 100 * Math.cos(Math.PI / 9)}
+    const before = panelPos()
+    lookAt(SHELF_HEAD, aside)
+    await sleep(1500)
+    check(panelPos().distance(before) < 0.1, "10c a 20 deg glance aside does not move the panel")
+    lookAt(SHELF_HEAD, away)
+    await sleep(1500)
+    const back = panelPos()
+    check(Math.abs(back.x - SHELF_HEAD.x - AHEAD_CM) <= TOL_CM && Math.abs(back.z - SHELF_HEAD.z) <= TOL_CM,
+      "10c after a 90 deg turn the panel is in front again within 1.5 s (" + (back.x - SHELF_HEAD.x).toFixed(1) + " cm ahead)")
+    check(panelFacingErrorDeg(SHELF_HEAD) < 5 && info().hintVisible === true, "10c it faces the wearer, hint still shown")
+    lookAt(SHELF_HEAD, target)
+    await sleep(1500)
+    check(panelPos().distance(before) < TOL_CM, "10c turned back: the panel is in front again")
+
     // ---- 10d: first Add mark -> normal flow ----
     const id = api().addMark()
     if (!id) fail("addMark() returned no id")
@@ -148,6 +165,13 @@ export class LeftmarkC10DeviceStartScenario extends Scenario {
     api().done()
     await waitFor((s) => s.setupActive === false, 0.5, "setupActive false after Done")
     check(info().visible === false && info().hintVisible === false, "10e Done closed setup; panel hidden")
+
+    // ---- 10f: Done with no mark opens first-run setup when setup is closed ----
+    api().removeAllMarks()
+    await waitFor((s) => s.marks.length === 0, 1, "no marks after the second removeAllMarks")
+    api().done()
+    check(info().visible === true && info().hintVisible === true && info().firstRun === true,
+      "10f Done with zero marks and setup closed opens first-run setup (no empty Lens)")
     api().clearPoseOverride()
     log("C10 PASS")
   }

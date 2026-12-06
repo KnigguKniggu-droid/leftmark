@@ -26,6 +26,7 @@
 
 import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer} from "./LeftmarkCueLogic"
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
+import {PanelRecall} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
 import {LeftmarkMarkController} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
@@ -137,6 +138,9 @@ export class LeftmarkMain extends BaseScriptComponent {
   private firstRunPending = false
   /** First-run setup is open and no mark has been added yet (hint shown). */
   private firstRun = false
+  /** Centre of the first-run panel; it comes back to the wearer when it is left behind. */
+  private firstRunCentre: vec3 = vec3.zero()
+  private panelRecall = new PanelRecall()
 
   onAwake(): void {
     if (
@@ -221,6 +225,8 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.lastHead = head
     if (this.firstRunPending) {
       this.firstRunPending = false
+      this.openFirstRunSetup()
+    } else if (this.firstRun && this.setupActive && this.panelRecall.update(getDeltaTime(), head.pos, head.dir, this.firstRunCentre)) {
       this.openFirstRunSetup()
     }
     const marks = this.markController.getMarkSamples()
@@ -343,8 +349,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       // With no mark no cue can run and nothing exists to grab to reopen setup, so setup
       // stays open with the hint (closing it would leave an empty Lens until a restart).
       if (!auto) this.audio.playClick()
-      this.firstRun = true
-      this.setupUI.setHintVisible(true)
+      if (!this.setupActive || !this.firstRun) this.openFirstRunSetup()
       this.setupIdle.touch()
       print(LOG_TAG + " setup kept open: no marks yet; Add mark places the first one")
       return
@@ -382,6 +387,8 @@ export class LeftmarkMain extends BaseScriptComponent {
     const ahead = positiveOr(this.firstRunDistanceCm, 70)
     const drop = finiteOr(this.firstRunDropCm, 9)
     const centre = new vec3(headPos.x + fx * ahead, headPos.y - drop, headPos.z + fz * ahead)
+    this.firstRunCentre = centre
+    this.panelRecall.reset()
     this.setupActive = true
     this.firstRun = true
     this.activeMarkId = null
