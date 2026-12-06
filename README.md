@@ -14,7 +14,7 @@ Someone stands at a sideboard and looks for their mug. Their head stays on the r
 - **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
 - **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
-- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.415 to 0.444 s).
+- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.407 to 0.444 s in six runs).
 - **Silent on purpose.** Turn right to talk to someone, walk away, or keep moving: no cue.
 - **Set up by a carer.** Pinch and drag a mark to the left edge of a task. "Add mark" makes another one (four at most). "Done" ends setup; it also ends by itself after 10 s without a touch. Two marks are placed by default in the preview room, so the first run there needs no setup. In a real home a carer places them.
 - **Backs off.** After three looks in a row that needed no cue, the wait doubles (10, 20, 40 s). After a cue was needed, it halves.
@@ -47,8 +47,8 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 3. Controls: WASD to move, Q and E to go down and up, right-drag (or hold Shift) to look around. A click is a pinch.
 4. Sideboard moment: walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (a level gaze does not start the wait). Stay still. The mark is at the left end, out of view. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. [FILL: confirm by hand in the preview]
 5. Coffee-table moment: move the camera to about x 24, y -66, z -190 (seated on the sofa, facing -z, about 78 cm above the table top) and face the place setting. Hold Q to go down. The mark stands to the left of the setting. By the rule engine this pose gives the cue at 10.0 s. [FILL: confirm by hand in the preview]
-6. Tests of the rules, no Lens Studio needed (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`). 78 tests, 78 pass:
-   `node --test tests/LeftmarkCueLogic.test.mjs tests/LeftmarkCueLogic.stress.test.mjs tests/LeftmarkStereoPan.test.mjs tests/LeftmarkSurfaceSnap.test.mjs tests/LeftmarkMarkSettler.test.mjs tests/LeftmarkMarkSettler.stress.test.mjs`
+6. Tests of the rules, no Lens Studio needed (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`). 84 tests, 84 pass:
+   `node --test tests/LeftmarkCueLogic.test.mjs tests/LeftmarkCueLogic.stress.test.mjs tests/LeftmarkStereoPan.test.mjs tests/LeftmarkSurfaceSnap.test.mjs tests/LeftmarkMarkSettler.test.mjs tests/LeftmarkMarkSettler.stress.test.mjs tests/LeftmarkBeadTrail.test.mjs`
 
 ## Done criteria and results
 Each criterion comes from the brief. The column "How it was driven" says what moved the wearer in the test: a real simulated hand, or a labelled test hook.
@@ -57,12 +57,12 @@ Each criterion comes from the brief. The column "How it was driven" says what mo
 |---|---|---|---|---|
 | 1 | All is well: regular looks give no cue | PASS. 4 looks in 9.5 s, no cue, chime, bead or glow | LEAF, head-pose override, **test N = 3 s** | `devpost/test-results/leaf/regression-after-fix3.txt`; newer run in Sunlit Room: `leaf/regression-dec6-sunlit-room.txt` |
 | 2 | Cue N s after the last look: chime, bead, glow | PASS. Cue at 2.99 s (test N 3 s); chimes at 0, 3, 6 s, then quiet. **At the demo N = 10 s: cue 9.98 s and 9.97 s after arming** | LEAF with pose override; the 10 s figures from the preview log with a still camera | same file; `devpost/test-results/preview-cue-timing.txt` |
-| 3 | Clear within 0.5 s of the head reaching the mark | PASS. **0.425 s** | LEAF, head-pose override | `regression-after-fix3.txt`; Dec 6 runs: 0.444 s, 0.415 s and 0.426 s (`regression-dec6-sunlit-room.txt`) |
+| 3 | Clear within 0.5 s of the head reaching the mark | PASS. **0.425 s** | LEAF, head-pose override | `regression-after-fix3.txt`; Dec 6 runs: 0.444, 0.415, 0.426, 0.423 and 0.407 s (`regression-dec6-sunlit-room.txt`) |
 | 4 | Silent on purpose: turned right, walked away, moving | PASS. No cue for 11 s, 9.5 s and 11 s; the count starts fresh on return | LEAF, head-pose override ("walked away" is a pose jump) | `regression-after-fix3.txt` |
 | 5 | Placing: drag a mark, it stays upright, the cue leads to the new spot, Add mark, one armed mark | PASS. Mark dragged 37.6 cm; Done 3.3 s later; cue on the moved mark; a look at the OLD spot did not clear it, a look at the new spot cleared it in 0.27 s | **LEAF's simulated hand: real pinch-drag and pinches on the buttons** | `regression-after-fix3.txt`, `leaf/c5-placing.txt`; Dec 6 run: 30.80 cm, Done 3.29 s, new spot cleared in 0.25 s (`regression-dec6-sunlit-room.txt`) |
 | 6 | Fading: after 3 unprompted looks the wait doubles | PASS. 10 -> 20 s (run at test N: 3 -> 6 s; no cue at 3.5 s, next cue at 6.00 s) | LEAF, head-pose override | `regression-after-fix3.txt` |
 
-- Node tests: 78 in 6 files, all pass (`devpost/test-results/node-cue-logic.txt`). They cover the rule engine with a simulated clock (including 200 random 3-minute sessions that keep every invariant), the chime pan law, and the surface settling. The random-session test allows the clear 0.6 s (0.5 s plus one long frame); its worst case was 0.571 s.
+- Node tests: 84 in 7 files, all pass (`devpost/test-results/node-cue-logic.txt`). They cover the rule engine with a simulated clock (including 200 random 3-minute sessions that keep every invariant), the chime pan law, the surface settling and the bead's trail. The random-session test allows the clear 0.6 s (0.5 s plus one long frame); its worst case was 0.571 s.
 - LEAF cannot turn the wearer's head or shorten a wait. The Lens therefore publishes labelled test hooks (`global.leftmark`: head-pose override, test N). No test setting is on by default; the log prints `TEST SETTING ACTIVE` when the shortened wait is on. [FILL when the film exists: confirm that the film does not use them]
 - **Not proven by a test:** real head turns over the full 30 s; the coffee-table mark from the seated pose; placing with the mouse. A person walked the preview for these: [FILL: what was seen, or "not done"]. The surface settling was run in the preview only.
 
@@ -80,7 +80,7 @@ A sound cue cannot be seen in a screen recording, so it was recorded and measure
 
 ## Structure
 - `Assets/Scripts/` : `LeftmarkCueLogic.ts` (rules), `LeftmarkGeometry.ts` (math), `LeftmarkMain.ts` (per-frame wiring), `LeftmarkMarkController.ts` (marks, drag, glow), `LeftmarkCueView.ts` (bead), `LeftmarkAudioController.ts` (chime), `LeftmarkStereoPan.ts` (pan law), `LeftmarkSetupUI.ts` (Add mark, Done), `LeftmarkHeadSource.ts` (head pose), `LeftmarkSceneContracts.ts` (calibrated poses, shared constants), `LeftmarkMarkSettler.ts` + `LeftmarkSurfaceProbe.ts` + `LeftmarkSurfaceSnap.ts` (a dropped or added mark settles onto the surface under it), `LeftmarkTestHooks.ts` (labelled test hooks).
-- `Assets/Tests/Leaf/` : one LEAF scenario per done criterion. `tests/` : Node tests of the rule engine, the pan law and the surface settling (6 files, 78 tests). `devpost/` : brief, build log, test results, screenshots.
+- `Assets/Tests/Leaf/` : one LEAF scenario per done criterion. `tests/` : Node tests of the rule engine, the pan law, the surface settling and the bead trail (7 files, 84 tests). `devpost/` : brief, build log, test results, screenshots.
 
 ## Credits and disclosures
 - Started from Snap's **SPECS Base Template 5.25.0**, with Snap's `InteractionKit`, `UIKit`, `Motion` and `Icons` packages. These existed before the hackathon period and are unmodified. Added during the build: the LEAF test package (`Packages/Leaf.lspkg` 4.0.1, with its Bitmoji 3D dependency) and the LEAF plugin under `Plugins/`.
