@@ -281,3 +281,10 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 09:16:45.667  [ 12.304s]PASSED: c2-cue
 09:16:51.904  OK C3 cleared within 0.5 s (brief, no tolerance): 0.407 s
 09:16:52.934  [  5.357s]PASSED: c3-clear
+
+# Step 8 (Done with zero marks keeps setup open)
+
+09:18:14.034  setup kept open: no marks yet; Add mark places the first one
+09:18:14.034  OK 10c Done with zero marks keeps setup open with the hint (no empty Lens)
+09:18:15.092  [ 13.456s]PASSED: c10-device-start
+09:18:35.531  [ 18.609s]PASSED: c5-placing

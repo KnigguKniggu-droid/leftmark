@@ -123,6 +123,12 @@ export class LeftmarkC10DeviceStartScenario extends Scenario {
       return null
     }, "10c empty first-run setup stays open with the hint for " + EMPTY_WAIT_S + " s (idle timeout 10 s)")
 
+    // ---- 10c: Done with zero marks keeps setup open (nothing to grab to reopen it) ----
+    api().done()
+    const iDone = info()
+    check(iDone.visible === true && iDone.hintVisible === true && iDone.markCount === 0 && iDone.firstRun === true,
+      "10c Done with zero marks keeps setup open with the hint (no empty Lens)")
+
     // ---- 10d: first Add mark -> normal flow ----
     const id = api().addMark()
     if (!id) fail("addMark() returned no id")

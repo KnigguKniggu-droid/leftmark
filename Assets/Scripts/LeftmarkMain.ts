@@ -13,7 +13,8 @@
  *   firstRunDropCm below eye level, facing the wearer, hint line on, Add mark active.
  *   The idle timeout never closes setup while there are zero marks. After the first
  *   Add mark the hint goes and the normal flow runs (panel follows the mark, Done, idle
- *   timeout). Done with zero marks is allowed: the panel hides and one line is logged.
+ *   timeout). Done with zero marks keeps setup open with the hint (one log line): with no
+ *   mark there is nothing to grab to reopen setup, so closing would leave an empty Lens.
  * LEAF hooks (test only): LeftmarkTestHooks owns global.leftmark and its LeftmarkActions;
  *   this script adds three extra functions to that object in onStart (only when it
  *   exists): removeAllMarks(): number, openFirstRunSetup(): boolean (the SAME path as the
@@ -338,11 +339,18 @@ export class LeftmarkMain extends BaseScriptComponent {
 
   /** Done button, LEAF done(), or the idle timeout (auto = true, no click sound). Same path. */
   private endSetup(auto: boolean = false): void {
+    if (this.markController.getMarkIds().length === 0) {
+      // With no mark no cue can run and nothing exists to grab to reopen setup, so setup
+      // stays open with the hint (closing it would leave an empty Lens until a restart).
+      if (!auto) this.audio.playClick()
+      this.firstRun = true
+      this.setupUI.setHintVisible(true)
+      this.setupIdle.touch()
+      print(LOG_TAG + " setup kept open: no marks yet; Add mark places the first one")
+      return
+    }
     if (!auto) this.audio.playClick()
     else print(LOG_TAG + " setup ended by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle")
-    if (this.markController.getMarkIds().length === 0) {
-      print(LOG_TAG + " setup closed with no marks: no cue can run, and no mark exists to grab; restart the Lens to place marks")
-    }
     this.firstRun = false
     this.setupIdle.stop()
     this.setupUI.hideSetup()
