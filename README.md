@@ -40,7 +40,7 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - The chime's side is a stereo gain computed by the Lens. It was measured in a recording of the preview. How it sounds on the glasses' own speakers is not known. The bead and the glow carry the cue if the chime is not heard.
 - Frame rate was not measured, in the preview or on glasses.
 - The setup panel's text has no backing. On a bright wall it may be hard to read. Not tested on glasses.
-- Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is 66 cm above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
+- Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is too far above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
 - I have no clinical training. [FILL or delete: one line about who made this]
 
 ## Run it
