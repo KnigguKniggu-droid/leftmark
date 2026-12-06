@@ -43,7 +43,7 @@ export const MARK_LYING_COLLIDER_CM = {x: 8, y: 8, z: 28}
  */
 export const ROOM_TO_WORLD_OFFSET = {x: 34, y: -181, z: -310}
 export const WORLD_MARK_A_BASE = {x: 83, y: -96, z: -10}
-export const WORLD_MARK_B_BASE = {x: -15, y: -144.4, z: -307}
+export const WORLD_MARK_B_BASE = {x: -22, y: -144.4, z: -290}
 export const WORLD_STANDING_HEAD = {x: 14, y: -21, z: -90}
 export const WORLD_SEATED_HEAD = {x: 4, y: -66, z: -200}
 

@@ -1,6 +1,6 @@
 # LEAF results: Leftmark (Lens Studio preview)
 
-Latest full run: 2026-12-06, 14:55 to 14:58 CST, commit 53f6718: c1 to c6 and c10 all PASSED, clear 0.400 s (`regression-dec6-sunlit-room.txt`, section "Step 10"). One earlier c10 call gave no result: LEAF started it during a preview reset. The second run passed.
+Latest full run: 2026-12-06, 15:11 to 15:14 CST, the frozen build: c1 to c6 and c10 all PASSED, clear 0.403 s (`regression-dec6-sunlit-room.txt`, section "Step 11"). One c10 call at 14:54 gave no result: LEAF started it during a preview reset. The second run passed.
 
 The table below describes the run of 2026-12-06, 08:57 to 09:00 CST. Lens Studio 5.25.1, Leaf 4.0.1, panel "Preview 1", SPECS 27, Interactive scene **Sunlit Room**.
 Build: commit 95a0747 (Dec 6 wave: panned chime, grounded marks, surface settling, mark touch feedback, arrival ripple, upright 24 cm table mark, setup panel scaling).
@@ -10,7 +10,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`.
 - **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 run with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
 - The exact 10 s timing was measured separately, with the real preview camera and no test setting: `../preview-cue-timing-dec6.txt` (cue at +10.001 s, chimes at +0 / +3.0 / +6.0 s, quiet end at +9.0 s).
-- Node unit and stress tests: `../node-cue-logic.txt` (101 tests in 8 files: 98 pass, 0 fail, 3 skipped on purpose).
+- Node unit and stress tests: `../node-cue-logic.txt` (129 tests in 10 files: 126 pass, 0 fail, 3 skipped on purpose).
 
 | Criterion | Scenario file | Result (Dec 6) | Time | How it was driven |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 | 3. Clear | `LeftmarkC3ClearScenario.ts` | PASSED | 5.37 s | Pose override. **Cleared 0.426 s** after the head turned to the mark (brief: under 0.5 s, no tolerance). Earlier Dec 6 runs: 0.425 s and 0.444 s. |
 | 4. Silent on purpose | `LeftmarkC4SilentScenario.ts` | PASSED | 38.72 s | Pose override. Turned right, walked away, small sway: no cue, chime or bead. |
 | 6. Fading (optional) | `LeftmarkC6FadingScenario.ts` | PASSED | 11.14 s | Pose override. After 3 unprompted looks the wait doubles. |
-| Device start (added later, not a brief criterion) | `LeftmarkC10DeviceStartScenario.ts` | PASSED (14:57 run) | 13.45 s | Test hooks remove the marks and open first-run setup. Checks the hint, the panel place, and that setup stays open until a mark exists. Not run on glasses. |
+| Device start (added later, not a brief criterion) | `LeftmarkC10DeviceStartScenario.ts` | PASSED (15:13 run) | 17.99 s | Test hooks remove the marks and open first-run setup. Checks the hint, the panel place, and that setup stays open until a mark exists. Not run on glasses. |
 
 ## Criterion 5 sub-results (Dec 6 run)
 - 5a: the hand drag moved mark A 44.55 cm, with `enableStretchZ` now off. A stayed upright where it was dropped 1 s later.
@@ -35,6 +35,6 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - The chime heard from the left: the audio listener is the real preview camera, not the pose override. Measured separately with the real camera: 18.4 dB louder in the near ear at 67 degrees (`../audio/`). Not measured on glasses.
 - The bead's travel direction (the bead is head-locked to the real camera). Shown by screenshot `devpost/screenshots/v5-01-shelf-cue-bead.png` with the real camera at the shelf pose.
 - Real head turns and real 30 s durations (criteria 1 and 4 ran 3 x N). "Walked away" was a pose jump.
-- The table moment: no scenario drives mark B. Screenshot `devpost/screenshots/v5-02-table-markB-upright.png` shows the upright 24 cm mark B on the coffee table from the seated pose; that pose logged `looked:B` at once (B is in view there).
+- The table moment: no scenario drives mark B. Live check with the preview camera (Step 11): cue on mark B after 9.995 s, cleared by turning to it. Older note, before the mark moved: Screenshot `devpost/screenshots/v5-02-table-markB-upright.png` shows the upright 24 cm mark B on the coffee table from the seated pose; that pose logged `looked:B` at once (B is in view there).
 - Surface settling by the device's world hit test: in the preview the moves came from the fallback list. No run has yet moved a mark by a world hit.
 - Placing with the mouse in Interactive Preview: a person must click through it.

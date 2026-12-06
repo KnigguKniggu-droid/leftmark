@@ -111,7 +111,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   @input @widget(new ColorWidget()) accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1.0)
   @input markAPosition: vec3 = new vec3(83, -96, -10)
   @input markAUpright: boolean = true
-  @input markBPosition: vec3 = new vec3(-15, -144.4, -307)
+  @input markBPosition: vec3 = new vec3(-22, -144.4, -290)
   @input markBUpright: boolean = true
   @input
   @hint("Height of mark B when upright, cm (base stays at markBPosition). Mark A and added marks: 30 cm.")

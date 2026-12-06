@@ -1084,7 +1084,7 @@
       accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
       markAPosition: !<Vec3> {x: 83.000000, y: -96.000000, z: -10.000000}
       markAUpright: true
-      markBPosition: !<Vec3> {x: -15.000000, y: -144.399994, z: -307.000000}
+      markBPosition: !<Vec3> {x: -22.000000, y: -144.399994, z: -290.000000}
       markBUpright: true
       markBLengthCm: !<float> 24.000000
       spawnDistanceCm: !<float> 85.000000

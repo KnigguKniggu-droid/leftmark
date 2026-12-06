@@ -313,3 +313,22 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 14:57:14.973  [ 38.662s]PASSED: c4-silent
 14:57:27.711  [ 11.112s]PASSED: c6-fading
 14:57:50.511  [ 13.450s]PASSED: c10-device-start
+
+# Step 11 (first-run panel recall; mark B moved to (-22, -144.4, -290)), 2026-12-06 15:10 to 15:14
+# Live check first, real preview camera at (24,-66,-190) facing the place setting, no test setting: mark B armed 15:11:16.476, cue 15:11:26.471 (9.995 s), out of view until then; cleared by a camera turn to the mark.
+
+15:11:54.167  [ 18.596s]PASSED: c5-placing
+15:12:05.700  [  9.831s]PASSED: c1-all-well
+15:12:19.988  [ 12.317s]PASSED: c2-cue
+15:12:25.961  OK C3 cleared within 0.5 s (brief, no tolerance): 0.403 s
+15:12:26.997  [  5.353s]PASSED: c3-clear
+15:13:07.240  [ 38.738s]PASSED: c4-silent
+15:13:19.844  [ 11.068s]PASSED: c6-fading
+15:13:33.766  OK 10c empty first-run setup stays open with the hint for 12 s (idle timeout 10 s) held for 12 s (542 frames)
+15:13:33.767  OK 10c Done with zero marks keeps setup open with the hint (no empty Lens)
+15:13:35.275  OK 10c a 20 deg glance aside does not move the panel
+15:13:36.787  OK 10c after a 90 deg turn the panel is in front again within 1.5 s (70.0 cm ahead)
+15:13:36.788  OK 10c it faces the wearer, hint still shown
+15:13:38.302  OK 10c turned back: the panel is in front again
+15:13:39.403  OK 10f Done with zero marks and setup closed opens first-run setup (no empty Lens)
+15:13:39.405  [ 17.991s]PASSED: c10-device-start

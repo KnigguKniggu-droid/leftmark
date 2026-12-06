@@ -1,129 +1,212 @@
-(node:39732) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+== Sweep 1: yaw (deg right of mark bearing, cols) x pitch offset (rows). C=cue at 10s+-0.5, L=in 10deg cone (looked), .=no cue, X=cue at other time, ! after = differs from expected
+-- shelf (mark A); yaw -60..90 step 5
+ -50 ...............................
+ -40 ...............................
+ -30 ............CCCCCCCCCCCCCCCC...
+ -20 ............CCCCCCCCCCCCCCCC...
+ -10 ............LCCCCCCCCCCCCCCC...
+   0 ..........LLLLLCCCCCCCCCCCCC...
+  10 ............LCCCCCCCCCCCCCCC...
+  20 ............CCCCCCCCCCCCCCCC...
+  30 ............CCCCCCCCCCCCCCCC...
+  40 ...............................
+  50 ...............................
+cells 651; expected C/L/. = 185/10/354; boundary (not asserted) 102; mismatches 0
+-- table (mark B); yaw -60..90 step 5
+ -50 ...............................
+ -40 ...............................
+ -30 ...........CCCCCCCCCCCCCCCCC...
+ -20 ...........CCCCCCCCCCCCCCCCC...
+ -10 ............CCCCCCCCCCCCCCCC...
+   0 ..........LLLLLCCCCCCCCCCCCC...
+  10 ...........CLCCCCCCCCCCCCCCC...
+  20 ...........CCCCCCCCCCCCCCCCC...
+  30 ...........CCCCCCCCCCCCCCCCC...
+  40 ...............................
+  50 ...............................
+cells 651; expected C/L/. = 185/10/354; boundary (not asserted) 102; mismatches 0
+== Sweep 2 (head offsets dx,dz -40..40, dy -20..20 step 10; gaze at the task): outcome counts, then fire share per offset
+-- shelf: n=405 otherMarkArmed=5 outOfRange=10 fires=345 yawOutOfZone=45
+   fire%  dx -40:78% -30:89% -20:100% -10:100% 0:89% 10:78% 20:78% 30:78% 40:78%
+   fire%  dz -40:78% -30:89% -20:100% -10:100% 0:100% 10:100% 20:100% 30:56% 40:44%
+   fire%  dy -20:85% -10:85% 0:85% 10:85% 20:85%
+-- table: n=405 fires=375 otherMarkArmed=25 outOfRange=5
+   fire%  dx -40:100% -30:100% -20:100% -10:100% 0:100% 10:89% 20:89% 30:78% 40:78%
+   fire%  dz -40:100% -30:100% -20:100% -10:100% 0:100% 10:100% 20:100% 30:78% 40:56%
+   fire%  dy -20:93% -10:93% 0:93% 10:93% 20:93%
+== Sweep 3 (gaze-to-mark 3D angle over the same positions; all positions / positions where a cue fires at 10s)
+-- shelf all : n=405 range 28.5..72.3 | <15: 0% | <18.5: 0% | >=20: 100%
+-- shelf fire: n=345 range 30.7..61.4 | <15: 0% | <18.5: 0% | >=20: 100%
+-- table all : n=405 range 17.7..37.9 | <15: 0% | <18.5: 2% | >=20: 87%
+-- table fire: n=375 range 17.9..37.9 | <15: 0% | <18.5: 1% | >=20: 92%
+== Sweep 4 (turn to mark during a cue; clear = enter 10deg cone -> cueEnd + 0.15s fade; promise < 0.5 s)
+shelf  30 deg/s  turn 44.1 deg  enter 12.2s  end 12.4s (look)  clear 0.383s
+shelf  60 deg/s  turn 44.1 deg  enter 11.6s  end 11.8s (look)  clear 0.383s
+shelf  90 deg/s  turn 44.1 deg  enter 11.4s  end 11.6s (look)  clear 0.383s
+shelf 180 deg/s  turn 44.1 deg  enter 11.2s  end 11.4s (look)  clear 0.383s
+table  30 deg/s  turn 25.1 deg  enter 11.5s  end 11.8s (look)  clear 0.383s
+table  60 deg/s  turn 25.1 deg  enter 11.3s  end 11.5s (look)  clear 0.383s
+table  90 deg/s  turn 25.1 deg  enter 11.2s  end 11.4s (look)  clear 0.383s
+table 180 deg/s  turn 25.1 deg  enter 11.1s  end 11.3s (look)  clear 0.383s
+== Silent cases (30 s, no cue expected): shelf: away200cm cue=none moving cue=none; return-then-still cue after 10.0s | table: away200cm cue=none moving cue=none; return-then-still cue after 10.0s
+(node:32156) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ the head bead starts at the view centre and ends at the end angle with brightness 0 (0.7971ms)
-✔ a trail copy stays hidden until the head bead has moved more than its gap (0.1899ms)
-✔ the tail never passes the head bead and keeps its order, at every moment of the travel (0.4273ms)
-✔ the tail keeps its full length while the bead slows down at the end (it does not collapse into a dot) (0.7158ms)
-✔ bad input hides the copy and never gives NaN (0.0899ms)
+✔ Done 2: shelf pose, still gaze at the task -> cue at 10 s +-0.5 (1.2769ms)
+✔ Done 2: table pose, still gaze at the task -> cue at 10 s +-0.5 (0.6014ms)
+✔ When things show: shelf yaw/pitch sweep matches cone / zone / outside rule (0.9317ms)
+✔ Done 4: shelf more than 75 deg right of the mark -> no cue for 30 s (0.2616ms)
+✔ When things show: table yaw/pitch sweep matches cone / zone / outside rule (0.1747ms)
+✔ Done 4: table more than 75 deg right of the mark -> no cue for 30 s (0.1707ms)
+✔ Done 4: shelf walked 200 cm away -> no cue for 30 s (0.114ms)
+✔ Done 4: shelf keep moving -> no cue for 30 s (0.0927ms)
+✔ Done 4: shelf on return the count starts fresh (no cue earlier than 9.5 s after return) (0.1469ms)
+✔ Done 4: table walked 200 cm away -> no cue for 30 s (0.1582ms)
+✔ Done 4: table keep moving -> no cue for 30 s (0.1694ms)
+✔ Done 4: table on return the count starts fresh (no cue earlier than 9.5 s after return) (0.0919ms)
+✔ Done 3: shelf turn at 30 deg/s clears within 0.5 s (reason look) (0.0996ms)
+✔ Done 3: shelf turn at 60 deg/s clears within 0.5 s (reason look) (0.0556ms)
+✔ Done 3: shelf turn at 90 deg/s clears within 0.5 s (reason look) (0.1137ms)
+✔ Done 3: shelf turn at 180 deg/s clears within 0.5 s (reason look) (0.0759ms)
+✔ Done 3: table turn at 30 deg/s clears within 0.5 s (reason look) (0.047ms)
+✔ Done 3: table turn at 60 deg/s clears within 0.5 s (reason look) (0.0678ms)
+✔ Done 3: table turn at 90 deg/s clears within 0.5 s (reason look) (0.082ms)
+✔ Done 3: table turn at 180 deg/s clears within 0.5 s (reason look) (0.0577ms)
+(node:48776) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the head bead starts at the view centre and ends at the end angle with brightness 0 (1.9026ms)
+✔ a trail copy stays hidden until the head bead has moved more than its gap (0.3419ms)
+✔ the tail never passes the head bead and keeps its order, at every moment of the travel (1.739ms)
+✔ the tail keeps its full length while the bead slows down at the end (it does not collapse into a dot) (0.2141ms)
+✔ bad input hides the copy and never gives NaN (0.1393ms)
 # fuzz: 320 sessions, 1598975 frames, 1183 cues, 0 failing
-(node:46456) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(node:9412) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ fuzz: LIVENESS, SAFETY, LOOK-DWELL, CLEAR, PAUSE over seeded random sessions (5342.5904ms)
-✔ fuzz: FRAME-RATE engine alone (one update per frame): 10, 30, 60 fps cue starts within one frame (3642.059ms)
-✔ fuzz: FRAME-RATE as Main feeds it (sub-steps): 30 and 60 fps cue starts within one frame (3490.6253ms)
-﹣ D2: FRAME-RATE as Main feeds it: 10, 30, 60 fps cue starts within one frame (0.0805ms) # SKIP
-﹣ DESIGN NOTE D1: strict LOOK-DWELL (angle <= 10 deg for the whole hold time; the engine also counts the 10-12 deg band) (0.0664ms) # SKIP
-﹣ D2: SAFETY-walk as Main feeds it, also below 30 fps: a cue never starts while the wearer walks (0.0436ms) # SKIP
-✔ two marks at near-equal distance still give a cue (armed-mark margin) (0.6563ms)
+✔ fuzz: LIVENESS, SAFETY, LOOK-DWELL, CLEAR, PAUSE over seeded random sessions (10865.7987ms)
+✔ fuzz: FRAME-RATE engine alone (one update per frame): 10, 30, 60 fps cue starts within one frame (4390.8383ms)
+✔ fuzz: FRAME-RATE as Main feeds it (sub-steps): 30 and 60 fps cue starts within one frame (4052.8226ms)
+﹣ D2: FRAME-RATE as Main feeds it: 10, 30, 60 fps cue starts within one frame (0.083ms) # SKIP
+﹣ DESIGN NOTE D1: strict LOOK-DWELL (angle <= 10 deg for the whole hold time; the engine also counts the 10-12 deg band) (0.0893ms) # SKIP
+﹣ D2: SAFETY-walk as Main feeds it, also below 30 fps: a cue never starts while the wearer walks (0.0578ms) # SKIP
+✔ two marks at near-equal distance still give a cue (armed-mark margin) (0.6608ms)
 stress totals: cues=737 chimes=1765 looks=759 lookClears=135 maxClearS=0.571
 armed stress totals: updates=218092 marginSwitches=218 releases=814 heldFrames=28574 cues=196
 I9: the nearest mark swapped before N in 129 of 200 sessions
-(node:34340) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(node:9696) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ stress: 200 random 3-minute sessions keep all invariants (1636.5595ms)
-✔ stress I7/I8: 100 random two-mark sessions; the armed mark changes only for a reason (730.5283ms)
-✔ stress I9: two marks at the same distance, head sway up to 2 cm: the cue fires at N in every session (32.3043ms)
-✔ degenerate inputs never throw or produce NaN (0.9674ms)
-✔ marks removed mid-cue end the cue cleanly (0.4182ms)
-✔ clear: a steady look ends the cue 0.3 s after it starts at 10, 30 and 60 fps (+0.2 s fade = 0.5 s) (0.9544ms)
-(node:40076) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ stress: 200 random 3-minute sessions keep all invariants (2418.9158ms)
+✔ stress I7/I8: 100 random two-mark sessions; the armed mark changes only for a reason (1250.9705ms)
+✔ stress I9: two marks at the same distance, head sway up to 2 cm: the cue fires at N in every session (58.527ms)
+✔ degenerate inputs never throw or produce NaN (2.7232ms)
+✔ marks removed mid-cue end the cue cleanly (2.1341ms)
+✔ clear: a steady look ends the cue 0.3 s after it starts at 10, 30 and 60 fps (+0.2 s fade = 0.5 s) (2.3998ms)
+(node:17248) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ fixtures: stage A and stage B gaze keeps the timer running (2.1213ms)
-✔ mirrored world: same results from the head's right vector (1.2661ms)
-✔ C1 all is well: a look every 8 s for 30 s -> no cue, no chime (2.8373ms)
-✔ C2 cue: 10 s (+-0.5) after the last look; chime, bead and cueStart together (1.5249ms)
-✔ C2 from cold start: no cue at 9.5 s, cue by 10.5 s (0.8911ms)
-✔ chime schedule: chimes at 0, 3, 6 s; quiet end at 9 s; N restarts (2.3157ms)
-✔ C3 clear: head to the mark -> cueActive false within 0.5 s, count restarts (1.1492ms)
-✔ look hysteresis: enter <= 10 deg, release > 12 deg; one look per visit (0.4713ms)
-✔ staring at the mark never cues (0.7458ms)
-✔ C4a turned > 75 deg right: no cue for 30 s; on return the count starts fresh (2.5509ms)
-✔ C4b more than 150 cm away (horizontal): no cue, count resets (1.8494ms)
-✔ C4c keeps moving (40 cm/s): no cue for 30 s; on return the count starts fresh (2.0653ms)
-✔ brief pause (< 10 s) only pauses, does not reset (0.5182ms)
-✔ cue while away: > 75 deg right ends the cue after ~1 s (away); left overshoot does not (1.317ms)
-✔ C6 fading: 3 unprompted looks -> N 20; next cue after 20 s; a needed cue halves to 10 (1.429ms)
-✔ fading caps at 40 s and never drops below 10 s (1.3878ms)
-✔ setup/drag pauses: no timer, no cue; count resets when setup ends (0.6201ms)
-✔ labelled test N: setTestN(3) cues at 3 s; fading scales it (0.2844ms)
-✔ dt robustness: NaN/negative ignored, huge dt clamped to 0.5 s (0.1474ms)
-✔ teleport (pose jump) is not movement (0.174ms)
-✔ nearest mark armed; marks are read fresh each update (drag moves it) (0.1546ms)
-✔ bead travel: ease-out, ends at 15 deg off axis with zero brightness (0.2102ms)
-✔ level gaze at the standing pose keeps the timer running (zonePitchDeg 35) (0.4125ms)
-✔ setup idle timeout: ends 10 s after the last drop/press while no mark is held (0.2683ms)
-✔ criterion 3 margin: defaults lookHoldS 0.25 + clearFadeS 0.15 clear well inside 0.5 s (0.7428ms)
-✔ N cap never below base N: doubling never shortens N (0.9913ms)
-✔ reset() during a cue emits cueEnd 'reset' and clears state (0.4167ms)
-✔ armed mark at a bisector: a 2 cm head sway keeps one armed mark; the cue fires at N = 10 s (1.0528ms)
-✔ armed-mark switch margin: default 10 cm; 0 gives the plain nearest rule; a bad value gives the default (3.5958ms)
-✔ armed-mark switch margin: nearer by 9 cm keeps the armed mark and its count; nearer by 11 cm switches in one update (0.3999ms)
-✔ held armed mark: the look rule and the readout use the armed mark, not the nearer one (0.2181ms)
-✔ clear switch in one update: Add mark at 85 cm takes over from the mark at 118 cm; the count restarts (0.7827ms)
-✔ clear switch in one update: the armed mark is removed, or is beyond the 1.5 m range (no margin then) (0.2336ms)
-✔ walking from one task to the other (default marks, 3.1 m apart): the armed mark is the nearest at every step (0.6251ms)
-✔ walking between two tasks 2 m apart: one switch, in the first update past the margin (0.6364ms)
-(node:3264) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ fixtures: stage A and stage B gaze keeps the timer running (3.9448ms)
+✔ mirrored world: same results from the head's right vector (2.0503ms)
+✔ C1 all is well: a look every 8 s for 30 s -> no cue, no chime (4.2976ms)
+✔ C2 cue: 10 s (+-0.5) after the last look; chime, bead and cueStart together (1.9769ms)
+✔ C2 from cold start: no cue at 9.5 s, cue by 10.5 s (0.9057ms)
+✔ chime schedule: chimes at 0, 3, 6 s; quiet end at 9 s; N restarts (3.5558ms)
+✔ C3 clear: head to the mark -> cueActive false within 0.5 s, count restarts (1.4919ms)
+✔ look hysteresis: enter <= 10 deg, release > 12 deg; one look per visit (0.5149ms)
+✔ staring at the mark never cues (1.4424ms)
+✔ C4a turned > 75 deg right: no cue for 30 s; on return the count starts fresh (3.5347ms)
+✔ C4b more than 150 cm away (horizontal): no cue, count resets (5.0143ms)
+✔ C4c keeps moving (40 cm/s): no cue for 30 s; on return the count starts fresh (3.9478ms)
+✔ brief pause (< 10 s) only pauses, does not reset (0.7638ms)
+✔ cue while away: > 75 deg right ends the cue after ~1 s (away); left overshoot does not (2.4605ms)
+✔ C6 fading: 3 unprompted looks -> N 20; next cue after 20 s; a needed cue halves to 10 (3.5909ms)
+✔ fading caps at 40 s and never drops below 10 s (4.4814ms)
+✔ setup/drag pauses: no timer, no cue; count resets when setup ends (1.25ms)
+✔ labelled test N: setTestN(3) cues at 3 s; fading scales it (0.7684ms)
+✔ dt robustness: NaN/negative ignored, huge dt clamped to 0.5 s (0.1645ms)
+✔ teleport (pose jump) is not movement (0.3899ms)
+✔ nearest mark armed; marks are read fresh each update (drag moves it) (0.2198ms)
+✔ bead travel: ease-out, ends at 15 deg off axis with zero brightness (0.2341ms)
+✔ level gaze at the standing pose keeps the timer running (zonePitchDeg 35) (0.519ms)
+✔ setup idle timeout: ends 10 s after the last drop/press while no mark is held (0.3189ms)
+✔ criterion 3 margin: defaults lookHoldS 0.25 + clearFadeS 0.15 clear well inside 0.5 s (1.3806ms)
+✔ N cap never below base N: doubling never shortens N (1.2465ms)
+✔ reset() during a cue emits cueEnd 'reset' and clears state (1.1672ms)
+✔ armed mark at a bisector: a 2 cm head sway keeps one armed mark; the cue fires at N = 10 s (1.8ms)
+✔ armed-mark switch margin: default 10 cm; 0 gives the plain nearest rule; a bad value gives the default (5.9921ms)
+✔ armed-mark switch margin: nearer by 9 cm keeps the armed mark and its count; nearer by 11 cm switches in one update (1.3219ms)
+✔ held armed mark: the look rule and the readout use the armed mark, not the nearer one (0.8093ms)
+✔ clear switch in one update: Add mark at 85 cm takes over from the mark at 118 cm; the count restarts (2.6136ms)
+✔ clear switch in one update: the armed mark is removed, or is beyond the 1.5 m range (no margin then) (0.8106ms)
+✔ walking from one task to the other (default marks, 3.1 m apart): the armed mark is the nearest at every step (1.0334ms)
+✔ walking between two tasks 2 m apart: one switch, in the first update past the margin (0.6041ms)
+(node:26968) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ glasses rules (no list): 200 random 3-minute placing sessions keep every invariant (983.8533ms)
-✔ editor rules (Sunlit Room list on): 200 random 3-minute placing sessions keep every invariant (946.4729ms)
-(node:32108) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ glasses rules (no list): 200 random 3-minute placing sessions keep every invariant (1322.3376ms)
+✔ editor rules (Sunlit Room list on): 200 random 3-minute placing sessions keep every invariant (1306.6206ms)
+(node:35856) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ add mark: depth warm-up, ONE ray straight down, then a 0.18 s move onto the hit (2.3617ms)
-✔ drag: depth starts at the grab; the query goes out 0.3 s after the drop, when the hand has left (0.1698ms)
-✔ no answer from the device (surface out of view) + stand-ins allowed: the Sunlit Room list is used (0.3559ms)
-✔ the device saw a surface that is not a top (a wall): the mark stays, the list is not used for that query (0.2688ms)
-✔ the list still works after an earlier world hit: Add mark with the furniture below the view (0.2108ms)
-✔ grabbed again during the wait or during the move: the hand wins (0.1709ms)
-✔ an answer that comes after the timeout, or after cancel, moves nothing (0.2915ms)
-✔ world hit test missing (require throws): no crash; editor falls back to the list at once (0.4172ms)
-✔ a mark that already stands on the surface does not move and fires no settled event (0.2783ms)
-✔ glasses: depth has only just started and the first answer is null: asked once more, then the mark settles (review F2) (0.3204ms)
-✔ glasses: a second null is final, there is no third ray (0.2532ms)
-✔ depth older than 1.5 s (a long drag): a null is final at once (0.1624ms)
-✔ a hand still 15 cm above the base at the drop does not lift the mark (review F3) (0.1941ms)
-✔ hitTest throws: depth is stopped, nothing moves, and a later placing still works (review F5) (0.604ms)
-✔ an error in the settled handler does not switch the hit test off (review F5) (0.2818ms)
-✔ a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review 95a0747, finding 1) (0.1667ms)
-(node:34648) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ add mark: depth warm-up, ONE ray straight down, then a 0.18 s move onto the hit (2.0068ms)
+✔ drag: depth starts at the grab; the query goes out 0.3 s after the drop, when the hand has left (0.1733ms)
+✔ no answer from the device (surface out of view) + stand-ins allowed: the Sunlit Room list is used (0.3112ms)
+✔ the device saw a surface that is not a top (a wall): the mark stays, the list is not used for that query (0.2089ms)
+✔ the list still works after an earlier world hit: Add mark with the furniture below the view (0.1691ms)
+✔ grabbed again during the wait or during the move: the hand wins (0.1147ms)
+✔ an answer that comes after the timeout, or after cancel, moves nothing (0.2714ms)
+✔ world hit test missing (require throws): no crash; editor falls back to the list at once (0.3139ms)
+✔ a mark that already stands on the surface does not move and fires no settled event (0.1622ms)
+✔ glasses: depth has only just started and the first answer is null: asked once more, then the mark settles (review F2) (0.3598ms)
+✔ glasses: a second null is final, there is no third ray (0.233ms)
+✔ depth older than 1.5 s (a long drag): a null is final at once (0.179ms)
+✔ a hand still 15 cm above the base at the drop does not lift the mark (review F3) (0.2486ms)
+✔ hitTest throws: depth is stopped, nothing moves, and a later placing still works (review F5) (0.3568ms)
+✔ an error in the settled handler does not switch the hit test off (review F5) (0.4439ms)
+✔ a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review 95a0747, finding 1) (0.3368ms)
+(node:44328) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ azimuth: ahead 0, right +90, left -90, behind +/-180 (camera looks along -Z) (0.693ms)
-✔ azimuth: bad or zero input gives 0, never NaN (0.0956ms)
-✔ centre: both ears equal at -3 dB (0.12ms)
-✔ a source on the left is louder in the left ear, and the reverse (0.0949ms)
-✔ at the side it is full on that side; the far ear keeps the floor (0.0868ms)
-✔ behind the shoulder it stays on that side, the same as its mirror image in front (0.1245ms)
-✔ straight behind is centre, and nothing jumps across the rear axis (review F7) (1.7157ms)
-✔ in front (+/-90 degrees) the gains equal the law measured on 2026-12-06 (0.7212ms)
-✔ equal power between the floors, and the level difference grows steadily toward the side (0.1661ms)
-✔ angles wrap, bad input is centre (0.1487ms)
-(node:8860) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+✔ every whole degree: the panel stays up to 24 degrees and is out from 26 degrees, left and right (1.6442ms)
+✔ looking down at the task (to 75 degrees) does not move the panel (0.2736ms)
+✔ too near (under 35 cm) and too far (over 120 cm) count as out (0.3059ms)
+✔ sitting down or standing up (more than 40 cm of height) counts as out (0.3928ms)
+✔ the recall comes after 1 s of looking away, at 10, 30 and 60 frames per second (0.3353ms)
+✔ a short glance away does not move the panel: looking back restarts the second (0.4702ms)
+✔ a first frame at the origin is corrected: the real pose is 2 m away, the panel comes after 1 s (0.2222ms)
+✔ bad values never recall and never throw (1.5805ms)
+(node:7944) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-✔ drop above the top, inside the edges: straight down, x and z kept (1.505ms)
-✔ drop past the end of the sideboard: pulled back to 3 cm inside the edge (0.6811ms)
-✔ footprint keeps the whole bar on the top (0.1181ms)
-✔ drop sunk into the furniture: lifted to the top (0.0815ms)
-✔ too far to the side, too high or too low: left where it was dropped (null) (0.0992ms)
-✔ limits are inclusive at exactly reach, above and below (0.1086ms)
-✔ two candidates: the closer surface wins (0.1059ms)
-✔ round table: a point inside the ellipse keeps x and z (0.0839ms)
-✔ round table: the corner of its bounding box is thin air (null) (0.0889ms)
-✔ round table: just outside the rim lands on the inset ellipse (0.145ms)
-✔ snapping a snapped base moves nothing (0.1635ms)
-✔ bad input never throws and never snaps (0.1515ms)
-✔ shipped list uses the MEASURED tops: a mark on the measured height does not move (0.116ms)
-✔ the build's default mark heights (-94 and -141) float: the list would lower them 2.0 and 3.4 cm (0.1044ms)
-✔ hit ray: straight down through the base, 8 cm above to 60 cm below (0.1003ms)
-✔ hit on a level top below the mark: base takes the height of the hit, x and z stay (0.146ms)
-✔ hit above a sunk mark lifts it; outside the height window is refused (0.0676ms)
-✔ a wall, an underside and a steep face are not tops to stand on (0.1255ms)
-✔ a hit that drifted sideways from the ray, or bad data, is refused and never throws (0.0838ms)
-✔ a world hit lifts a mark by 8 cm at most: a hand, a cup or a book above the base is not a top (review F3) (0.1186ms)
-ℹ tests 101
+✔ azimuth: ahead 0, right +90, left -90, behind +/-180 (camera looks along -Z) (1.6788ms)
+✔ azimuth: bad or zero input gives 0, never NaN (0.2537ms)
+✔ centre: both ears equal at -3 dB (0.4869ms)
+✔ a source on the left is louder in the left ear, and the reverse (0.5134ms)
+✔ at the side it is full on that side; the far ear keeps the floor (0.2259ms)
+✔ behind the shoulder it stays on that side, the same as its mirror image in front (0.2888ms)
+✔ straight behind is centre, and nothing jumps across the rear axis (review F7) (3.7773ms)
+✔ in front (+/-90 degrees) the gains equal the law measured on 2026-12-06 (0.9621ms)
+✔ equal power between the floors, and the level difference grows steadily toward the side (0.4029ms)
+✔ angles wrap, bad input is centre (0.2409ms)
+(node:23008) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ drop above the top, inside the edges: straight down, x and z kept (3.0887ms)
+✔ drop past the end of the sideboard: pulled back to 3 cm inside the edge (0.2507ms)
+✔ footprint keeps the whole bar on the top (0.3789ms)
+✔ drop sunk into the furniture: lifted to the top (0.1986ms)
+✔ too far to the side, too high or too low: left where it was dropped (null) (0.1811ms)
+✔ limits are inclusive at exactly reach, above and below (0.1698ms)
+✔ two candidates: the closer surface wins (0.212ms)
+✔ round table: a point inside the ellipse keeps x and z (0.374ms)
+✔ round table: the corner of its bounding box is thin air (null) (0.2256ms)
+✔ round table: just outside the rim lands on the inset ellipse (0.2758ms)
+✔ snapping a snapped base moves nothing (0.1862ms)
+✔ bad input never throws and never snaps (0.1322ms)
+✔ shipped list uses the MEASURED tops: a mark on the measured height does not move (0.1331ms)
+✔ the build's default mark heights (-94 and -141) float: the list would lower them 2.0 and 3.4 cm (0.1617ms)
+✔ hit ray: straight down through the base, 8 cm above to 60 cm below (0.2055ms)
+✔ hit on a level top below the mark: base takes the height of the hit, x and z stay (0.28ms)
+✔ hit above a sunk mark lifts it; outside the height window is refused (0.0997ms)
+✔ a wall, an underside and a steep face are not tops to stand on (0.2149ms)
+✔ a hit that drifted sideways from the ray, or bad data, is refused and never throws (0.1335ms)
+✔ a world hit lifts a mark by 8 cm at most: a hand, a cup or a book above the base is not a top (review F3) (0.1619ms)
+ℹ tests 129
 ℹ suites 0
-ℹ pass 98
+ℹ pass 126
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 3
 ℹ todo 0
-ℹ duration_ms 12612.237
+ℹ duration_ms 19552.9018

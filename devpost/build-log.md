@@ -72,3 +72,5 @@ Decisions made during the build, with the reason. Times are CST.
 - Place setting: the voxel mesh is replaced by a smooth mesh from `tools/make_place_setting.py` (33e61f5). Frame v5-05.
 - Setup panel: text 36/40 -> 48 (hint), 52 (buttons), 44 (note); dark slate button fill. Frame v5-06. The fill cannot darken a bright background on an additive display.
 - Code review of 070f4e8 and the first-run paths (Sonnet, read-only): no serious defect. Three plausible items, open: (1) on glasses the first-run panel opens on the first frame, before the head pose may be valid; (2) a mark added from closer than 95 cm may not take over at once; (3) the zero-marks Done branch does not reopen a closed panel (test hooks only).
+- 15:14 Round 1: the first-run panel comes back to the wearer (ad2b291). Round 2: mark B (-15,-307) -> (-22,-290); in view before a cue at 2 % of seated head positions, was 30 %. LEAF c1-c6 + c10 passed, Node 126 pass / 3 skipped / 0 fail.
+- 15:14 Decision, earlier Lens freeze: the film is required and does not exist yet. After this commit the Lens changes only for a defect seen on a take or by the user trying it by hand.

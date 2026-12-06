@@ -80,7 +80,7 @@
     - '// @input vec4 accentColor = {0.2,0.9,1,1} {"widget":"color"}'
     - "// @input vec3 markAPosition = {83,-96,-10}"
     - // @input bool markAUpright = true
-    - "// @input vec3 markBPosition = {-15,-144.4,-307}"
+    - "// @input vec3 markBPosition = {-22,-144.4,-290}"
     - // @input bool markBUpright = true
     - '// @input float markBLengthCm = 24 {"hint":"Height of mark B when upright, cm (base stays at markBPosition). Mark A and added marks: 30 cm."}'
     - // @input float spawnDistanceCm = 85
