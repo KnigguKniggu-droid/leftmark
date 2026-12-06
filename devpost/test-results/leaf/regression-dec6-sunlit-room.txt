@@ -301,3 +301,15 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 14:43:24.758  [ 38.733s]PASSED: c4-silent
 14:43:37.496  [ 11.142s]PASSED: c6-fading
 14:43:52.527  [ 13.457s]PASSED: c10-device-start
+
+# Step 10 (smooth place setting; larger setup text and filled buttons), 2026-12-06 14:55 to 14:58
+# First c10 call at 14:54:43 gave NO result: LEAF started it during the preview reset of a scene save, and the Lens never began it. Run again at 14:57: passed.
+
+14:56:02.639  [ 18.644s]PASSED: c5-placing
+14:56:14.029  [  9.792s]PASSED: c1-all-well
+14:56:27.820  [ 12.263s]PASSED: c2-cue
+14:56:33.764  OK C3 cleared within 0.5 s (brief, no tolerance): 0.400 s
+14:56:34.800  [  5.352s]PASSED: c3-clear
+14:57:14.973  [ 38.662s]PASSED: c4-silent
+14:57:27.711  [ 11.112s]PASSED: c6-fading
+14:57:50.511  [ 13.450s]PASSED: c10-device-start

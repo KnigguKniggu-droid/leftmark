@@ -94,10 +94,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   // Fixed look constants (not builder-facing).
   private readonly textColor: vec4 = new vec4(0.92, 0.95, 0.98, 1)
   private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
-  private readonly buttonTextSize: number = 40
-  private readonly noteTextSize: number = 36
+  private readonly buttonTextSize: number = 52
+  private readonly hintTextSize: number = 48
+  private readonly noteTextSize: number = 44
+  /** Button fill: dark slate, but not black (black is transparent on an additive display). */
+  private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
   private readonly noteHeightCm: number = 4.5
-  /** Room for the hint at the note's text size: up to three wrapped lines. */
+  /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
   private readonly minCentreSpacingCm: number = 12
 
@@ -253,7 +256,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const hintContent = addContentToElement(hint, {
       text: FIRST_RUN_HINT,
       textAlignment: TextAlignment.Center,
-      textSize: this.noteTextSize,
+      textSize: this.hintTextSize,
       sizeOverride: new vec2(bw, this.hintHeightCm)
     })
     hintContent.useTextColorOverride = true
@@ -323,11 +326,11 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const item = obj.createComponent(FlexItem.getTypeName()) as FlexItem
     item.flexShrink = 0
     const button = obj.createComponent(Button.getTypeName()) as Button
-    // Secondary = transparent fill with an outline: no dark backing on an additive display.
+    // Secondary = outline; applyLook() adds the slate fill and the cyan outline states.
     button.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
     button.size = new vec3(w, h, 1)
     button.initialize()
-    this.applyCyanBorder(button)
+    this.applyLook(button)
     const content = icon
       ? addContentToElement(obj, {text: label, leadingIcon: icon, textSize: this.buttonTextSize})
       : addContentToElement(obj, {text: label, textSize: this.buttonTextSize})
@@ -342,15 +345,22 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     return button
   }
 
-  /** Replace the theme's purple-blue-teal border gradients with neutral idle + cyan hover/press. */
-  private applyCyanBorder(button: Button): void {
+  /** Slate fill behind the label, and neutral idle + cyan hover/press outlines instead of the theme's purple-blue-teal. */
+  private applyLook(button: Button): void {
     const visual = button.visual
     if (!(visual instanceof RoundedRectangleVisual)) {
-      print("LeftmarkSetupUI: button visual is not a RoundedRectangleVisual; border colour not overridden.")
+      print("LeftmarkSetupUI: button visual is not a RoundedRectangleVisual; colours not overridden.")
       return
     }
     const a = this.accentColor ? this.accentColor : new vec4(0.2, 0.9, 1.0, 1)
     const pressed = new vec4(Math.min(1, a.x + 0.4), Math.min(1, a.y + 0.1), 1, 1)
+    const fill = this.flatGradient(this.buttonFillColor)
+    visual.defaultBaseType = "Gradient"
+    visual.hoveredBaseType = "Gradient"
+    visual.triggeredBaseType = "Gradient"
+    visual.defaultGradient = fill
+    visual.hoveredGradient = fill
+    visual.triggeredGradient = fill
     visual.borderDefaultGradient = this.flatGradient(this.idleBorderColor)
     visual.borderHoveredGradient = this.flatGradient(a)
     visual.borderTriggeredGradient = this.flatGradient(pressed)
