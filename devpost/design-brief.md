@@ -28,7 +28,7 @@ Second moment, same mechanism: seated at a table, the mark stands at the left ed
 - Mark (anchor): a thin bar of light: a near-white core 1.75 cm wide inside a cyan shell 3.25 cm wide. On the shelf: about 30 cm tall, upright, standing on the shelf's left end, 1.0 to 1.5 m from the wearer, a little below eye level. At the table: about 24 cm long (markBLengthCm 24), upright (markBUpright), left of the place setting (32 cm from the mat), about 1.1 m from the seated wearer in the preview pose, measured along the floor. Idle, hover and held brightness: core 0.6 / 0.8 / 1.0; shell 0.5 / 0.75 / 1.0 (hoverIntensity 0.75). Hover and held never light the glow layers.
 - Bead: one small dot, 2.5 cm, that starts at the centre of the view about 1 m ahead and travels in a straight line toward the mark for 0.8 s, ending 12 degrees off axis (beadEndAngleDeg 12) (inside the edge of the view), repeating every 2 s while the cue is active. It is the only thing ever drawn in front of the face, and only during a cue.
 - Chime: a short, soft sound that the Lens pans itself from the head-relative direction of the mark (equal-power law; two copies, left-only and right-only). Lens Studio's own spatial audio measured left = right in the preview (`devpost/test-results/audio/chime-left-right.txt`); the Lens pan measured 18.4 dB louder in the near ear at 67 degrees. Not measured on glasses.
-- No panels, cards, counters, sliders, rings or floor content anywhere.
+- No panels, cards, counters, sliders, rings or floor content during normal use. The only UI is the carer's setup (two buttons, one hint line, one timer note), shown only while a mark is being set up.
 
 ## Hands and input
 - Normal use: no hands at all.
@@ -62,7 +62,7 @@ Each one can be checked in Lens Studio's preview.
 - Detecting or diagnosing neglect; seeing the plate, the shelf, people or the eyes; knowing what was missed.
 - Eye tracking (an eyes-only glance does not count).
 - Marks that persist between sessions (cannot be shown in the preview; marks last one session).
-- Any panel, card, score, counter or floor content.
+- Any card, score, counter or floor content, and any panel outside the carer's setup.
 - Recording or identifying anyone. Head pose and position only.
 
 ## Risks and open questions
