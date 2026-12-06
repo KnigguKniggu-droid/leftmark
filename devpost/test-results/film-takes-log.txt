@@ -1,0 +1,47 @@
+Lens log of the three film takes, 2026-12-06, build 3db0311, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
+Driven by an agent's scripted key and mouse input (right button + W/S walks, right-drag turns, left-drag and click pinch). The start pose of each take was set with the Lens Studio MCP.
+Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
+
+== Take 1, sideboard: cue and look; one look without a cue; turned right, silent; walked away and back; cue and look
+15:45:01.547 Main: started. N = 10 s (demo value).
+15:45:01.547 test setting off
+15:45:01.560 event armedChanged:B
+15:46:10.533 event armedChanged:A
+15:46:22.223 event cueStart:A
+15:46:22.223 event chime:A
+15:46:25.224 event chime:A
+15:46:28.244 event chime:A
+15:46:30.981 event looked:A
+15:46:30.982 event cueEnd:A:look
+15:46:42.881 event looked:A
+15:47:09.821 event armedChanged:B
+15:47:14.131 event armedChanged:A
+15:47:25.823 event cueStart:A
+15:47:25.823 event chime:A
+15:47:28.826 event chime:A
+15:47:30.359 event looked:A
+15:47:30.359 event cueEnd:A:look
+
+== Take 2 (version used), table: look; cue; look
+15:51:01.972 event looked:B
+15:51:14.614 event cueStart:B
+15:51:14.614 event chime:B
+15:51:17.616 event chime:B
+15:51:19.906 event looked:B
+15:51:19.907 event cueEnd:B:look
+
+== Take 3, setup: look at mark B; drag it; Done; back to the plate; cue on the moved mark; look
+15:53:43.924 event cueStart:B
+15:53:43.924 event chime:B
+15:53:46.945 event chime:B
+15:53:49.931 event chime:B
+15:53:51.527 event looked:B
+15:53:51.528 event cueEnd:B:look
+15:53:58.752 settle B: world hit test, moves 3.5 cm
+15:54:00.665 event looked:B
+15:54:13.656 event cueStart:B
+15:54:13.656 event chime:B
+15:54:16.664 event chime:B
+15:54:19.657 event chime:B
+15:54:20.911 event looked:B
+15:54:20.911 event cueEnd:B:look
