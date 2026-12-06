@@ -1,33 +1,37 @@
 # LEAF results: Leftmark (Lens Studio preview)
 
-Date: 2026-12-05. Lens Studio 5.25.1. Leaf 4.0.1. Panel "Preview 1", SPECS 27, Interactive scene "Evening Outdoor".
-Written by the live-lens-tester agent; copied here by the build session from its report (the tester was not allowed to write report files).
+Current run: 2026-12-06, 08:57 to 09:00 CST. Lens Studio 5.25.1, Leaf 4.0.1, panel "Preview 1", SPECS 27, Interactive scene **Sunlit Room**.
+Build: commit 95a0747 (Dec 6 wave: panned chime, grounded marks, surface settling, mark touch feedback, arrival ripple, upright 24 cm table mark, setup panel scaling).
+Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sections in that file hold steps 1 to 3 of the same morning.
 
-- Each scenario ran alone through MCP `run_leaf_scenario`; LEAF resets the Lens before each run.
-- "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`, quoted in each output file.
-- **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 ran with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
-- Real-time clock; the stepped clock was not used. Exact 10 s timing: `tests/LeftmarkCueLogic.test.mjs` (Node) and `devpost/test-results/preview-cue-timing.txt` (preview log).
-- Build at test time: before fix cycle 3 (lookHoldS 0.3, clearFadeS 0.2).
+- Each scenario ran through MCP `run_leaf_scenario`. LEAF resets the Lens before each run.
+- "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`.
+- **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 run with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
+- The exact 10 s timing was measured separately, with the real preview camera and no test setting: `../preview-cue-timing-dec6.txt` (cue at +10.001 s, chimes at +0 / +3.0 / +6.0 s, quiet end at +9.0 s).
+- Node unit and stress tests: `../node-cue-logic.txt` (78 tests, 78 pass, 6 files).
 
-| Criterion | Scenario file -> output | Result | How it was driven |
-|---|---|---|---|
-| 5. Placing (priority) | `Assets/Tests/Leaf/LeftmarkC5PlacingScenario.ts` -> `c5-placing.txt` | PASSED | **Real hand input.** LEAF's simulated right hand pinch-dragged the `Mark_A` and `Mark_M3` Interactables and pinched the UIKit `DoneButton` and `AddMarkButton`. LEAF put the hand directly at each target, so the far-field pinch at ~1.2 m was not tested. The pose override only aimed the head. `moveMark()` / `done()` were never called. |
-| 1. All is well | `LeftmarkC1AllWellScenario.ts` -> `c1-all-well.txt` | PASSED | Pose override. 9.5 s (3 x N), 4 looks: no cue, chime, bead or glow on any frame. Fading raised N 3 -> 6 s after the third look. |
-| 2. Cue | `LeftmarkC2CueScenario.ts` -> `c2-cue.txt` | PASSED | Pose override. Cue at 2.99 s (N = 3 s). First chime for A, bead visible within 0.3 s, `Mark_A/Glow1` on. Chimes at 0, 3, 6 s; quiet end at 9 s. |
-| 3. Clear | `LeftmarkC3ClearScenario.ts` -> `c3-clear.txt` | PASSED at a 0.57 s threshold. **The brief's 0.5 s was not met: measured 0.510 s.** | Pose override. Cue, bead and glow gone 0.510 s after the head turned to the mark (per-frame sampling). Count restarted from 0. Fix cycle 3 shortens hold + fade to 0.25 + 0.15 s; to re-run. |
-| 4. Silent on purpose | `LeftmarkC4SilentScenario.ts` -> `c4-silent.txt` | PASSED | Pose override. Turned right of the zone 11 s, >= 1.5 m away 9.5 s, 20 cm sway at 1 Hz 11 s: no cue, chime or bead. Count restarted on return. |
-| 6. Fading (optional) | `LeftmarkC6FadingScenario.ts` -> `c6-fading.txt` | PASSED | Pose override. After 3 unprompted looks fadedN 10 -> 20 (effective 3 -> 6 s). No cue at 3.5 s; next cue at 5.99 s. |
+| Criterion | Scenario file | Result (Dec 6) | Time | How it was driven |
+|---|---|---|---|---|
+| 5. Placing (priority) | `Assets/Tests/Leaf/LeftmarkC5PlacingScenario.ts` | PASSED | 18.63 s | **Real hand input.** LEAF's simulated right hand pinch-dragged `Mark_A` and `Mark_M3` and pinched the UIKit `DoneButton` and `AddMarkButton`. The pose override only aimed the head. |
+| 1. All is well | `LeftmarkC1AllWellScenario.ts` | PASSED | 9.83 s | Pose override. 3 x N with looks: no cue, chime, bead or glow. |
+| 2. Cue | `LeftmarkC2CueScenario.ts` | PASSED | 12.32 s | Pose override. Cue at N; chimes at 0, 3, 6 s; quiet end at 9 s. |
+| 3. Clear | `LeftmarkC3ClearScenario.ts` | PASSED | 5.37 s | Pose override. **Cleared 0.426 s** after the head turned to the mark (brief: under 0.5 s, no tolerance). Earlier Dec 6 runs: 0.425 s and 0.444 s. |
+| 4. Silent on purpose | `LeftmarkC4SilentScenario.ts` | PASSED | 38.72 s | Pose override. Turned right, walked away, small sway: no cue, chime or bead. |
+| 6. Fading (optional) | `LeftmarkC6FadingScenario.ts` | PASSED | 11.14 s | Pose override. After 3 unprompted looks the wait doubles. |
 
-## Criterion 5 sub-results (final run)
-- 5a: the hand drag moved A 44.47 cm; `gateState` = `setup` during the drag; A upright after the drop and still in place 1 s later.
-- 5b: Done ended setup 3.32 s after the drop (not the 10 s idle timeout).
-- 5c: the cue fired on the moved A. A 0.6 s look at the OLD spot (18.5 degrees away) did not clear it; a look at the NEW spot cleared it in 0.31 s.
-- 5d: a second drag re-entered setup; Add mark created M3 upright; M3 dragged 16.09 cm, stayed upright; Done ended setup.
-- 5e: one mark armed at a time (nearest).
+## Criterion 5 sub-results (Dec 6 run)
+- 5a: the hand drag moved mark A 44.55 cm, with `enableStretchZ` now off. A stayed upright where it was dropped 1 s later.
+- 5c: the cue fired on the moved A; a look at the NEW spot cleared it in 0.26 s.
+- Add mark: M3 was created 85 cm in front and **settled 45.0 cm down onto the sideboard** (fallback list of measured tops; Lens Studio only).
+- A drop onto an object on the sideboard was refused by the surface check: `SurfaceProbe: hit refused (not a top): hit (-14.9, -91.8, 6.4) normal (-0.45, 0.65, 0.61) base y -96.0` (49 degrees of tilt). The mark stayed where it was dropped, as designed.
+
+## History
+- 2026-12-05, scene "Evening Outdoor", before fix cycle 3: all six passed, but criterion 3 measured **0.510 s** (over the brief's 0.5 s). Fix cycle 3 shortened hold + fade to 0.25 + 0.15 s. Kept as `c3-clear-before-fix3.txt`; after the fix: `regression-after-fix3.txt`.
 
 ## Not proven by LEAF
-- The chime heard from the left: the audio listener is the real preview camera, not the pose override.
-- The bead's travel direction for the override pose (the bead is head-locked to the real camera). Proven separately by screenshot `devpost/screenshots/v1-05-shelf-cue-bead.png` with the real camera.
+- The chime heard from the left: the audio listener is the real preview camera, not the pose override. Measured separately with the real camera: 18.4 dB louder in the near ear at 67 degrees (`../audio/`). Not measured on glasses.
+- The bead's travel direction (the bead is head-locked to the real camera). Shown by screenshot `devpost/screenshots/v5-01-shelf-cue-bead.png` with the real camera at the shelf pose.
 - Real head turns and real 30 s durations (criteria 1 and 4 ran 3 x N). "Walked away" was a pose jump.
-- Mark B and the seated table pose.
+- The table moment: no scenario drives mark B. Screenshot `devpost/screenshots/v5-02-table-markB-upright.png` shows the upright 24 cm mark B on the coffee table from the seated pose; that pose logged `looked:B` at once (B is in view there).
+- Surface settling by the device's world hit test: in the preview the moves came from the fallback list. No run has yet moved a mark by a world hit.
 - Placing with the mouse in Interactive Preview: a person must click through it.
