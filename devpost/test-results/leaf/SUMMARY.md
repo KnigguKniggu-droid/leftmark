@@ -1,6 +1,6 @@
 # LEAF results: Leftmark (Lens Studio preview)
 
-Latest full run: 2026-12-06, 15:32 to 15:35 CST: c1 to c6 and c10 all PASSED, clear 0.399 s (`regression-dec6-sunlit-room.txt`, section "Step 12"). One c10 call at 14:54 gave no result: LEAF started it during a preview reset. The second run passed.
+Latest full run: 2026-12-06, 15:42 to 15:45 CST: c1 to c6 and c10 all PASSED, clear 0.398 s (`regression-dec6-sunlit-room.txt`, section "Step 13"; one c6 call timed out before the scenario started, the rerun passed). One c10 call at 14:54 gave no result: LEAF started it during a preview reset. The second run passed.
 
 The table below describes the run of 2026-12-06, 08:57 to 09:00 CST. Lens Studio 5.25.1, Leaf 4.0.1, panel "Preview 1", SPECS 27, Interactive scene **Sunlit Room**.
 Build: commit 95a0747 (Dec 6 wave: panned chime, grounded marks, surface settling, mark touch feedback, arrival ripple, upright 24 cm table mark, setup panel scaling).
@@ -10,7 +10,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`.
 - **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 run with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
 - The exact 10 s timing was measured separately, with the real preview camera and no test setting: `../preview-cue-timing-dec6.txt` (cue at +10.001 s, chimes at +0 / +3.0 / +6.0 s, quiet end at +9.0 s).
-- Node unit and stress tests: `../node-cue-logic.txt` (132 tests in 10 files: 129 pass, 0 fail, 3 skipped on purpose).
+- Node unit and stress tests: `../node-cue-logic.txt` (134 tests in 10 files: 131 pass, 0 fail, 3 skipped on purpose).
 
 | Criterion | Scenario file | Result (Dec 6) | Time | How it was driven |
 |---|---|---|---|---|

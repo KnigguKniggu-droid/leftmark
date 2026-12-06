@@ -344,3 +344,18 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 15:34:09.910  [ 38.697s]PASSED: c4-silent
 15:34:22.513  [ 11.042s]PASSED: c6-fading
 15:34:42.292  [ 18.049s]PASSED: c10-device-start
+
+# Step 13 (the first look after setup does not count for fading), 2026-12-06 15:42 to 15:45
+# The first c6 call timed out on the caller side; the log shows that the scenario never started. The rerun passed.
+
+15:42:36.370  [ 18.632s]PASSED: c5-placing
+15:42:47.682  [  9.791s]PASSED: c1-all-well
+15:43:01.484  [ 12.293s]PASSED: c2-cue
+15:43:07.260  OK C3 cleared within 0.5 s (brief, no tolerance): 0.398 s
+15:43:08.298  [  5.307s]PASSED: c3-clear
+15:43:48.430  [ 38.683s]PASSED: c4-silent
+15:44:07.871  [ 17.981s]PASSED: c10-device-start
+15:44:30.069  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+15:44:33.579  OK C6 no cue at the old N (3 s) + 0.5 s
+15:44:36.051  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+15:44:36.052  [ 11.090s]PASSED: c6-fading

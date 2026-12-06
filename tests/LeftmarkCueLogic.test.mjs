@@ -299,6 +299,31 @@ test("fading caps at 40 s and never drops below 10 s", () => {
 })
 
 // ---------- setup, test N, robustness ----------
+test("the look right after setup is the carer's: five setups in a row do not lengthen the wait", () => {
+  const {eng, clock} = fresh()
+  let looks = 0
+  for (let i = 0; i < 5; i++) {
+    run(eng, clock, 3, markA, MARKS_A, true)
+    looks += ofType(run(eng, clock, 1, markA, MARKS_A), "looked").length
+  }
+  assert.equal(looks, 5)
+  assert.equal(eng.getState().fadedN, 10)
+  assert.equal(eng.getState().lookStreak, 0)
+  const evs = run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 1, "cue after the normal 10 s")
+})
+
+test("after setup the wearer's own looks still count: the first is skipped, the next three double the wait", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 3, markA, MARKS_A, true)
+  run(eng, clock, 1, markA, MARKS_A)
+  for (let i = 1; i <= 3; i++) {
+    run(eng, clock, 5, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+    assert.equal(eng.getState().fadedN, i < 3 ? 10 : 20, `look ${i}`)
+  }
+})
+
 test("setup/drag pauses: no timer, no cue; count resets when setup ends", () => {
   const {eng, clock} = fresh()
   run(eng, clock, 10.5, taskA, MARKS_A)

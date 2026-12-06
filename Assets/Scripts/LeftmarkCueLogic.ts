@@ -201,6 +201,8 @@ export class CueEngine {
   private lookHold = 0
   private latched = false
   private lookStreak = 0
+  /** Set while setup is open or a mark is dragged: the first look after it is the carer's and does not count for fading. */
+  private setupLook = false
 
   private secondsSinceLook = 0
   private pauseS = 0
@@ -245,6 +247,7 @@ export class CueEngine {
     this.lookHold = 0
     this.latched = false
     this.lookStreak = 0
+    this.setupLook = false
     this.secondsSinceLook = 0
     this.pauseS = 0
     this.timerRunning = false
@@ -294,6 +297,7 @@ export class CueEngine {
       this.timerRunning = false
       this.reasonPaused = "setup"
       this.wasPaused = true
+      this.setupLook = true
       this.inCone = false
       this.lookHold = 0
       this.latched = false
@@ -468,7 +472,7 @@ export class CueEngine {
     if (this.cueActive) this.endCue("look", events)
     if (prompted) {
       this.lookStreak = 0
-    } else {
+    } else if (!this.setupLook) {
       this.lookStreak++
       if (cfg.fadingEnabled && this.lookStreak >= cfg.unpromptedLooksToDouble) {
         this.lookStreak = 0
@@ -481,6 +485,7 @@ export class CueEngine {
         }
       }
     }
+    this.setupLook = false
     this.neededSinceLook = false
     this.secondsSinceLook = 0
     this.pauseS = 0
