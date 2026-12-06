@@ -319,3 +319,22 @@ test("an error in the settled handler does not switch the hit test off (review F
   assert.ok(mine.some((l) => l.includes("settle step failed")))
   assert.ok(!mine.some((l) => l.includes("world hit test unavailable")))
 })
+
+test("a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review 95a0747, finding 1)", () => {
+  const w = fakeWorld()
+  const s = new MarkSettler(false, () => {})
+  const m = mark(83, -55, -10) // base y = -70, the sideboard top is at -94 in this fake world
+  s.request("A", m.target)
+  run(s, 0.45)
+  assert.equal(w.rays.length, 1, "first query out after the warm-up")
+  run(s, 0.65) // no answer: the first query times out (0.6 s) while depth is young -> one retry
+  run(s, 0.55)
+  assert.equal(w.rays.length, 2, "the retry asked a second query")
+  assert.equal(w.waiting.length, 2, "both answers still outstanding")
+  w.waiting.shift()(null, false) // the stale answer to query 1 arrives late
+  assert.equal(s.isBusy("A"), true, "the stale answer must not end the job")
+  w.waiting.shift()(hitAt(83, -94, -10)) // the retry's own answer: a real top
+  run(s, 0.3)
+  near(m.pos.y, -79)
+  assert.equal(s.isBusy("A"), false)
+})

@@ -46,6 +46,8 @@ interface Job {
   /** Shortest time in "warmup" before the ray is asked. */
   wait: number
   retried: boolean
+  /** Number of the query now waiting; a late answer to an earlier query is ignored. */
+  seq: number
   from: vec3
   to: vec3
 }
@@ -75,7 +77,7 @@ export class MarkSettler {
   request(id: string, target: SettleTarget): void {
     this.cancel(id)
     this.startDepth()
-    this.jobs.push({id: id, target: target, phase: "warmup", t: 0, wait: RELEASE_WAIT_S, retried: false, from: vec3.zero(), to: vec3.zero()})
+    this.jobs.push({id: id, target: target, phase: "warmup", t: 0, wait: RELEASE_WAIT_S, retried: false, seq: 0, from: vec3.zero(), to: vec3.zero()})
   }
 
   cancel(id: string): void {
@@ -131,15 +133,19 @@ export class MarkSettler {
       return
     }
     const c = j.target.root.getTransform().getWorldPosition()
+    const seq = ++j.seq
     this.probe.query({x: c.x, y: c.y - j.target.halfHeight, z: c.z}, (result, sawSurface) => {
-      // The answer can come after a cancel, a re-grab or the timeout: only a waiting job takes it.
-      if (this.jobs.indexOf(j) < 0 || j.phase !== "asked") return
+      // The answer can come after a cancel, a re-grab or the timeout: only a waiting job takes it,
+      // and only the answer to ITS current query (a late answer to the timed-out first query must
+      // not end the retry; code review of 95a0747, finding 1).
+      if (this.jobs.indexOf(j) < 0 || j.phase !== "asked" || seq !== j.seq) return
       this.resolve(j, result, sawSurface)
     })
   }
 
   /** sawSurface: the device returned a hit for this query (even one that is not a top). */
   private resolve(j: Job, fromWorld: SnapResult | null, sawSurface: boolean): void {
+    j.seq++
     const c = j.target.root.getTransform().getWorldPosition()
     let result = fromWorld
     let how = "world hit test"
