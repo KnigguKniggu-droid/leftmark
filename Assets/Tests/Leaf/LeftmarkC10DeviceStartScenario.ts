@@ -25,7 +25,7 @@ import {
 const HINT = "Look at the left edge of the task, then Add mark."
 /** Must match LeftmarkMain defaults firstRunDistanceCm / firstRunDropCm. */
 const AHEAD_CM = 70
-const DROP_CM = 15
+const DROP_CM = 9
 const TOL_CM = 1.5
 /** Longer than the 10 s setup idle timeout. */
 const EMPTY_WAIT_S = 12

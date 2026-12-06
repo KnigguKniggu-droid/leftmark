@@ -1074,6 +1074,8 @@
     debugColliders: true
     settleOnSurface: true
     standInFallback: true
+    simulateDevice: true
+    presetMarksOnDevice: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1093,6 +1095,8 @@
       debugColliders: false
       settleOnSurface: true
       standInFallback: true
+      simulateDevice: false
+      presetMarksOnDevice: false
   ScriptTypes:
     "":
       {}
@@ -1421,6 +1425,7 @@
     nCapSeconds: true
     unpromptedLooksToDouble: true
     logEvents: true
+    firstRunDistanceCm: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1448,6 +1453,8 @@
       nCapSeconds: !<float> 40.000000
       unpromptedLooksToDouble: !<float> 3.000000
       logEvents: true
+      firstRunDistanceCm: !<float> 70.000000
+      firstRunDropCm: !<float> 9.000000
   ScriptTypes:
     "":
       {}

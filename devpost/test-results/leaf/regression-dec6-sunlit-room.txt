@@ -244,3 +244,32 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 09:12:01.001  [  5.394s]PASSED: c3-clear
 09:12:41.679  [ 38.726s]PASSED: c4-silent
 09:12:54.618  [ 11.118s]PASSED: c6-fading
+
+# Step 6 (device start: stand-ins hidden on a device start; first-run panel 9 cm below eye level). The 09:14 lines with simulateDevice on are a one-off manual check; it was set back off and saved.
+
+09:14:03.646  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:03.651  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:04.188  first-run setup: no marks, setup opened 70 cm ahead, 15 cm below eye level
+09:14:04.224  first-run setup: no marks, setup opened 70 cm ahead, 15 cm below eye level
+09:14:05.895  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:06.474  first-run setup: no marks, setup opened 70 cm ahead, 15 cm below eye level
+09:14:13.490  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:14.058  first-run setup: no marks, setup opened 70 cm ahead, 15 cm below eye level
+09:14:23.127  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:23.127  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:23.722  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+09:14:23.747  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+09:14:25.186  MarkController: device start (simulateDevice on): stand-in props hidden: 2
+09:14:25.792  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+09:14:42.817  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+09:14:42.872  OK 10b panel 70.0 cm ahead of the head along the look (70 +- 1.5)
+09:14:42.872  OK 10b panel 9.0 cm below eye level (9 +- 1.5)
+09:14:42.873  OK 10b panel faces the wearer (front vs head direction 0.0 deg)
+09:14:55.929  [ 13.432s]PASSED: c10-device-start
+09:15:07.644  [  9.815s]PASSED: c1-all-well
+09:15:12.227  OK 5a mark A moved by the hand drag (44.66 cm >= 2 cm)
+09:15:12.227  OK 5a setup mode active and engine paused (gateState=setup) during the drag
+09:15:12.227  OK 5a mark A upright after drop (world rotation identity)
+09:15:13.228  OK 5a mark A stays where dropped and upright 1 s later
+09:15:13.228  OK 5a setup still active after drop (Add mark / Done shown)
+09:15:28.007  [ 18.641s]PASSED: c5-placing

@@ -118,7 +118,7 @@ export class LeftmarkMain extends BaseScriptComponent {
 
   @input
   @hint("First-run setup: panel centre below eye level, cm")
-  firstRunDropCm: number = 15
+  firstRunDropCm: number = 9
 
   private engine!: CueEngine
   private head!: HeadSource
@@ -372,7 +372,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       fz /= len
     }
     const ahead = positiveOr(this.firstRunDistanceCm, 70)
-    const drop = finiteOr(this.firstRunDropCm, 15)
+    const drop = finiteOr(this.firstRunDropCm, 9)
     const centre = new vec3(headPos.x + fx * ahead, headPos.y - drop, headPos.z + fz * ahead)
     this.setupActive = true
     this.firstRun = true

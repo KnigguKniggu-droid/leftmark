@@ -34,7 +34,7 @@ import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interact
 import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import type {MarkSample} from "./LeftmarkCueLogic"
-import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG} from "./LeftmarkSceneContracts"
+import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG, SCENE_NAMES} from "./LeftmarkSceneContracts"
 import {MarkSettler} from "./LeftmarkMarkSettler"
 
 const UPRIGHT_LEN_CM = 30
@@ -169,6 +169,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     const editor = global.deviceInfoSystem.isEditor()
     const deviceStart = !editor || this.simulateDevice
     const where = editor ? "simulateDevice on" : "glasses"
+    if (deviceStart) this.hideStandIns(where)
     if (deviceStart && !this.presetMarksOnDevice) {
       print(LOG_TAG + " MarkController: no presets: device start (" + where + "), first-run setup places the marks")
       return
@@ -180,6 +181,24 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     } else {
       print(LOG_TAG + " MarkController: presets created (Lens Studio): marks A and B")
     }
+  }
+
+  /**
+   * Device start: the preview-room stand-in props (mug, place setting) must not show in a real room.
+   * Switched off by name; in Lens Studio this runs only with simulateDevice on. One log line.
+   */
+  private hideStandIns(where: string): void {
+    const names = [SCENE_NAMES.standInBelonging, SCENE_NAMES.standInPlaceSetting]
+    let hidden = 0
+    const visit = (o: SceneObject): void => {
+      if (names.indexOf(o.name) >= 0 && o.enabled) {
+        o.enabled = false
+        hidden++
+      }
+      for (let i = 0; i < o.getChildrenCount(); i++) visit(o.getChild(i))
+    }
+    for (let i = 0; i < global.scene.getRootObjectsCount(); i++) visit(global.scene.getRootObject(i))
+    print(LOG_TAG + " MarkController: device start (" + where + "): stand-in props hidden: " + hidden)
   }
 
   // ---------- public surface ----------
