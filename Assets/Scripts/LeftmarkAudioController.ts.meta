@@ -32,6 +32,7 @@
     buttonClick: false
     chimeVolume: false
     cueChime: false
+    engineSpatialChime: false
     markPlaced: false
     spatialChime: false
     uiVolume: false
@@ -50,6 +51,7 @@
       chimeVolume: 0.700000
       uiVolume: 0.500000
       spatialChime: true
+      engineSpatialChime: false
   ScriptTypes:
     -
       {}
@@ -60,3 +62,4 @@
     - // @input float chimeVolume = 0.7
     - // @input float uiVolume = 0.5
     - // @input bool spatialChime = true
+    - '// @input bool engineSpatialChime {"hint":"false (default): the Lens pans the chime itself (measured left/right in the preview). true: Lens Studio spatial audio (measured identical left and right in the preview)"}'

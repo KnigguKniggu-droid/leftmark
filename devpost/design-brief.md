@@ -25,26 +25,26 @@ Second moment, same mechanism: seated at a table, the mark stands at the left ed
 ## Where things live
 - Where the user is looking during the main task: the centre and right part of the shelf (standing, 1.0 to 1.5 m away), or the plate (seated, 45 to 60 cm away).
 - Geometry rule: every mark sits at least 20 degrees to the left of where the wearer looks during the task, so it starts outside the view. Passes: the left end of an 80 cm shelf from 1 m (about 21 degrees); the left edge of a place setting (21 to 27 degrees). Fails, do not use: a plate rim, a page margin, a doorway.
-- Mark (anchor): a thin upright bar of light, 2 cm wide. On the shelf: about 30 cm tall, standing on the shelf's left end, 1.0 to 1.5 m from the wearer, a little below eye level. At the table: about 24 cm long, at the left edge of the place setting, 45 to 60 cm from the seated wearer.
-- Bead: one small dot, about 1.5 cm, that starts at the centre of the view about 1 m ahead and travels in a straight line toward the mark until it leaves the edge of the view (about 0.8 s), repeating every 2 s while the cue is active. It is the only thing ever drawn in front of the face, and only during a cue.
-- Chime: a short, soft spatial sound placed at the mark.
+- Mark (anchor): a thin bar of light: a near-white core 1.75 cm wide inside a cyan shell 3.25 cm wide. On the shelf: about 30 cm tall, upright, standing on the shelf's left end, 1.0 to 1.5 m from the wearer, a little below eye level. At the table: about 24 cm long, at the left edge of the place setting, 45 to 60 cm from the seated wearer.
+- Bead: one small dot, 2.5 cm, that starts at the centre of the view about 1 m ahead and travels in a straight line toward the mark for 0.8 s, ending 15 degrees off axis (inside the edge of the view), repeating every 2 s while the cue is active. It is the only thing ever drawn in front of the face, and only during a cue.
+- Chime: a short, soft sound that the Lens pans itself from the head-relative direction of the mark (equal-power law; two copies, left-only and right-only). Lens Studio's own spatial audio measured left = right in the preview (`devpost/test-results/audio/chime-left-right.txt`); the Lens pan measured 18.4 dB louder in the near ear at 67 degrees. Not measured on glasses.
 - No panels, cards, counters, sliders, rings or floor content anywhere.
 
 ## Hands and input
 - Normal use: no hands at all.
 - Setup (carer): pinch and drag a mark to move it; it stays upright where it is dropped.
-- "Add mark" button: spawns a new mark 60 cm in front of the wearer, which the carer then drags. Wanted if the preview supports it: one pinch on a surface places a new mark there; otherwise "Add mark" plus drag.
-- "Done" button: ends setup. "Add mark" and "Done" appear next to a mark only while it is being set up.
-- Two default marks exist at first run (shelf left end, table left edge), so the first run needs no setup.
+- "Add mark" button: spawns a new mark 85 cm in front of the wearer, which the carer then drags. At most 4 marks exist (the two default marks count); further presses do nothing. A mark that is dropped or added settles onto the surface under it (a World Query hit test straight down; in Lens Studio only, a fallback list of the preview room's two measured tops: sideboard y -96.0, coffee table y -144.4).
+- "Done" button: ends setup. Setup also ends by itself 10 s after the last touch. "Add mark" and "Done" appear next to a mark only while it is being set up.
+- Two default marks exist at first run (shelf left end, table left edge), standing on the measured tops (sideboard y -96.0, coffee table y -144.4), so the first run needs no setup.
 - Targets are big and highlight when aimed at.
 - Voice: none. Only standard pinch and drag; no custom gestures.
 
 ## When things show
 - All is well: nothing shows. While the wearer faces the task the mark is outside the view.
-- Look rule: a mark counts as "looked at" when the 3D angle between head direction and the mark is 10 degrees or less for 0.3 s. Head direction only; an eyes-only glance does not count.
-- Timer N = 10 s (placeholder, no published value; stated on screen as a demo value). It runs only while all are true: the nearest mark is within 1.5 m; the wearer has been still for 1 s (moving slower than 30 cm/s); the head points inside the task zone (from 5 degrees left of the mark to 75 degrees right of it, within 25 degrees up or down). Outside the zone the timer pauses. Walking more than 1.5 m away resets it. Only the nearest mark is armed.
+- Look rule: a mark counts as "looked at" when the 3D angle between head direction and the mark is 10 degrees or less for 0.25 s (it releases at 12 degrees). Head direction only; an eyes-only glance does not count.
+- Timer N = 10 s (placeholder, no published value; stated on screen as a demo value). It runs only while all are true: the nearest mark is within 1.5 m; the wearer has been still for 1 s (moving slower than 30 cm/s); the head points inside the task zone (from 5 degrees left of the mark to 75 degrees right of it, within 35 degrees up or down; a level gaze from standing height is about 29 to 32 degrees above the marks). Outside the zone the timer pauses. Walking more than 1.5 m away resets it. Only the nearest mark is armed.
 - Cue (timer reaches N): chime from the mark, bead from view centre toward the mark, mark glows with one ripple. The chime repeats every 3 s, at most 3 times; then the Lens goes quiet and N starts again.
-- Clear: when the head reaches the mark, bead, chime and glow fade within 0.5 s and N restarts.
+- Clear: when the head reaches the mark (0.25 s look hold plus 0.15 s fade), bead, chime and glow are gone within 0.5 s (measured 0.425 s and 0.444 s) and N restarts.
 - Fading (lowest priority; cut first if time is short): after 3 looks in a row without a cue, N doubles (10, 20, 40 s cap). After a cue was needed, N halves (not below 10 s). Placeholder numbers.
 - If something needs attention out of view: the chime from the mark's side plus the travelling bead; the bead is the visible partner of the chime for viewers with sound off.
 - Look: one accent colour, a cool cyan, bright enough for an additive display. No amber, no red.
@@ -66,13 +66,13 @@ Each one can be checked in Lens Studio's preview.
 - Recording or identifying anyone. Head pose and position only.
 
 ## Risks and open questions
-- Placing by drag (criterion 5) is the riskiest mechanic: where a mouse pinch lands in 3D in the preview is unknown. Fallbacks: "Add mark" spawns a mark in front, then drag; second fallback: the two default marks only.
-- The preview camera's real horizontal field of view is unknown (the nominal view is 32 x 37 degrees; it may be wider). Measure it first; the 20-degree rule depends on it.
-- Whether a screen recording keeps the chime audibly on the left is unknown.
-- Whether LEAF can turn the head; otherwise tests need a pose hook and a stepped test clock.
+- Placing by drag: PASSED with LEAF's simulated hand (pinch-drag and buttons). Mouse placing in Interactive Preview is not proven by a test; far-field pinch at 1.2 m not tested.
+- The preview camera's horizontal field of view measured about 37 degrees (panel capture only); the nominal 32 x 37 was too narrow. The 20-degree rule holds: mark A is about 40 degrees off the task, mark B about 33 degrees.
+- The chime's side in a recording: measured (see Chime). The built-in spatial path carried no side in the preview.
+- LEAF cannot turn the head: the Lens publishes labelled test hooks (pose override, test N), off by default.
 - N, the 10-degree look rule, the task zone and the fading steps are placeholders with no published value.
 - Fit: mild to moderate, viewer-centred neglect of near space, in a person taught the lighthouse strategy. It cannot help neglect of the body's own left side, object-centred neglect, or severe neglect with unawareness.
-- Limits to state on the page and in the film: built from the published lighthouse and anchoring strategies; not tested with patients; claims no benefit; not a medical device; reads head direction only; marks last one session in the preview; the room is a stand-in for a home. Do not say it treats, reduces or diagnoses neglect, or prevents falls.
+- Limits to state on the page and in the film: built from the published lighthouse and anchoring strategies; not tested with patients; claims no benefit; not a medical device; a Cochrane review rates neglect-rehabilitation evidence as very low certainty; reads head direction only; marks last one session in the preview; the room is a stand-in for a home. Do not say it treats, reduces or diagnoses neglect, or prevents falls.
 - Feel unproven: comfort over time, whether cues lose effect when repeated.
 
 ## Build notes for CLAD

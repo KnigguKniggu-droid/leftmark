@@ -4,14 +4,20 @@
  *   root "Mark_<id>" (world position = bar CENTRE; inputs and setMarkBase use the BASE)
  *   with collider + Interactable + InteractableManipulation (translate only), and
  *   child layers "Core", "Shell", "Glow1", "Glow2" (MeshBuilder cylinders, 12 segments,
- *   each with its own clone of markMaterial). Upright = axis local Y, length 30 cm;
- *   lying = axis local Z, length 24 cm.
- *   Animates idle / hover / cue glow / ripple / cue proximity / ack pulse in one UpdateEvent.
+ *   each with its own clone of markMaterial). Upright = axis local Y; lying = axis local Z.
+ *   Length is per mark (MarkState.lengthCm): mark A and added marks 30 cm upright,
+ *   mark B markBLengthCm (24) upright; any lying mark 24 cm. Collider = length + 4 cm.
+ *   Animates idle / hover / held / cue glow / ripple / cue proximity / ack pulse in one UpdateEvent.
+ *   Touch feedback (Core + Shell only, cyan accent only): hover brighter, held brighter again.
+ *   Ripple: at cue start (off-view, kept) and ONCE per cue when the mark first comes within
+ *   arrivalRippleDeg of the look direction (setCueProximity), so the ripple is seen on arrival.
  * Public: onMarkGrabbed, onMarkDropped, getMarkSamples, getMarkIds, getMarkCentre,
  *   getMarkBase, isUpright, addMarkInFront, setMarkBase, setCueGlow, playRipple,
- *   setCueProximity, playAckPulse, isDragging, getActiveMarkId.
+ *   setCueProximity, playAckPulse, isDragging, getActiveMarkId, onMarkSettled.
+ *   After a drop or an add, LeftmarkMarkSettler stands the mark on the surface under it.
  * @inputs: markMaterial, accentColor, markAPosition, markAUpright, markBPosition,
- *   markBUpright, spawnDistanceCm, glowBoost, idleIntensity, hoverIntensity, debugColliders.
+ *   markBUpright, markBLengthCm, spawnDistanceCm, glowBoost, idleIntensity, hoverIntensity,
+ *   arrivalRippleDeg, debugColliders, settleOnSurface, standInFallback.
  * Must not: touch other ScriptComponents in onAwake; use alpha fades, textures or dark
  *   content (brightness only via mainPass.baseColor, alpha 1); throw on unknown ids.
  * Size reason (> 400 lines): mesh building, IK wiring and the per-mark light animation
@@ -22,6 +28,7 @@ import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interact
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import type {MarkSample} from "./LeftmarkCueLogic"
 import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG} from "./LeftmarkSceneContracts"
+import {MarkSettler} from "./LeftmarkMarkSettler"
 
 const UPRIGHT_LEN_CM = 30
 const LYING_LEN_CM = 24
@@ -44,6 +51,14 @@ const HOVER_RATE_PER_S = 4
 const ACK_CORE_GAIN = 0.4
 const ACK_GLOW1_GAIN = 0.5
 const SPAWN_DROP_CM = 15
+/** Touch feedback levels (0..1, at most 1 so the clamp never shifts the hue). Core idle = CORE_BASE. */
+const HOVER_CORE = 0.8
+const HELD_CORE = 1.0
+const HELD_SHELL = 1.0
+/** A mark inside arrivalRippleDeg at cue start ripples after the head turns this much closer. */
+const ARRIVAL_TURN_DEG = 5
+/** Shortest usable bar, cm (markBLengthCm below this falls back to LYING_LEN_CM). */
+const MIN_LEN_CM = 5
 
 interface Layer {
   obj: SceneObject
@@ -53,6 +68,8 @@ interface Layer {
 interface MarkState {
   id: string
   upright: boolean
+  /** Bar length along its axis, cm. */
+  lengthCm: number
   root: SceneObject
   core: Layer | null
   shell: Layer | null
@@ -60,7 +77,15 @@ interface MarkState {
   glow2: Layer | null
   manip: InteractableManipulation
   shellLevel: number
+  /** Core level from touch (idle CORE_BASE / hover / held), smoothed. */
+  coreTouch: number
   hovered: boolean
+  /** Between onManipulationStart and onManipulationEnd. */
+  held: boolean
+  /** Arrival ripple already played in this cue. */
+  arrivalDone: boolean
+  /** Arrival angle for this cue, fixed at its first proximity sample; null = not yet. */
+  arrivalDeg: number | null
   glowLevel: number
   glowTarget: number
   glowRate: number
@@ -77,32 +102,53 @@ const MAX_MARKS = 4
 export class LeftmarkMarkController extends BaseScriptComponent {
   @input markMaterial: Material
   @input @widget(new ColorWidget()) accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1.0)
-  @input markAPosition: vec3 = new vec3(83, -94, -10)
+  @input markAPosition: vec3 = new vec3(83, -96, -10)
   @input markAUpright: boolean = true
-  @input markBPosition: vec3 = new vec3(-15, -141, -307)
-  @input markBUpright: boolean = false
+  @input markBPosition: vec3 = new vec3(-15, -144.4, -307)
+  @input markBUpright: boolean = true
+  @input
+  @hint("Height of mark B when upright, cm (base stays at markBPosition). Mark A and added marks: 30 cm.")
+  markBLengthCm: number = 24
   @input spawnDistanceCm: number = 85
   @input glowBoost: number = 2
   @input idleIntensity: number = 0.45
   @input hoverIntensity: number = 0.75
+  @input
+  @hint("During a cue the ripple plays once when the mark first comes within this angle of the look (deg).")
+  arrivalRippleDeg: number = 30
   @input debugColliders: boolean = false
+  @input
+  @hint("A dropped or added mark settles onto the real surface under it (world hit test).")
+  settleOnSurface: boolean = true
+  @input
+  @hint("Lens Studio only, Sunlit Room only: stand-in furniture list when the hit test finds nothing.")
+  standInFallback: boolean = true
 
   private grabbedEvent = new Event<string>()
   onMarkGrabbed: PublicApi<string> = this.grabbedEvent.publicApi()
   private droppedEvent = new Event<string>()
   onMarkDropped: PublicApi<string> = this.droppedEvent.publicApi()
+  /** Fires when a dropped or added mark starts its short move onto a surface. */
+  private settledEvent = new Event<string>()
+  onMarkSettled: PublicApi<string> = this.settledEvent.publicApi()
 
   private marks: MarkState[] = []
   private nextIndex = 3
   private activeId: string | null = null
   private meshCache: {[key: string]: RenderMesh} = {}
+  private settler: MarkSettler | null = null
 
   onAwake(): void {
     if (!this.markMaterial) {
       print(LOG_TAG + " MarkController: markMaterial not wired")
     }
-    this.createMark("A", this.markAPosition, this.markAUpright)
-    this.createMark("B", this.markBPosition, this.markBUpright)
+    if (this.settleOnSurface) {
+      // The stand-in list describes the preview room. It must never act on glasses.
+      const standIns = this.standInFallback && global.deviceInfoSystem.isEditor()
+      this.settler = new MarkSettler(standIns, (id: string) => this.settledEvent.invoke(id))
+    }
+    this.createMark("A", this.markAPosition, this.markAUpright, lengthFor(this.markAUpright, UPRIGHT_LEN_CM))
+    this.createMark("B", this.markBPosition, this.markBUpright, this.markBUpright ? this.markBUprightLength() : LYING_LEN_CM)
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
@@ -129,8 +175,10 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   getMarkBase(id: string): vec3 | null {
     const m = this.find(id)
     if (!m) return null
-    const c = m.root.getTransform().getWorldPosition()
-    return new vec3(c.x, c.y - this.halfHeight(m.upright), c.z)
+    // While a mark moves to its surface, report where it WILL stand.
+    const pending = this.settler ? this.settler.pendingCentre(id) : null
+    const c = pending ? pending : m.root.getTransform().getWorldPosition()
+    return new vec3(c.x, c.y - halfHeightOf(m), c.z)
   }
 
   isUpright(id: string): boolean {
@@ -159,18 +207,20 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       headPos.y - SPAWN_DROP_CM,
       headPos.z + dz * this.spawnDistanceCm
     )
-    const base = new vec3(centre.x, centre.y - this.halfHeight(true), centre.z)
+    const base = new vec3(centre.x, centre.y - halfHeightFor(true, UPRIGHT_LEN_CM), centre.z)
     const id = "M" + this.nextIndex
     this.nextIndex++
-    this.createMark(id, base, true)
+    this.createMark(id, base, true, UPRIGHT_LEN_CM)
     this.activeId = id
+    this.requestSettle(id)
     return id
   }
 
   setMarkBase(id: string, base: vec3): boolean {
     const m = this.find(id)
     if (!m || !base) return false
-    m.root.getTransform().setWorldPosition(new vec3(base.x, base.y + this.halfHeight(m.upright), base.z))
+    if (this.settler) this.settler.cancel(id) // a test move is exact: no settle
+    m.root.getTransform().setWorldPosition(new vec3(base.x, base.y + halfHeightOf(m), base.z))
     return true
   }
 
@@ -178,7 +228,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     const m = this.find(id)
     if (!m) return
     m.glowTarget = on ? 1 : 0
-    if (!on) m.rippleT = -1 // cancel a running ripple with the glow
+    if (!on) {
+      m.rippleT = -1 // cancel a running ripple with the glow
+      m.arrivalDone = false
+      m.arrivalDeg = null
+    }
     const dur = on ? GLOW_ON_RAMP_S : Math.max(0.01, fadeS || 0)
     m.glowRate = 1 / dur
   }
@@ -195,10 +249,13 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     if (!m) return
     if (lookAngleDeg === null || lookAngleDeg === undefined || !isFinite(lookAngleDeg)) {
       m.proximity = null
+      m.arrivalDone = false
+      m.arrivalDeg = null
       this.updateCore(m)
       return
     }
     m.proximity = clamp01((60 - lookAngleDeg) / 50)
+    this.checkArrival(m, lookAngleDeg)
   }
 
   /** One short brightness pulse on Core + Glow1 that finishes within durationS. */
@@ -222,23 +279,28 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   // ---------- construction ----------
 
-  private createMark(id: string, base: vec3, upright: boolean): void {
+  private createMark(id: string, base: vec3, upright: boolean, len: number): void {
     const root = global.scene.createSceneObject("Mark_" + id)
     root.setParent(this.getSceneObject())
     const tr = root.getTransform()
     tr.setWorldRotation(quat.quatIdentity())
     tr.setLocalScale(vec3.one())
-    tr.setWorldPosition(new vec3(base.x, base.y + this.halfHeight(upright), base.z))
+    tr.setWorldPosition(new vec3(base.x, base.y + halfHeightFor(upright, len), base.z))
 
     const col = root.createComponent("Physics.ColliderComponent") as ColliderComponent
     const box = Shape.createBoxShape()
-    const c = upright ? MARK_UPRIGHT_COLLIDER_CM : MARK_LYING_COLLIDER_CM
-    box.size = new vec3(c.x, c.y, c.z)
+    // Contract boxes are for 30 cm upright / 24 cm lying; keep their padding for any length.
+    if (upright) {
+      const c = MARK_UPRIGHT_COLLIDER_CM
+      box.size = new vec3(c.x, c.y - UPRIGHT_LEN_CM + len, c.z)
+    } else {
+      const c = MARK_LYING_COLLIDER_CM
+      box.size = new vec3(c.x, c.y, c.z - LYING_LEN_CM + len)
+    }
     col.shape = box
     col.fitVisual = false
     col.debugDrawEnabled = this.debugColliders
 
-    const len = upright ? UPRIGHT_LEN_CM : LYING_LEN_CM
     const core = this.makeLayer(root, "Core", CORE_D_CM, len, upright)
     const shell = this.makeLayer(root, "Shell", SHELL_D_CM, len + LEN_PAD_CM, upright)
     const glow1 = this.makeLayer(root, "Glow1", GLOW1_D_CM, len + 2 * LEN_PAD_CM, upright)
@@ -251,11 +313,14 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     manip.setCanRotate(false)
     manip.setCanScale(false)
     manip.setCanTranslate(true)
+    // Far pinch: no distance multiplier on depth moves, so a small hand move cannot fling the mark.
+    manip.enableStretchZ = false
     manip.setNewInteractable(interactable)
 
     const state: MarkState = {
       id: id,
       upright: upright,
+      lengthCm: len,
       root: root,
       core: core,
       shell: shell,
@@ -263,7 +328,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       glow2: glow2,
       manip: manip,
       shellLevel: this.shellIdle(),
+      coreTouch: CORE_BASE,
       hovered: false,
+      held: false,
+      arrivalDone: false,
+      arrivalDeg: null,
       glowLevel: 0,
       glowTarget: 0,
       glowRate: 1 / GLOW_ON_RAMP_S,
@@ -283,11 +352,18 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       state.hovered = false
     })
     manip.onManipulationStart.add(() => {
+      state.held = true
       this.activeId = state.id
+      if (this.settler) {
+        this.settler.cancel(state.id)
+        this.settler.noteGrab()
+      }
       this.grabbedEvent.invoke(state.id)
     })
     manip.onManipulationEnd.add(() => {
+      state.held = false
       root.getTransform().setWorldRotation(quat.quatIdentity())
+      this.requestSettle(state.id)
       this.droppedEvent.invoke(state.id)
     })
   }
@@ -375,6 +451,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   private onUpdate(): void {
     const dt = getDeltaTime()
+    if (this.settler) this.settler.update(dt, this.isDragging())
     for (const m of this.marks) {
       // cue glow level
       m.glowLevel = approach(m.glowLevel, m.glowTarget, m.glowRate * dt)
@@ -391,14 +468,18 @@ export class LeftmarkMarkController extends BaseScriptComponent {
         }
       }
 
-      // shell: idle / hover, boosted by cue glow
-      const base = m.hovered ? this.hoverIntensity : this.shellIdle()
-      m.shellLevel = approach(m.shellLevel, base, HOVER_RATE_PER_S * dt)
+      // touch: idle / hover / held (held wins), Core + Shell only
+      const shellTarget = m.held ? HELD_SHELL : m.hovered ? this.hoverIntensity : this.shellIdle()
+      const coreTarget = m.held ? HELD_CORE : m.hovered ? HOVER_CORE : CORE_BASE
+      m.coreTouch = approach(m.coreTouch, coreTarget, HOVER_RATE_PER_S * dt)
+
+      // shell: touch level, boosted by cue glow
+      m.shellLevel = approach(m.shellLevel, shellTarget, HOVER_RATE_PER_S * dt)
       const boosted = Math.max(m.shellLevel, Math.min(1, this.shellIdle() * this.glowBoost))
       const shellI = m.shellLevel + (boosted - m.shellLevel) * m.glowLevel
       if (m.shell) this.setAccent(m.shell.mat, shellI)
 
-      // core: idle base + cue proximity + ack
+      // core: max(touch, cue proximity) + ack
       this.updateCore(m, ack * ACK_CORE_GAIN)
 
       // glow1
@@ -432,8 +513,26 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   private updateCore(m: MarkState, extra: number = 0): void {
     if (!m.core) return
     const p = m.proximity === null ? 0 : m.proximity
-    const i = CORE_BASE + p * (1 - CORE_BASE) + extra
+    const i = Math.max(m.coreTouch, CORE_BASE + p * (1 - CORE_BASE)) + extra
     this.setRgb(m.core.mat, CORE_RGB.x * i, CORE_RGB.y * i, CORE_RGB.z * i)
+  }
+
+  /**
+   * Arrival ripple, ONCE per cue, only while the cue glow is on. The angle is fixed at the cue's
+   * first proximity sample: arrivalRippleDeg, or (when the mark already starts inside it, e.g. the
+   * table mark at about 23 deg) ARRIVAL_TURN_DEG closer than the start angle, so the ripple still
+   * plays as the mark comes toward the view instead of at cue start. setCueGlow(off) cancels it.
+   */
+  private checkArrival(m: MarkState, angleDeg: number): void {
+    if (m.arrivalDone || m.glowTarget <= 0 || !m.glow2) return
+    if (m.arrivalDeg === null) {
+      const cap = isFinite(this.arrivalRippleDeg) && this.arrivalRippleDeg > 0 ? this.arrivalRippleDeg : 30
+      m.arrivalDeg = Math.min(cap, angleDeg - ARRIVAL_TURN_DEG)
+    }
+    if (angleDeg <= m.arrivalDeg) {
+      m.arrivalDone = true
+      m.rippleT = 0
+    }
   }
 
   private showLevel(layer: Layer, level: number): void {
@@ -460,8 +559,27 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     mat.mainPass.baseColor = new vec4(clamp01(r), clamp01(g), clamp01(b), 1)
   }
 
-  private halfHeight(upright: boolean): number {
-    return upright ? UPRIGHT_LEN_CM / 2 : SHELL_D_CM / 2
+  /** Ask the settler to stand this mark on the surface under it (after a drop or an add). */
+  private requestSettle(id: string): void {
+    const m = this.find(id)
+    if (!m || !this.settler) return
+    const footprint = m.upright
+      ? {halfX: SHELL_D_CM / 2, halfZ: SHELL_D_CM / 2}
+      : {halfX: SHELL_D_CM / 2, halfZ: m.lengthCm / 2}
+    this.settler.request(id, {
+      root: m.root,
+      halfHeight: halfHeightOf(m),
+      footprint: footprint,
+      isHeld: () => !!m.manip && m.manip.isManipulating()
+    })
+  }
+
+  /** markBLengthCm, or LYING_LEN_CM (24) when it is not a usable number. */
+  private markBUprightLength(): number {
+    const v = this.markBLengthCm
+    if (typeof v === "number" && isFinite(v) && v >= MIN_LEN_CM) return v
+    print(LOG_TAG + " MarkController: markBLengthCm " + v + " not usable (< " + MIN_LEN_CM + " cm), using " + LYING_LEN_CM)
+    return LYING_LEN_CM
   }
 
   private find(id: string): MarkState | null {
@@ -470,6 +588,20 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     }
     return null
   }
+}
+
+/** Bar length: the given upright length, or the fixed lying length. */
+function lengthFor(upright: boolean, uprightLenCm: number): number {
+  return upright ? uprightLenCm : LYING_LEN_CM
+}
+
+/** Centre height above the base, cm: half the length upright, the shell radius lying. */
+function halfHeightFor(upright: boolean, lenCm: number): number {
+  return upright ? lenCm / 2 : SHELL_D_CM / 2
+}
+
+function halfHeightOf(m: MarkState): number {
+  return halfHeightFor(m.upright, m.lengthCm)
 }
 
 function clamp01(v: number): number {

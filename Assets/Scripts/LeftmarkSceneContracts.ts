@@ -37,11 +37,13 @@ export const MARK_LYING_COLLIDER_CM = {x: 8, y: 8, z: 28}
 
 /**
  * Calibrated WORLD poses (preview measured: world = room + (34, -181, -310)).
- * Mark positions are the BASE of the bar.
+ * Mark positions are the BASE of the bar. Base heights = surface tops MEASURED with the world
+ * hit test in the preview on 2026-12-06 (sideboard -96.0, coffee table -144.4); the room-mesh
+ * box tops (-94, -141) left both marks floating 2.0 and 3.4 cm.
  */
 export const ROOM_TO_WORLD_OFFSET = {x: 34, y: -181, z: -310}
-export const WORLD_MARK_A_BASE = {x: 83, y: -94, z: -10}
-export const WORLD_MARK_B_BASE = {x: -15, y: -141, z: -307}
+export const WORLD_MARK_A_BASE = {x: 83, y: -96, z: -10}
+export const WORLD_MARK_B_BASE = {x: -15, y: -144.4, z: -307}
 export const WORLD_STANDING_HEAD = {x: 14, y: -21, z: -90}
 export const WORLD_SEATED_HEAD = {x: 4, y: -66, z: -200}
 

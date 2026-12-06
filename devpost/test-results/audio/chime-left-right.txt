@@ -1,0 +1,38 @@
+# Chime left/right: measured in the Lens Studio preview
+
+Date: 2026-12-06, 02:11:58 to 02:13:23 (local). Lens Studio 5.25.1, panel "Preview 1", preview sound on.
+Question: does the wearer hear the chime from the side of the mark? (Round 2 first-hour check; LEAF cannot prove it.)
+
+## Method
+- Recording: WASAPI loopback of the PC's default playback device, 48 kHz stereo float (`LoopbackRecorder.cs`, no third-party code).
+- Analysis: RMS level of each channel per sound event, and the time offset between the channels by cross-correlation (`analyze_lr.py`).
+- Recorder self-test: a left-only 880 Hz tone measured L -21.5 dBFS, R silent. Offset self-test: a 3.00 ms delay measured as 3.00 ms.
+- Stimulus: a temporary probe inside `LeftmarkAudioController.ts` called the Lens's own `playChimeAt()` ten times and logged each call.
+  The probe was removed after the run; the script was restored byte-for-byte before the final change below.
+- Listener: the real preview camera at (0, 0, 9) cm, looking along -Z, pitched 12 degrees down. One Audio Listener, authored on the Camera Object in the scene.
+- Targets: mark A's centre (83, -79, -10) = 67.1 degrees to the RIGHT of the camera; a point straight ahead (0, 0, -100); the mirror point (-83, -79, -10) = 67.1 degrees to the LEFT.
+
+## Result (log time of the call -> sound in the recording; recording started 02:11:58.955)
+| # | Path | Target | Log time | Sound at | L dBFS | R dBFS | L minus R | Offset |
+|---|---|---|---|---|---|---|---|---|
+| 1 | engine spatial audio | mark A, right 67.1 | 02:12:18.670 | 19.86 s | -16.6 | -16.6 | 0.0 dB | 0.00 ms |
+| 2 | engine spatial audio | mark A, right 67.1 | 02:12:21.660 | 22.84 s | -17.8 | -17.8 | 0.0 dB | 0.00 ms |
+| 3 | engine spatial audio | mark A, right 67.1 | 02:12:24.661 | 25.92 s | -17.9 | -17.9 | 0.0 dB | 0.00 ms |
+| 4 | Lens stereo pan | mark A, right 67.1 | 02:12:28.657 | 29.66 s | -41.9 | -23.5 | -18.4 dB (RIGHT) | 0.00 ms |
+| 5 | Lens stereo pan | mark A, right 67.1 | 02:12:31.664 | 32.68 s | -41.8 | -23.4 | -18.4 dB (RIGHT) | 0.00 ms |
+| 6 | Lens stereo pan | mark A, right 67.1 | 02:12:34.667 | 35.68 s | -41.8 | -23.4 | -18.4 dB (RIGHT) | 0.00 ms |
+| 7 | engine spatial audio | straight ahead | 02:12:38.658 | 39.90 s | -17.8 | -17.8 | 0.0 dB | 0.00 ms |
+| 8 | Lens stereo pan | straight ahead | 02:12:41.666 | 42.68 s | -26.4 | -26.4 | 0.0 dB | 0.00 ms |
+| 9 | engine spatial audio | mirror, left 67.1 | 02:12:44.657 | 45.98 s | -19.3 | -19.3 | 0.0 dB | 0.00 ms |
+| 10 | Lens stereo pan | mirror, left 67.1 | 02:12:47.669 | 48.68 s | -23.4 | -41.8 | +18.4 dB (LEFT) | 0.00 ms |
+
+## What this shows
+- Lens Studio's spatial audio (spatialAudio + positionEffect, one authored Audio Listener) gave IDENTICAL left and right channels for a source 67 degrees to either side. The same was measured on 2026-12-05 with a listener created by script (three chimes, 83 degrees to the side, L = R = -23.4 dBFS). In this preview the built-in path carries no side.
+- The Lens's own pan (two players, a left-only and a right-only copy of the chime, equal-power gains from the head-relative direction, far ear held at 12 %) puts the chime on the correct side by 18.4 dB, is centred straight ahead, mirrors correctly, and the two players start with no measurable offset.
+- Decision: the Lens pans the chime itself (`engineSpatialChime = false`, the default). The built-in path stays in the code behind that switch.
+- After the change the preview log reads: `[LeftmarkAudio] chime path: stereo pan (Lens-computed)` (02:15:40).
+
+## Limits
+- Measured on a PC, in the preview, at one camera pose. Not measured on glasses; the built-in spatializer may work there.
+- 18.4 dB is a level difference in a recording. Whether a person with neglect notices a sound from the neglected side is a clinical question this build cannot answer.
+- The pan follows the real camera. In LEAF runs that use a head-pose override, the sound follows the real preview camera, not the override.

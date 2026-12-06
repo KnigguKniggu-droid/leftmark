@@ -38,6 +38,7 @@
   Components:
     - !<own> 00000000-0000-0065-0000-000000000065
     - !<own> e5553c8a-0b7e-4ef4-92d9-3e1318fb82c1
+    - !<own> 6fd683de-7e62-4979-a8e9-b3f0409975c1
 - !<Camera/00000000-0000-0065-0000-000000000065>
   PrefabRemaps:
     []
@@ -1066,26 +1067,32 @@
   ScriptInputsDefault:
     accentColor: true
     markAUpright: true
-    markBUpright: true
+    markBLengthCm: true
     glowBoost: true
     idleIntensity: true
     hoverIntensity: true
     debugColliders: true
+    settleOnSurface: true
+    standInFallback: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
     "":
       markMaterial: !<reference.Material> 373f62e4-4088-4548-beb0-b3bb976b2b77
       accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
-      markAPosition: !<Vec3> {x: 83.000000, y: -94.000000, z: -10.000000}
+      markAPosition: !<Vec3> {x: 83.000000, y: -96.000000, z: -10.000000}
       markAUpright: true
-      markBPosition: !<Vec3> {x: -15.000000, y: -141.000000, z: -307.000000}
-      markBUpright: false
+      markBPosition: !<Vec3> {x: -15.000000, y: -144.399994, z: -307.000000}
+      markBUpright: true
+      markBLengthCm: !<float> 24.000000
       spawnDistanceCm: !<float> 85.000000
       glowBoost: !<float> 2.000000
       idleIntensity: 0.450000
       hoverIntensity: 0.750000
+      arrivalRippleDeg: !<float> 20.000000
       debugColliders: false
+      settleOnSurface: true
+      standInFallback: true
   ScriptTypes:
     "":
       {}
@@ -1129,6 +1136,7 @@
     chimeVolume: true
     uiVolume: true
     spatialChime: true
+    engineSpatialChime: true
   ScriptTypesDefault:
     {}
   ScriptInputs:
@@ -1139,6 +1147,7 @@
       chimeVolume: 0.700000
       uiVolume: 0.500000
       spatialChime: true
+      engineSpatialChime: false
   ScriptTypes:
     "":
       {}
@@ -1469,6 +1478,12 @@
     rightOffsetCm: true
     upOffsetCm: true
     towardOffsetCm: true
+    refDistanceCm: true
+    refRightCm: true
+    panelUpCm: true
+    refTowardCm: true
+    minDistanceCm: true
+    maxDistanceCm: true
     accentColor: true
   ScriptTypesDefault:
     {}
@@ -1479,6 +1494,12 @@
       rightOffsetCm: !<float> 20.000000
       upOffsetCm: !<float> 28.000000
       towardOffsetCm: !<float> 4.000000
+      refDistanceCm: !<float> 100.000000
+      refRightCm: !<float> 12.000000
+      panelUpCm: !<float> 15.000000
+      refTowardCm: !<float> 4.000000
+      minDistanceCm: !<float> 40.000000
+      maxDistanceCm: !<float> 200.000000
       accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
   ScriptTypes:
     "":
@@ -1498,6 +1519,11 @@
     - !<own> 4c195c04-c397-454e-bd08-3485f37d84fe
   Components:
     []
+- !<AudioListenerComponent/6fd683de-7e62-4979-a8e9-b3f0409975c1>
+  PrefabRemaps:
+    []
+  Name: Audio Listener
+  Enabled: true
 - !<SceneObject/6ff5ed34-700b-4018-b3e5-5feceadd4f0c>
   PrefabRemaps:
     []
@@ -1505,7 +1531,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 33.000000, y: -141.000000, z: -295.000000}
+    Position: {x: 33.000000, y: -144.399994, z: -295.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
@@ -1913,7 +1939,7 @@
       accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
       beadSizeCm: 2.500000
       beadTravelS: 0.800000
-      beadEndAngleDeg: !<float> 15.000000
+      beadEndAngleDeg: !<float> 12.000000
   ScriptTypes:
     "":
       {}
@@ -3011,7 +3037,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 75.000000, y: -94.000000, z: -10.000000}
+    Position: {x: 75.000000, y: -96.000000, z: -10.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false

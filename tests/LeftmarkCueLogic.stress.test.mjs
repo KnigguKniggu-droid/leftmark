@@ -55,7 +55,7 @@ const angleDeg = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a.x * b.x + a.y *
 // Stage A in world cm (shelf): wearer, task, mark.
 const A_HEAD = {x: -3.5, y: -21, z: -90}
 const A_TASK = {x: -3.5, y: -86, z: -8}
-const A_MARK = {x: 83, y: -79, z: -10}
+const A_MARK = {x: 83, y: -81, z: -10}
 const MAX_CHIMES = DEFAULT_CUE_CONFIG.maxChimes ?? 3
 const LOOK_DEG = DEFAULT_CUE_CONFIG.lookAngleDeg ?? 10
 

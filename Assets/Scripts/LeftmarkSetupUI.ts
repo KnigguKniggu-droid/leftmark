@@ -3,8 +3,10 @@
 // public API below and listens to onAddMark / onDone.
 //
 // Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
-// (its base). This module applies the offset itself: wearer-right `rightOffsetCm`,
-// up `upOffsetCm`, `towardOffsetCm` toward `faceTowardWorldPos` (the wearer's head),
+// (its base). This module applies the offset itself: wearer-right `refRightCm`,
+// `refTowardCm` toward `faceTowardWorldPos` (the wearer's head), both scaled by
+// k = clamp(head-to-mark distance, 40..200 cm) / 100 (the panel scale is k too), and up
+// `panelUpCm` (NOT scaled: the middle of the mark),
 // and turns yaw-only so the content faces the head.
 //
 // Structure: the script's own SceneObject (authored root "LeftmarkSetupUI") must stay
@@ -35,18 +37,43 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   @hint("Button height in cm (min 6.5)")
   buttonHeightCm: number = 7
 
-  @ui.label("Placement relative to the active mark (cm)")
+  @ui.label("Superseded by the distance-scaled placement below (kept so the saved scene still loads; not read).")
   @input
-  @hint("Offset to the wearer's right of the mark")
+  @hint("NOT USED any more. See refRightCm.")
   rightOffsetCm: number = 20
 
   @input
-  @hint("Offset up from the mark base")
+  @hint("NOT USED any more. See panelUpCm.")
   upOffsetCm: number = 28
 
   @input
-  @hint("Offset from the mark toward the wearer")
+  @hint("NOT USED any more. See refTowardCm.")
   towardOffsetCm: number = 4
+
+  @ui.label("Placement relative to the active mark, defined at the reference distance (cm). Offsets and scale grow in proportion to the head-to-mark distance, so the panel keeps the same visual angle.")
+  @input
+  @hint("Head-to-mark distance at which the offsets below apply (scale = distance / this)")
+  refDistanceCm: number = 100
+
+  @input
+  @hint("Offset to the wearer's right of the mark, at the reference distance. Panel centre; far edge = this + half the button width")
+  refRightCm: number = 12
+
+  @input
+  @hint("Height of the panel centre above the mark base. NOT scaled with distance: 15 = the middle of the 30 cm upright mark, so the panel stays centred on the head-to-mark line")
+  panelUpCm: number = 15
+
+  @input
+  @hint("Offset from the mark toward the wearer, at the reference distance")
+  refTowardCm: number = 4
+
+  @input
+  @hint("Distance is clamped to this range before scaling (cm)")
+  minDistanceCm: number = 40
+
+  @input
+  @hint("Distance is clamped to this range before scaling (cm)")
+  maxDistanceCm: number = 200
 
   @input
   @hint("The one cool accent: button outline on hover and press")
@@ -57,8 +84,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly textColor: vec4 = new vec4(0.92, 0.95, 0.98, 1)
   private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
   private readonly buttonTextSize: number = 40
-  private readonly noteTextSize: number = 28
-  private readonly noteHeightCm: number = 3
+  private readonly noteTextSize: number = 36
+  private readonly noteHeightCm: number = 4.5
   private readonly minCentreSpacingCm: number = 12
 
   // ---- Public events (ui_api) ----
@@ -282,13 +309,25 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const lookDir = toWearer.uniformScale(-1)
     const right = lookDir.cross(vec3.up())
 
+    // Distance-scaled placement. k = clamp(|head - mark|, min, max) / refDistance.
+    // Scale, right and toward are multiplied by k, so the panel width and its sideways
+    // angle from the head-to-mark line are the same at any distance. The up offset is
+    // fixed (the mark is a fixed-size object), which keeps the panel centred on the
+    // mark's middle: vertical extent is +-atan(14.25 k / d) = +-8.1 deg at any d.
+    const refD = this.num(this.refDistanceCm, 100)
+    const dMin = this.num(this.minDistanceCm, 40)
+    const dMax = Math.max(dMin, this.num(this.maxDistanceCm, 200))
+    const dist = faceTowardWorldPos.sub(markWorldPos).length
+    const k = Math.min(dMax, Math.max(dMin, dist)) / refD
+
     const pos = markWorldPos
-      .add(right.uniformScale(this.num(this.rightOffsetCm, 20)))
-      .add(vec3.up().uniformScale(this.num(this.upOffsetCm, 28)))
-      .add(toWearer.uniformScale(this.num(this.towardOffsetCm, 4)))
+      .add(right.uniformScale(this.num(this.refRightCm, 12) * k))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 15)))
+      .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     const t = this.sceneObject.getTransform()
     t.setWorldPosition(pos)
+    t.setWorldScale(new vec3(k, k, k))
 
     // Yaw-only: rotate local +Z (UI front) toward the wearer.
     const face = new vec3(faceTowardWorldPos.x - pos.x, 0, faceTowardWorldPos.z - pos.z)

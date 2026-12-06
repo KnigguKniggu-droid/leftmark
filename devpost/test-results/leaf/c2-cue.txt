@@ -1,4 +1,4 @@
-﻿# LEAF run: c2-cue (criterion 2). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s (demo value 10 s).
+# LEAF run: c2-cue (criterion 2). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s (demo value 10 s).
 Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
 Byte offset at run start: 1986546
 Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.

@@ -8,12 +8,24 @@
  *   stopChime(): void
  *   playPlaced(): void
  *   playClick(): void
- * No music. No loops: every play uses play(1).
+ * Two chime paths (both kept):
+ *   engineSpatialChime = true: engine spatial audio (spatialAudio +
+ *     positionEffect) on this SceneObject, moved to the mark before each chime.
+ *   engineSpatialChime = false (DEFAULT, measured 2026-12-06): the Lens pans the chime itself. Two NON-spatial components
+ *     play a left-only and a right-only copy (CueChimeL/R.wav); equal-power gains
+ *     from the head-relative direction (LeftmarkStereoPan, Node-tested), updated
+ *     every frame while the chime plays. Measured 2026-12-05: the engine path gave
+ *     L = R in the preview with a runtime-created listener.
+ * No music. No loops: every play uses play(1). Never creates a second listener.
  */
+
+import {azimuthRightDeg, stereoPanGains} from "./LeftmarkStereoPan";
 
 const FALLBACK_CHIME = requireAsset("../GeneratedSFX/CueChime.wav") as AudioTrackAsset;
 const FALLBACK_PLACED = requireAsset("../GeneratedSFX/MarkPlaced.wav") as AudioTrackAsset;
 const FALLBACK_CLICK = requireAsset("../GeneratedSFX/ButtonClick.wav") as AudioTrackAsset;
+const CHIME_L = requireAsset("../GeneratedSFX/CueChimeL.wav") as AudioTrackAsset;
+const CHIME_R = requireAsset("../GeneratedSFX/CueChimeR.wav") as AudioTrackAsset;
 
 @component
 export class LeftmarkAudioController extends BaseScriptComponent {
@@ -38,7 +50,18 @@ export class LeftmarkAudioController extends BaseScriptComponent {
   @input
   spatialChime: boolean = true;
 
+  @input
+  @hint("false (default): the Lens pans the chime itself (measured left/right in the preview). true: Lens Studio spatial audio (measured identical left and right in the preview)")
+  engineSpatialChime: boolean = false;
+
   private chimeAudio: AudioComponent;
+  private chimeL: AudioComponent;
+  private chimeR: AudioComponent;
+  private listenerT: Transform | null = null;
+  private chimePos: vec3 | null = null;
+  /** True from stopChime() until the next chime: no pan writes during the fade-out. */
+  private fading = false;
+  private warnedNoListener = false;
   private placedAudio: AudioComponent;
   private clickAudio: AudioComponent;
 
@@ -71,6 +94,18 @@ export class LeftmarkAudioController extends BaseScriptComponent {
       }
     }
 
+    // Stereo-pan pair (non-spatial). Volumes are set from chimeVolume * pan gain.
+    const panObj = global.scene.createSceneObject("LeftmarkChimePan");
+    panObj.setParent(this.getSceneObject());
+    this.chimeL = panObj.createComponent("Component.AudioComponent") as AudioComponent;
+    this.chimeL.audioTrack = CHIME_L;
+    this.chimeL.fadeOutTime = 0.15;
+    this.chimeR = panObj.createComponent("Component.AudioComponent") as AudioComponent;
+    this.chimeR.audioTrack = CHIME_R;
+    this.chimeR.fadeOutTime = 0.15;
+    this.createEvent("UpdateEvent").bind(() => this.updatePan());
+    print("[LeftmarkAudio] chime path: " + (this.engineSpatialChime ? "engine spatial audio" : "stereo pan (Lens-computed)"));
+
     // Non-spatial UI sounds on a child SceneObject.
     const uiObj = global.scene.createSceneObject("LeftmarkUiAudio");
     uiObj.setParent(this.getSceneObject());
@@ -92,6 +127,7 @@ export class LeftmarkAudioController extends BaseScriptComponent {
       print("[LeftmarkAudio] setListenerCamera: no camera object");
       return;
     }
+    this.listenerT = cameraObject.getTransform();
     try {
       const existing = cameraObject.getComponent("Component.AudioListenerComponent");
       if (existing) {
@@ -106,6 +142,20 @@ export class LeftmarkAudioController extends BaseScriptComponent {
   }
 
   playChimeAt(worldPos: vec3): void {
+    if (!this.engineSpatialChime && this.chimeL && this.chimeR && this.listenerT) {
+      this.chimePos = worldPos;
+      this.fading = false;
+      this.applyPan();
+      this.chimeL.stop(false);
+      this.chimeR.stop(false);
+      this.chimeL.play(1);
+      this.chimeR.play(1);
+      return;
+    }
+    if (!this.engineSpatialChime && !this.warnedNoListener) {
+      this.warnedNoListener = true;
+      print("[LeftmarkAudio] chime uses the engine path: no listener camera yet (left/right is not kept on this path)");
+    }
     if (!this.chimeAudio) return;
     this.getSceneObject().getTransform().setWorldPosition(worldPos);
     this.chimeAudio.stop(false);
@@ -113,9 +163,26 @@ export class LeftmarkAudioController extends BaseScriptComponent {
   }
 
   stopChime(): void {
+    this.fading = true;
     if (this.chimeAudio && this.chimeAudio.isPlaying()) {
       this.chimeAudio.stop(true);
     }
+    if (this.chimeL && this.chimeL.isPlaying()) this.chimeL.stop(true);
+    if (this.chimeR && this.chimeR.isPlaying()) this.chimeR.stop(true);
+  }
+
+  /** While the panned chime plays, follow the head so it moves to centre as the head turns. */
+  private updatePan(): void {
+    if (this.fading || !this.chimePos || !this.chimeL || !this.chimeR) return;
+    if (this.chimeL.isPlaying() || this.chimeR.isPlaying()) this.applyPan();
+  }
+
+  private applyPan(): void {
+    if (!this.listenerT || !this.chimePos) return;
+    const local = this.listenerT.getInvertedWorldTransform().multiplyPoint(this.chimePos);
+    const g = stereoPanGains(azimuthRightDeg(local.x, local.z));
+    this.chimeL.volume = this.chimeVolume * g.left;
+    this.chimeR.volume = this.chimeVolume * g.right;
   }
 
   playPlaced(): void {

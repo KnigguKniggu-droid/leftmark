@@ -30,16 +30,20 @@
   PackagePolicy: CanBeUnpacked
   ScriptInputsHidden:
     accentColor: false
+    arrivalRippleDeg: false
     debugColliders: false
     glowBoost: false
     hoverIntensity: false
     idleIntensity: false
     markAPosition: false
     markAUpright: false
+    markBLengthCm: false
     markBPosition: false
     markBUpright: false
     markMaterial: false
+    settleOnSurface: false
     spawnDistanceCm: false
+    standInFallback: false
   ScriptTypesHidden:
     {}
   ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
@@ -55,23 +59,31 @@
       markAUpright: true
       markBPosition: !<Vec3> {x: -70.000000, y: 40.000000, z: 34.000000}
       markBUpright: false
+      markBLengthCm: !<float> 24.000000
       spawnDistanceCm: !<float> 60.000000
       glowBoost: !<float> 2.000000
       idleIntensity: 0.450000
       hoverIntensity: 0.750000
+      arrivalRippleDeg: !<float> 30.000000
       debugColliders: false
+      settleOnSurface: true
+      standInFallback: true
   ScriptTypes:
     -
       {}
   InputLines:
     - // @input Asset.Material markMaterial
     - '// @input vec4 accentColor = {0.2,0.9,1,1} {"widget":"color"}'
-    - "// @input vec3 markAPosition = {83,-94,-10}"
+    - "// @input vec3 markAPosition = {83,-96,-10}"
     - // @input bool markAUpright = true
-    - "// @input vec3 markBPosition = {-15,-141,-307}"
-    - // @input bool markBUpright
+    - "// @input vec3 markBPosition = {-15,-144.4,-307}"
+    - // @input bool markBUpright = true
+    - '// @input float markBLengthCm = 24 {"hint":"Height of mark B when upright, cm (base stays at markBPosition). Mark A and added marks: 30 cm."}'
     - // @input float spawnDistanceCm = 85
     - // @input float glowBoost = 2
     - // @input float idleIntensity = 0.45
     - // @input float hoverIntensity = 0.75
+    - '// @input float arrivalRippleDeg = 30 {"hint":"During a cue the ripple plays once when the mark first comes within this angle of the look (deg)."}'
     - // @input bool debugColliders
+    - '// @input bool settleOnSurface = true {"hint":"A dropped or added mark settles onto the real surface under it (world hit test)."}'
+    - '// @input bool standInFallback = true {"hint":"Lens Studio only, Sunlit Room only: stand-in furniture list when the hit test finds nothing."}'

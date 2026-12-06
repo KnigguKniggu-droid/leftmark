@@ -158,6 +158,10 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.audio.setListenerCamera(this.cameraObject)
     this.markController.onMarkGrabbed.add((id: string) => this.enterSetup(id))
     this.markController.onMarkDropped.add((id: string) => this.onMarkDropped(id))
+    // The mark moved onto a surface after the drop: the setup buttons follow it.
+    this.markController.onMarkSettled.add((id: string) => {
+      if (this.setupActive && this.activeMarkId === id && !this.markController.isDragging()) this.showSetupFor(id)
+    })
     this.setupUI.onAddMark.add(() => this.addMark())
     this.setupUI.onDone.add(() => this.endSetup())
     this.testHooks.registerActions({

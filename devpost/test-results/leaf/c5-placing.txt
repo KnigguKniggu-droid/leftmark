@@ -1,4 +1,4 @@
-﻿# LEAF run: c5-placing (criterion 5), final version (longer drag, old-vs-new spot check, drag of the added mark). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s for the cue step (demo value 10 s). Earlier versions at 22:20 and 22:25 also PASSED (moves 8.89 and 10.60 cm, no old-spot check).
+# LEAF run: c5-placing (criterion 5), final version (longer drag, old-vs-new spot check, drag of the added mark). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s for the cue step (demo value 10 s). Earlier versions at 22:20 and 22:25 also PASSED (moves 8.89 and 10.60 cm, no old-spot check).
 Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
 Byte offset at run start: 2114616
 Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.
