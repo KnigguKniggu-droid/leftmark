@@ -288,3 +288,16 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 09:18:14.034  OK 10c Done with zero marks keeps setup open with the hint (no empty Lens)
 09:18:15.092  [ 13.456s]PASSED: c10-device-start
 09:18:35.531  [ 18.609s]PASSED: c5-placing
+
+# Step 9 (armed mark held by a 10 cm margin; logic patch), 2026-12-06 14:41 to 14:44
+
+14:42:12.007  OK 5e at shelf pose nearest=M3 armed=M3
+14:42:12.029  OK 5e armed mark switched to the nearest one (M3 -> A); one armedMarkId at a time
+14:42:12.034  [ 18.668s]PASSED: c5-placing
+14:42:23.519  [  9.819s]PASSED: c1-all-well
+14:42:37.514  [ 12.307s]PASSED: c2-cue
+14:42:43.400  OK C3 cleared within 0.5 s (brief, no tolerance): 0.401 s
+14:42:44.443  [  5.323s]PASSED: c3-clear
+14:43:24.758  [ 38.733s]PASSED: c4-silent
+14:43:37.496  [ 11.142s]PASSED: c6-fading
+14:43:52.527  [ 13.457s]PASSED: c10-device-start

@@ -3,7 +3,8 @@
  * Owns: the whole "When things show" rule set of the brief as a pure engine:
  *   look rule, timer N, gating (range, stillness, task zone), pause/reset,
  *   cue schedule (chime every 3 s, max 3, quiet, restart), bead schedule,
- *   clear-on-look, fading of N, labelled test N override.
+ *   clear-on-look, fading of N, labelled test N override, and which mark is
+ *   armed (the nearest one, held by a switch margin).
  * Inputs: plain numbers only (head position cm, unit look direction, unit right
  *   vector, mark centre positions cm) and dt in seconds from the caller's clock.
  * Must not: import or reference ANY Lens Studio type, global or module. It runs
@@ -65,7 +66,22 @@ export interface CueConfig {
   speedTauS: number
   teleportSpeedCmS: number
   maxDtS: number
+  /**
+   * Another mark takes over as the armed mark only when it is nearer than the
+   * armed mark by MORE than this many cm (floor plane). Optional: left out or
+   * not a number >= 0, the default applies. 0 = plain nearest rule.
+   */
+  armSwitchMarginCm?: number
 }
+
+/**
+ * Default switch margin, cm (a design choice, no published value). Limits:
+ * below 15 (brief: shelf mark at 1.0 m or more, Add mark spawns at 85 cm, so
+ * an added mark is nearer by 15 cm or more and takes over at once); a swap
+ * there and back needs a 20 cm swing of the distance difference, which is
+ * 10 cm of head travel at the least (marks on opposite sides of the head).
+ */
+const DEFAULT_ARM_SWITCH_MARGIN_CM = 10
 
 /** Brief values. Every number is a placeholder with no published value. */
 export const DEFAULT_CUE_CONFIG: CueConfig = {
@@ -91,7 +107,8 @@ export const DEFAULT_CUE_CONFIG: CueConfig = {
   awayEndS: 1,
   speedTauS: 0.3,
   teleportSpeedCmS: 300,
-  maxDtS: 0.5
+  maxDtS: 0.5,
+  armSwitchMarginCm: DEFAULT_ARM_SWITCH_MARGIN_CM
 }
 
 export type CueEventType = "looked" | "cueStart" | "chime" | "beadPulse" | "cueEnd" | "nChanged" | "armedChanged"
@@ -140,6 +157,33 @@ export interface CueState {
 
 function isFiniteVec(v: Vec3 | null | undefined): boolean {
   return !!v && isFinite(v.x) && isFinite(v.y) && isFinite(v.z)
+}
+
+/**
+ * Which mark is armed (pure). The mark armed now stays armed while it is in
+ * the list, within rangeCm, and no other mark is nearer by more than marginCm.
+ * In every other case (no armed mark yet, armed mark removed or beyond range,
+ * another mark nearer by more than the margin) the nearest mark is armed.
+ * Reason: with two marks at nearly the same distance, a head sway of 2 cm
+ * swapped the nearest mark again and again; each swap restarts the count, so
+ * no cue fired.
+ */
+function pickArmedMark(
+  from: Vec3,
+  marks: MarkSample[],
+  armedId: string | null,
+  rangeCm: number,
+  marginCm: number
+): {id: string; pos: Vec3; distanceCm: number} | null {
+  const nearest = nearestByHorizontal(from, marks)
+  if (nearest === null || armedId === null || nearest.id === armedId) return nearest
+  for (let i = 0; i < marks.length; i++) {
+    const p = marks[i]
+    if (!p || !p.pos || p.id !== armedId) continue
+    const d = horizontalDistance(from, p.pos)
+    if (isFinite(d) && d <= rangeCm && d - nearest.distanceCm <= marginCm) return {id: p.id, pos: p.pos, distanceCm: d}
+  }
+  return nearest
 }
 
 export class CueEngine {
@@ -285,20 +329,23 @@ export class CueEngine {
     }
     this.lastPos = {x: head.pos.x, y: head.pos.y, z: head.pos.z}
 
-    // --- Armed mark = nearest by floor-plane distance. ------------------
-    const nearest = nearestByHorizontal(head.pos, marks || [])
-    const nearestId = nearest ? nearest.id : null
-    if (nearestId !== this.armedId) {
+    // --- Armed mark = nearest by floor-plane distance, held by a margin. --
+    // A change of the armed mark restarts the count and ends a running cue.
+    const m = cfg.armSwitchMarginCm
+    const marginCm = typeof m === "number" && m >= 0 ? m : DEFAULT_ARM_SWITCH_MARGIN_CM
+    const armed = pickArmedMark(head.pos, marks || [], this.armedId, cfg.armRangeCm, marginCm)
+    const armedId = armed ? armed.id : null
+    if (armedId !== this.armedId) {
       if (this.cueActive) this.endCue("reset", events)
-      this.armedId = nearestId
+      this.armedId = armedId
       this.secondsSinceLook = 0
       this.pauseS = 0
       this.inCone = false
       this.lookHold = 0
       this.latched = false
-      events.push({type: "armedChanged", markId: nearestId})
+      events.push({type: "armedChanged", markId: armedId})
     }
-    if (!nearest) {
+    if (!armed) {
       this.timerRunning = false
       this.reasonPaused = "noMarks"
       this.secondsSinceLook = 0
@@ -306,8 +353,8 @@ export class CueEngine {
     }
 
     // --- Geometry, recomputed from the mark's current position. ---------
-    const toMark = sub(nearest.pos, head.pos)
-    this.distanceCm = horizontalDistance(head.pos, nearest.pos)
+    const toMark = sub(armed.pos, head.pos)
+    this.distanceCm = horizontalDistance(head.pos, armed.pos)
     this.lookAngle = angleBetweenDeg(head.dir, toMark)
     this.yawRight = signedYawRightDeg(head.dir, toMark, head.right)
     this.pitchDelta = pitchDeltaDeg(head.dir, toMark)

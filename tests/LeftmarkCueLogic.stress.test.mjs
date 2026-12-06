@@ -8,6 +8,13 @@
 //  I4 at most maxChimes chimes per cue.
 //  I5 a prompted look during a cue ends the cue within 0.5 s (brief: clear within 0.5 s).
 //  I6 no cueStart while paused (setup active).
+// Two marks (armedSession, test audit 2026-12-06 check 3):
+//  I7 the armed mark changes from a mark that is still present and within range ONLY to a mark
+//     that is nearer by more than the switch margin (10 cm). No change during setup.
+//  I8 the armed mark is in the list; no other mark is nearer than it by more than the margin; an
+//     armed mark beyond range is the nearest mark; cue events belong to the armed mark.
+//  I9 no starvation: two marks at the same distance and a head sway up to 2 cm still give the
+//     cue at N (each swap of the armed mark restarts the count).
 
 import {test} from "node:test"
 import assert from "node:assert/strict"
@@ -150,6 +157,194 @@ test("stress: 200 random 3-minute sessions keep all invariants", () => {
   assert.ok(total.looks > 200, "too few looks: " + total.looks)
   const maxClear = total.clears.length ? Math.max(...total.clears) : 0
   console.log(`stress totals: cues=${total.cues} chimes=${total.chimes} looks=${total.looks} lookClears=${total.clears.length} maxClearS=${maxClear.toFixed(3)}`)
+})
+
+// ---------- two marks: which mark is armed (I7, I8, I9) ----------
+const RANGE_CM = DEFAULT_CUE_CONFIG.armRangeCm ?? 150
+// The margin the rule must keep. The fallback is the design value, NOT 0: on an engine without
+// the margin (plain nearest rule) I7 is then still checked against 10 cm, and fails.
+const MARGIN_CM = DEFAULT_CUE_CONFIG.armSwitchMarginCm ?? 10
+const TABLE_MARK = {x: -15, y: -142.8, z: -307}
+const EPS = 1e-6
+const hDist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+
+/**
+ * One random two-mark session. M1 stays on the shelf. Every 2-10 s the "carer" moves M2: onto the
+ * bisector (same distance from the shelf head as M1, within 1 cm, any bearing), 85 cm in front
+ * (Add mark), to the table (the other task), or away (removed; rarely both marks are removed).
+ * The head sways up to 2 cm at the shelf, walks to the table and back, jumps to a random spot, or
+ * setup is open. Frame times as in session(). Checks I7 and I8 on every update.
+ */
+function armedSession(seed, seconds) {
+  const r = rng(seed)
+  const eng = new CueEngine()
+  const m1 = {id: "M1", pos: A_MARK}
+  let marks = [m1]
+  let t = 0
+  let mode = "sway"
+  let modeEnd = 0
+  let m2End = 0
+  let walkT0 = 0
+  let jumpPos = A_HEAD
+  let f = [0.5, 0.5]
+  let ph = [0, 0]
+  let inCue = false
+  const stats = {updates: 0, marginSwitches: 0, releases: 0, heldFrames: 0, cues: 0}
+  while (t < seconds) {
+    if (t >= m2End) {
+      const p = r()
+      if (p < 0.45) {
+        const d = hDist(A_HEAD, A_MARK) + (r() - 0.5) * 2
+        const b = r() * 2 * Math.PI
+        marks = [m1, {id: "M2", pos: {x: A_HEAD.x + d * Math.sin(b), y: -81, z: A_HEAD.z + d * Math.cos(b)}}]
+      } else if (p < 0.65) marks = [m1, {id: "M2", pos: {x: A_HEAD.x, y: -36, z: A_HEAD.z + 85}}]
+      else if (p < 0.85) marks = [m1, {id: "M2", pos: TABLE_MARK}]
+      else if (p < 0.97) marks = [m1]
+      else marks = []
+      m2End = t + 2 + r() * 8
+    }
+    if (t >= modeEnd) {
+      const p = r()
+      mode = p < 0.6 ? "sway" : p < 0.75 ? "walk" : p < 0.9 ? "jump" : "setup"
+      modeEnd = t + 1 + r() * 9
+      walkT0 = t
+      jumpPos = {x: -150 + r() * 300, y: -21, z: -350 + r() * 400}
+      f = [0.2 + r() * 0.6, 0.2 + r() * 0.6]
+      ph = [r() * 2 * Math.PI, r() * 2 * Math.PI]
+    }
+    let dt = 0.005 + r() * 0.095
+    const q = r()
+    if (q < 0.002) dt = 0
+    else if (q < 0.003) dt = 0.5
+    else if (q < 0.0035) dt = 5
+    t += dt
+    let pos
+    if (mode === "walk") {
+      // To the table seat and back at 60 cm/s.
+      const s = ((t - walkT0) * 60) % 340
+      pos = {x: A_HEAD.x, y: A_HEAD.y, z: A_HEAD.z - (s < 170 ? s : 340 - s)}
+    } else if (mode === "jump") {
+      pos = jumpPos
+    } else {
+      pos = {
+        x: A_HEAD.x + 2 * Math.sin(2 * Math.PI * f[0] * t + ph[0]),
+        y: A_HEAD.y,
+        z: A_HEAD.z + 2 * Math.sin(2 * Math.PI * f[1] * t + ph[1])
+      }
+    }
+    const paused = mode === "setup"
+    const where = `seed ${seed} t=${t.toFixed(2)}`
+    const before = eng.getState().armedMarkId
+    let evs
+    assert.doesNotThrow(() => { evs = eng.update(dt, head(pos, A_TASK), marks, paused) }, where)
+    const after = eng.getState().armedMarkId
+    stats.updates++
+    const changed = evs.filter((e) => e.type === "armedChanged")
+    assert.equal(changed.length, before === after ? 0 : 1, where + ": armedChanged events " + changed.length + " for " + before + " -> " + after)
+    for (const e of evs) {
+      if (e.type === "cueStart") {
+        assert.equal(inCue, false, where + ": cueStart during a cue")
+        inCue = true; stats.cues++
+      } else if (e.type === "cueEnd") {
+        assert.equal(inCue, true, where + ": cueEnd without a cue")
+        inCue = false
+      } else if (e.type === "chime" || e.type === "beadPulse") {
+        assert.equal(inCue, true, where + ": " + e.type + " outside a cue")
+      }
+      if (e.type === "cueStart" || e.type === "chime" || e.type === "beadPulse") {
+        assert.equal(e.markId, after, where + ": I8 " + e.type + " for a mark that is not armed")
+      }
+    }
+    checkState(eng.getState(), where)
+    if (paused) {
+      assert.equal(after, before, where + ": I7 armed mark changed during setup")
+      continue
+    }
+    if (marks.length === 0) {
+      assert.equal(after, null, where + ": I8 armed mark with an empty list")
+      continue
+    }
+    const dist = new Map(marks.map((m) => [m.id, hDist(pos, m.pos)]))
+    const nearestCm = Math.min(...dist.values())
+    assert.ok(after !== null && dist.has(after), where + ": I8 armed mark " + after + " is not in the list")
+    const lag = dist.get(after) - nearestCm
+    if (changed.length === 1) {
+      assert.equal(changed[0].markId, after, where + ": armedChanged names " + changed[0].markId)
+      if (before !== null && dist.has(before) && dist.get(before) <= RANGE_CM) {
+        const gain = dist.get(before) - dist.get(after)
+        assert.ok(gain > MARGIN_CM - EPS, `${where}: I7 armed ${before} -> ${after}, nearer by only ${gain.toFixed(2)} cm (margin ${MARGIN_CM} cm)`)
+        stats.marginSwitches++
+      } else {
+        // No armed mark before, or it was removed or beyond range: the nearest mark is armed.
+        assert.ok(lag <= EPS, `${where}: I7 release ${before} -> ${after}, but ${after} is not the nearest (${lag.toFixed(2)} cm)`)
+        stats.releases++
+      }
+    }
+    assert.ok(lag <= MARGIN_CM + EPS, `${where}: I8 another mark is nearer than the armed mark by ${lag.toFixed(2)} cm`)
+    if (dist.get(after) > RANGE_CM) assert.ok(lag <= EPS, `${where}: I8 armed mark beyond range and ${lag.toFixed(2)} cm behind the nearest`)
+    if (lag > EPS) stats.heldFrames++
+  }
+  return stats
+}
+
+test("stress I7/I8: 100 random two-mark sessions; the armed mark changes only for a reason", () => {
+  const total = {updates: 0, marginSwitches: 0, releases: 0, heldFrames: 0, cues: 0}
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = armedSession(seed, 120)
+    for (const k of Object.keys(total)) total[k] += s[k]
+  }
+  console.log(`armed stress totals: updates=${total.updates} marginSwitches=${total.marginSwitches} releases=${total.releases} heldFrames=${total.heldFrames} cues=${total.cues}`)
+  // The sessions must exercise each branch of the rule, or the invariants prove nothing.
+  assert.ok(total.marginSwitches > 100, "too few switches past the margin: " + total.marginSwitches)
+  assert.ok(total.releases > 100, "too few releases (first arming, removed, beyond range): " + total.releases)
+  assert.ok(total.heldFrames > 10000, "too few frames with a held armed mark: " + total.heldFrames)
+  assert.ok(total.cues > 100, "too few cues: " + total.cues)
+})
+
+test("stress I9: two marks at the same distance, head sway up to 2 cm: the cue fires at N in every session", () => {
+  const N = DEFAULT_CUE_CONFIG.baseNSeconds ?? 10
+  const MAX_DT = 0.05
+  let crossed = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const r = rng(seed)
+    const eng = new CueEngine()
+    // Level gaze along +z with right = -x, so +x is the wearer's left. Both marks sit 20 to 60
+    // degrees left of the gaze (inside the task zone, outside the look cone), 70 to 130 cm away,
+    // at most 21 degrees below the gaze. Their distances differ by 0.5 cm at most.
+    const place = (id, d) => {
+      const b = ((20 + r() * 40) * Math.PI) / 180
+      return {id, pos: {x: d * Math.sin(b), y: -r() * 0.38 * d, z: d * Math.cos(b)}}
+    }
+    const d1 = 70 + r() * 60
+    const marks = [place("M1", d1), place("M2", d1 + (r() - 0.5))]
+    const amp = [0.5 + r() * 1.5, 0.5 + r() * 1.5]
+    const f = [0.2 + r() * 0.6, 0.2 + r() * 0.6]
+    const ph = [r() * 2 * Math.PI, r() * 2 * Math.PI]
+    let t = 0
+    let cueAt = null
+    let changes = 0
+    let lastNearest = null
+    let swaps = 0
+    while (t < N + 2) {
+      const dt = 0.01 + r() * (MAX_DT - 0.01)
+      t += dt
+      const pos = {x: amp[0] * Math.sin(2 * Math.PI * f[0] * t + ph[0]), y: 0, z: amp[1] * Math.sin(2 * Math.PI * f[1] * t + ph[1])}
+      const nearest = hDist(pos, marks[0].pos) <= hDist(pos, marks[1].pos) ? "M1" : "M2"
+      if (lastNearest !== null && nearest !== lastNearest && t < N) swaps++
+      lastNearest = nearest
+      for (const e of eng.update(dt, {pos, dir: {x: 0, y: 0, z: 1}, right: {x: -1, y: 0, z: 0}}, marks, false)) {
+        if (e.type === "armedChanged") changes++
+        else if (e.type === "cueStart" && cueAt === null) cueAt = t
+      }
+    }
+    if (swaps > 0) crossed++
+    const where = `seed ${seed} (nearest mark swapped ${swaps} times before N)`
+    assert.equal(changes, 1, `${where}: armed mark changed ${changes} times (1 = the first arming)`)
+    assert.ok(cueAt !== null && cueAt >= N - EPS && cueAt <= N + MAX_DT + EPS, `${where}: cue at ${cueAt === null ? "never" : cueAt.toFixed(3)} s, expected ${N} s within one step`)
+  }
+  console.log(`I9: the nearest mark swapped before N in ${crossed} of 200 sessions`)
+  // The sway must cross the bisector in many sessions, or the property proves nothing.
+  assert.ok(crossed >= 40, "too few sessions cross the bisector: " + crossed)
 })
 
 test("degenerate inputs never throw or produce NaN", () => {

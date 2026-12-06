@@ -440,3 +440,183 @@ test("reset() during a cue emits cueEnd 'reset' and clears state", () => {
   assert.equal(eng.getState().fadedN, 10)
   assert.deepEqual(eng.reset(), [], "no event when no cue is active")
 })
+
+// ---------- armed mark: nearest, held by a switch margin (test audit 2026-12-06, check 3) ----------
+// Shelf pose in world cm, the numbers of the LEAF scenarios: head, task gaze, default mark A.
+// At this pose right = -x, so +x is the wearer's left.
+const S_HEAD = {x: -3.5, y: -21, z: -90}
+const S_TASK = {x: -3.5, y: -86, z: -8}
+const S_MARK = {x: 83, y: -81, z: -10} // 117.8 cm from S_HEAD on the floor plane
+const hDist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+const shelfTask = () => lookAt(S_HEAD, S_TASK)
+/** A mark straight in front of S_HEAD at floor-plane distance d, 15 cm below the head (where Add mark puts one). */
+const ahead = (d) => ({x: S_HEAD.x, y: S_HEAD.y - 15, z: S_HEAD.z + d})
+/** Mark A's bearing from S_HEAD, at floor-plane distance d. */
+const onBearingOfA = (d) => {
+  const k = d / hDist(S_HEAD, S_MARK)
+  return {x: S_HEAD.x + (S_MARK.x - S_HEAD.x) * k, y: S_MARK.y, z: S_HEAD.z + (S_MARK.z - S_HEAD.z) * k}
+}
+// Audit recipe: two marks at nearly the same distance (about 114 cm), both left of the look and
+// inside the task zone. The head looks +z and steps between x = -2.3 and x = -0.3 every 0.5 s.
+const BISECTOR_MARKS = [
+  {id: "M1", pos: {x: 80, y: -79, z: -10}},
+  {id: "M2", pos: {x: 106, y: -79, z: -51.4}}
+]
+const swayX = (t) => (Math.floor(t / 0.5 + 1e-9) % 2 === 0 ? -2.3 : -0.3)
+const swayHead = (t) => ({pos: {x: swayX(t), y: -21, z: -90}, dir: {x: 0, y: 0, z: 1}, right: {x: -1, y: 0, z: 0}})
+
+test("armed mark at a bisector: a 2 cm head sway keeps one armed mark; the cue fires at N = 10 s", () => {
+  // The sway does cross the bisector: a different mark is the nearest at each end, by less than 1 cm.
+  const gap = (x) => hDist({x, z: -90}, BISECTOR_MARKS[0].pos) - hDist({x, z: -90}, BISECTOR_MARKS[1].pos)
+  assert.ok(gap(-2.3) < 0 && gap(-2.3) > -1, "M1 nearer at x -2.3: " + gap(-2.3))
+  assert.ok(gap(-0.3) > 0 && gap(-0.3) < 1, "M2 nearer at x -0.3: " + gap(-0.3))
+  const {eng, clock} = fresh()
+  const evs = run(eng, clock, 15, swayHead, BISECTOR_MARKS)
+  const armed = ofType(evs, "armedChanged")
+  assert.equal(armed.length, 1, "armed mark changed " + armed.length + " times in 15 s (1 = the first arming)")
+  const starts = ofType(evs, "cueStart")
+  assert.equal(starts.length, 1, "cueStart count in 15 s; secondsSinceLook " + eng.getState().secondsSinceLook.toFixed(2))
+  assert.ok(Math.abs(starts[0].t - 10) <= DT + 1e-9, "cue at " + starts[0].t.toFixed(3) + " s, expected 10 s within one step")
+  assert.equal(starts[0].markId, armed[0].markId, "the cue belongs to the armed mark")
+})
+
+test("armed-mark switch margin: default 10 cm; 0 gives the plain nearest rule; a bad value gives the default", () => {
+  assert.equal(DEFAULT_CUE_CONFIG.armSwitchMarginCm, 10)
+  const swaps = (cfg) => {
+    const {eng, clock} = fresh(cfg)
+    const evs = run(eng, clock, 15, swayHead, BISECTOR_MARKS)
+    return {armed: ofType(evs, "armedChanged").length, cues: ofType(evs, "cueStart").length}
+  }
+  // Margin 0 is the rule before the fix: the armed mark swaps every 0.5 s (the first arming plus
+  // 30 swaps in 15 s) and no cue fires.
+  assert.deepEqual(swaps({armSwitchMarginCm: 0}), {armed: 31, cues: 0})
+  for (const bad of [undefined, NaN, -5, "10"]) {
+    assert.deepEqual(swaps({armSwitchMarginCm: bad}), {armed: 1, cues: 1}, "margin " + String(bad))
+  }
+})
+
+test("armed-mark switch margin: nearer by 9 cm keeps the armed mark and its count; nearer by 11 cm switches in one update", () => {
+  const dA = hDist(S_HEAD, S_MARK)
+  assert.ok(Math.abs(dA - 117.8) < 0.1)
+  const marks = [{id: "A", pos: S_MARK}, {id: "M3", pos: ahead(dA + 25)}]
+  const {eng, clock} = fresh()
+  run(eng, clock, 4, shelfTask, marks)
+  assert.equal(eng.getState().armedMarkId, "A")
+  // M3 comes nearer than A by 9 cm: A stays armed and its count runs on.
+  marks[1] = {id: "M3", pos: ahead(dA - 9)}
+  let evs = run(eng, clock, 2, shelfTask, marks)
+  assert.equal(ofType(evs, "armedChanged").length, 0, "nearer by 9 cm must not switch")
+  assert.equal(eng.getState().armedMarkId, "A")
+  assert.ok(Math.abs(eng.getState().secondsSinceLook - 6) < 1e-6, "count kept: " + eng.getState().secondsSinceLook)
+  // Nearer by 11 cm: M3 takes over in ONE update and the count restarts.
+  marks[1] = {id: "M3", pos: ahead(dA - 11)}
+  evs = eng.update(DT, shelfTask(), marks)
+  assert.deepEqual(ofType(evs, "armedChanged").map((e) => e.markId), ["M3"])
+  assert.equal(eng.getState().armedMarkId, "M3")
+  assert.ok(eng.getState().secondsSinceLook <= DT + 1e-9, "count restarted: " + eng.getState().secondsSinceLook)
+  // The same margin holds the other way: A wins back only when it is nearer by more than 10 cm.
+  marks[1] = {id: "M3", pos: ahead(dA + 9)}
+  evs = run(eng, clock, 1, shelfTask, marks)
+  assert.equal(ofType(evs, "armedChanged").length, 0, "A nearer by 9 cm must not switch back")
+  marks[1] = {id: "M3", pos: ahead(dA + 11)}
+  evs = eng.update(DT, shelfTask(), marks)
+  assert.deepEqual(ofType(evs, "armedChanged").map((e) => e.markId), ["A"])
+})
+
+test("held armed mark: the look rule and the readout use the armed mark, not the nearer one", () => {
+  const dA = hDist(S_HEAD, S_MARK)
+  const m3 = ahead(dA - 5)
+  const marks = [{id: "A", pos: S_MARK}]
+  const {eng, clock} = fresh()
+  run(eng, clock, 2, shelfTask, marks)
+  marks.push({id: "M3", pos: m3}) // nearer by 5 cm: A stays armed
+  // A look at the nearer, unarmed mark is not a look.
+  let evs = run(eng, clock, 1, () => lookAt(S_HEAD, m3), marks)
+  assert.equal(ofType(evs, "looked").length, 0, "look at the unarmed mark counted")
+  assert.equal(eng.getState().armedMarkId, "A")
+  assert.equal(eng.getState().lookingAtMark, false)
+  assert.ok(Math.abs(eng.getState().distanceCm - dA) < 1e-6, "distanceCm is the armed mark's: " + eng.getState().distanceCm)
+  // A look at the armed mark is a look.
+  evs = run(eng, clock, 0.5, () => lookAt(S_HEAD, S_MARK), marks)
+  assert.deepEqual(ofType(evs, "looked").map((e) => e.markId), ["A"])
+  assert.ok(eng.getState().lookAngleDeg < 1, "lookAngleDeg is measured to the armed mark")
+})
+
+test("clear switch in one update: Add mark at 85 cm takes over from the mark at 118 cm; the count restarts", () => {
+  const marks = [{id: "A", pos: S_MARK}]
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, shelfTask, marks)
+  assert.equal(eng.getState().cueActive, true, "cue on A before Add mark")
+  // The spot LEAF C5 logs for the added mark M3: 85 cm in front of the head.
+  const m3 = {x: -3.5, y: -36, z: -5}
+  assert.ok(Math.abs(hDist(S_HEAD, m3) - 85) < 1e-9 && Math.abs(hDist(S_HEAD, S_MARK) - 117.8) < 0.1)
+  marks.push({id: "M3", pos: m3})
+  const tSwitch = clock.t + DT
+  const evs = run(eng, clock, DT, shelfTask, marks) // one update
+  // A change of the armed mark ends the running cue (reason reset) and restarts the count.
+  assert.deepEqual(evs.map((e) => e.type + ":" + (e.reason ?? e.markId)), ["cueEnd:reset", "armedChanged:M3"])
+  const s = eng.getState()
+  assert.equal(s.armedMarkId, "M3")
+  assert.equal(s.cueActive, false)
+  assert.ok(s.secondsSinceLook <= DT + 1e-9, "count restarted: " + s.secondsSinceLook)
+  // The new armed mark then gets a full N of its own.
+  const starts = ofType(run(eng, clock, 10.5, shelfTask, marks), "cueStart")
+  assert.equal(starts.length, 1)
+  assert.equal(starts[0].markId, "M3")
+  assert.ok(Math.abs(starts[0].t - tSwitch - 10) <= DT + 1e-9, "cue on M3 " + (starts[0].t - tSwitch).toFixed(3) + " s after the switch")
+})
+
+test("clear switch in one update: the armed mark is removed, or is beyond the 1.5 m range (no margin then)", () => {
+  const head = shelfTask
+  // Removed: the nearest of the marks that are left is armed at once.
+  let marks = [{id: "A", pos: S_MARK}, {id: "M3", pos: ahead(125)}]
+  const a = fresh()
+  run(a.eng, a.clock, 1, head, marks)
+  assert.equal(a.eng.getState().armedMarkId, "A")
+  marks = [marks[1]]
+  assert.deepEqual(ofType(a.eng.update(DT, head(), marks), "armedChanged").map((e) => e.markId), ["M3"])
+  // Beyond range: A goes to 152 cm while M3 is at 149 cm. M3 is nearer by 3 cm only (less than the
+  // margin), and still takes over in one update, because a mark beyond range holds nothing.
+  marks = [{id: "A", pos: onBearingOfA(148)}, {id: "M3", pos: ahead(170)}]
+  const b = fresh()
+  run(b.eng, b.clock, 1, head, marks)
+  assert.equal(b.eng.getState().armedMarkId, "A")
+  marks[0] = {id: "A", pos: onBearingOfA(152)}
+  marks[1] = {id: "M3", pos: ahead(149)}
+  assert.ok(Math.abs(hDist(S_HEAD, marks[0].pos) - 152) < 1e-9)
+  assert.deepEqual(ofType(b.eng.update(DT, head(), marks), "armedChanged").map((e) => e.markId), ["M3"])
+  assert.notEqual(b.eng.getState().reasonPaused, "outOfRange")
+})
+
+test("walking from one task to the other (default marks, 3.1 m apart): the armed mark is the nearest at every step", () => {
+  // Default scene: shelf mark A and table mark B are 312.8 cm apart, so no spot is in range of both.
+  // The rule is then the plain nearest rule at every step of the walk.
+  const far = [{id: "A", pos: S_MARK}, {id: "B", pos: {x: -15, y: -142.8, z: -307}}]
+  assert.ok(hDist(far[0].pos, far[1].pos) > 2 * DEFAULT_CUE_CONFIG.armRangeCm)
+  const w = fresh()
+  let changes = 0
+  for (let i = 1; i <= 90; i++) {
+    const pos = {x: -3.5, y: -21, z: -90 - (80 * i) / 30} // 80 cm/s toward the table
+    changes += ofType(w.eng.update(DT, lookAt(pos, far[1].pos), far), "armedChanged").length
+    const nearest = hDist(pos, far[0].pos) <= hDist(pos, far[1].pos) ? "A" : "B"
+    assert.equal(w.eng.getState().armedMarkId, nearest, "step " + i + ": armed is not the nearest mark")
+  }
+  assert.equal(changes, 2, "first arming plus one switch")
+})
+
+test("walking between two tasks 2 m apart: one switch, in the first update past the margin", () => {
+  // Both marks are in range near the middle. The switch comes in the first update in which the
+  // other mark is nearer by more than the margin (about 5 cm of walk past the bisector).
+  const near = [{id: "L", pos: {x: 0, y: 0, z: 0}}, {id: "R", pos: {x: 200, y: 0, z: 0}}]
+  const n = fresh()
+  const switches = []
+  let firstOver = null
+  for (let i = 1; i <= 120; i++) {
+    const pos = {x: 40 + i, y: 60, z: -30} // 30 cm/s from L toward R
+    const over = hDist(pos, near[0].pos) - hDist(pos, near[1].pos) > DEFAULT_CUE_CONFIG.armSwitchMarginCm
+    if (over && firstOver === null) firstOver = i
+    for (const e of ofType(n.eng.update(DT, lookAt(pos, {x: pos.x, y: 0, z: 60}), near), "armedChanged")) switches.push(e.markId + "@" + i)
+  }
+  assert.deepEqual(switches, ["L@1", "R@" + firstOver])
+  assert.ok(firstOver !== null && 40 + firstOver - 100 < 7, "switch " + (40 + firstOver - 100) + " cm past the bisector")
+})
