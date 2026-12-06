@@ -13,11 +13,18 @@
  *   arrivalRippleDeg of the look direction (setCueProximity), so the ripple is seen on arrival.
  * Public: onMarkGrabbed, onMarkDropped, getMarkSamples, getMarkIds, getMarkCentre,
  *   getMarkBase, isUpright, addMarkInFront, setMarkBase, setCueGlow, playRipple,
- *   setCueProximity, playAckPulse, isDragging, getActiveMarkId, onMarkSettled.
+ *   setCueProximity, playAckPulse, isDragging, getActiveMarkId, onMarkSettled,
+ *   removeAllMarks (LEAF / reset path only).
  *   After a drop or an add, LeftmarkMarkSettler stands the mark on the surface under it.
+ * Preset marks A and B: their positions are preview-room (Sunlit Room) world values. On
+ *   glasses the world origin is the device start pose, so they would float at meaningless
+ *   places. They are created ONLY in Lens Studio with simulateDevice off, or on a device
+ *   (real or simulated) when presetMarksOnDevice is on. Otherwise the Lens starts with no
+ *   marks and LeftmarkMain opens first-run setup. One log line says which.
  * @inputs: markMaterial, accentColor, markAPosition, markAUpright, markBPosition,
  *   markBUpright, markBLengthCm, spawnDistanceCm, glowBoost, idleIntensity, hoverIntensity,
- *   arrivalRippleDeg, debugColliders, settleOnSurface, standInFallback.
+ *   arrivalRippleDeg, debugColliders, settleOnSurface, standInFallback, simulateDevice,
+ *   presetMarksOnDevice.
  * Must not: touch other ScriptComponents in onAwake; use alpha fades, textures or dark
  *   content (brightness only via mainPass.baseColor, alpha 1); throw on unknown ids.
  * Size reason (> 400 lines): mesh building, IK wiring and the per-mark light animation
@@ -115,7 +122,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   @input hoverIntensity: number = 0.75
   @input
   @hint("During a cue the ripple plays once when the mark first comes within this angle of the look (deg).")
-  arrivalRippleDeg: number = 30
+  arrivalRippleDeg: number = 20
   @input debugColliders: boolean = false
   @input
   @hint("A dropped or added mark settles onto the real surface under it (world hit test).")
@@ -123,6 +130,12 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   @input
   @hint("Lens Studio only, Sunlit Room only: stand-in furniture list when the hit test finds nothing.")
   standInFallback: boolean = true
+  @input
+  @hint("Lens Studio only: start as on glasses (no preset marks, first-run setup). Read once at start.")
+  simulateDevice: boolean = false
+  @input
+  @hint("Developer only: create preset marks A and B on a device start too (their positions are preview-room values).")
+  presetMarksOnDevice: boolean = false
 
   private grabbedEvent = new Event<string>()
   onMarkGrabbed: PublicApi<string> = this.grabbedEvent.publicApi()
@@ -147,9 +160,26 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       const standIns = this.standInFallback && global.deviceInfoSystem.isEditor()
       this.settler = new MarkSettler(standIns, (id: string) => this.settledEvent.invoke(id))
     }
+    this.createPresetMarksIfWanted()
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  /** Preset marks A and B only in Lens Studio (simulateDevice off), or when forced on a device. One log line. */
+  private createPresetMarksIfWanted(): void {
+    const editor = global.deviceInfoSystem.isEditor()
+    const deviceStart = !editor || this.simulateDevice
+    const where = editor ? "simulateDevice on" : "glasses"
+    if (deviceStart && !this.presetMarksOnDevice) {
+      print(LOG_TAG + " MarkController: no presets: device start (" + where + "), first-run setup places the marks")
+      return
+    }
     this.createMark("A", this.markAPosition, this.markAUpright, lengthFor(this.markAUpright, UPRIGHT_LEN_CM))
     this.createMark("B", this.markBPosition, this.markBUpright, this.markBUpright ? this.markBUprightLength() : LYING_LEN_CM)
-    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+    if (deviceStart) {
+      print(LOG_TAG + " MarkController: presets created on a device start (" + where + ", presetMarksOnDevice on; preview-room positions)")
+    } else {
+      print(LOG_TAG + " MarkController: presets created (Lens Studio): marks A and B")
+    }
   }
 
   // ---------- public surface ----------
@@ -275,6 +305,23 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   getActiveMarkId(): string | null {
     return this.activeId
+  }
+
+  /**
+   * LEAF / reset path only: destroys every mark (presets included), so a test can start
+   * from the device-start state. Ids keep counting (the next added mark is not "A").
+   * Returns how many marks were removed. Call from outside this script's UpdateEvent.
+   */
+  removeAllMarks(): number {
+    const n = this.marks.length
+    for (const m of this.marks) {
+      if (this.settler) this.settler.cancel(m.id)
+      if (m.root && !isNull(m.root)) m.root.destroy()
+    }
+    this.marks = []
+    this.activeId = null
+    print(LOG_TAG + " MarkController: removed all marks (" + n + ")")
+    return n
   }
 
   // ---------- construction ----------
@@ -468,7 +515,10 @@ export class LeftmarkMarkController extends BaseScriptComponent {
         }
       }
 
-      // touch: idle / hover / held (held wins), Core + Shell only
+      // touch: idle / hover / held (held wins), Core + Shell only.
+      // Held comes from the live manipulation state, so a missed onManipulationEnd
+      // (interactable disabled or interaction cancelled while held) cannot leave it bright.
+      m.held = !!m.manip && m.manip.isManipulating()
       const shellTarget = m.held ? HELD_SHELL : m.hovered ? this.hoverIntensity : this.shellIdle()
       const coreTarget = m.held ? HELD_CORE : m.hovered ? HOVER_CORE : CORE_BASE
       m.coreTouch = approach(m.coreTouch, coreTarget, HOVER_RATE_PER_S * dt)

@@ -38,6 +38,8 @@
     clearFadeS: false
     cueView: false
     fadingEnabled: false
+    firstRunDistanceCm: false
+    firstRunDropCm: false
     logEvents: false
     lookAngleDeg: false
     lookHoldS: false
@@ -84,6 +86,8 @@
       nCapSeconds: !<float> 40.000000
       unpromptedLooksToDouble: !<float> 3.000000
       logEvents: true
+      firstRunDistanceCm: !<float> 70.000000
+      firstRunDropCm: !<float> 15.000000
   ScriptTypes:
     -
       {}
@@ -121,3 +125,5 @@
     - // @input float unpromptedLooksToDouble = 3
     - '// @ui {"widget":"group_end"}'
     - // @input bool logEvents = true
+    - '// @input float firstRunDistanceCm = 70 {"hint":"First-run setup (no marks at start): panel centre distance ahead of the head, horizontal, cm"}'
+    - '// @input float firstRunDropCm = 15 {"hint":"First-run setup: panel centre below eye level, cm"}'

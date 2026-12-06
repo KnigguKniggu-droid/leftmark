@@ -5,7 +5,21 @@
  *   MarkController mark samples -> CueEngine.update -> route events to
  *   CueView / Audio / MarkController; drives LeftmarkSetupUI; owns setup mode.
  * @inputs: cameraObject, markController, cueView, audio, setupUI, testHooks,
- *   plus the brief's tunables (all placeholders, N is a demo value).
+ *   plus the brief's tunables (all placeholders, N is a demo value),
+ *   firstRunDistanceCm, firstRunDropCm.
+ * First-run setup (device start): when no mark exists after start (glasses, or
+ *   MarkController.simulateDevice in Lens Studio), setup opens on the first frame:
+ *   panel centre firstRunDistanceCm ahead of the head (horizontal look direction) and
+ *   firstRunDropCm below eye level, facing the wearer, hint line on, Add mark active.
+ *   The idle timeout never closes setup while there are zero marks. After the first
+ *   Add mark the hint goes and the normal flow runs (panel follows the mark, Done, idle
+ *   timeout). Done with zero marks is allowed: the panel hides and one line is logged.
+ * LEAF hooks (test only): LeftmarkTestHooks owns global.leftmark and its LeftmarkActions;
+ *   this script adds three extra functions to that object in onStart (only when it
+ *   exists): removeAllMarks(): number, openFirstRunSetup(): boolean (the SAME path as the
+ *   device start, refused while a mark exists), getSetupInfo(). A LEAF scenario cannot
+ *   change MarkController.simulateDevice (read once in onAwake), so c10 reaches the
+ *   device-start state with removeAllMarks() + openFirstRunSetup().
  * Must not: do timer math (CueLogic owns it), build UI, touch siblings in onAwake.
  */
 
@@ -98,6 +112,14 @@ export class LeftmarkMain extends BaseScriptComponent {
   @input
   logEvents: boolean = true
 
+  @input
+  @hint("First-run setup (no marks at start): panel centre distance ahead of the head, horizontal, cm")
+  firstRunDistanceCm: number = 70
+
+  @input
+  @hint("First-run setup: panel centre below eye level, cm")
+  firstRunDropCm: number = 15
+
   private engine!: CueEngine
   private head!: HeadSource
   private started = false
@@ -110,6 +132,10 @@ export class LeftmarkMain extends BaseScriptComponent {
   /** True between routed cueStart and cueEnd (looked is routed before cueEnd). */
   private cueOn = false
   private lastEvents: string[] = []
+  /** No mark after start: open first-run setup on the first frame (real head sample). */
+  private firstRunPending = false
+  /** First-run setup is open and no mark has been added yet (hint shown). */
+  private firstRun = false
 
   onAwake(): void {
     if (
@@ -174,9 +200,12 @@ export class LeftmarkMain extends BaseScriptComponent {
         for (let i = 0; i < evs.length; i++) this.route(evs[i])
       }
     })
+    this.registerFirstRunHooks()
     this.engine.setTestN(this.testHooks.getTestN())
     this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
     this.head.logBasisOnce()
+    // MarkController made (or skipped) the preset marks in its onAwake.
+    this.firstRunPending = this.markController.getMarkIds().length === 0
     print(LOG_TAG + " Main: started. N = " + this.engine.getEffectiveN() + " s (demo value).")
     this.started = true
   }
@@ -189,9 +218,15 @@ export class LeftmarkMain extends BaseScriptComponent {
     let dt = this.testHooks.consumeDt(Math.min(getDeltaTime(), 0.1))
     const head = this.head.sample(this.testHooks.getPoseOverride())
     this.lastHead = head
+    if (this.firstRunPending) {
+      this.firstRunPending = false
+      this.openFirstRunSetup()
+    }
     const marks = this.markController.getMarkSamples()
     const held = this.markController.isDragging()
-    if (this.setupActive && this.setupIdle.update(getDeltaTime(), held)) this.endSetup(true)
+    // An empty setup never closes by itself: with no mark there is nothing to grab to reopen it.
+    const holdOpen = held || marks.length === 0
+    if (this.setupActive && this.setupIdle.update(getDeltaTime(), holdOpen)) this.endSetup(true)
     const paused = this.setupActive || held
     this.lastEvents = []
     // Sub-step so a stepped clock never feeds one large dt into the engine.
@@ -289,6 +324,12 @@ export class LeftmarkMain extends BaseScriptComponent {
       return ""
     }
     this.audio.playPlaced()
+    if (this.firstRun) {
+      // First mark placed: the hint goes; from here the normal setup flow runs.
+      this.firstRun = false
+      this.setupUI.setHintVisible(false)
+      print(LOG_TAG + " first-run setup: first mark " + id + " added, hint hidden, normal setup flow")
+    }
     this.setupActive = true
     this.setupIdle.touch()
     this.showSetupFor(id)
@@ -299,10 +340,69 @@ export class LeftmarkMain extends BaseScriptComponent {
   private endSetup(auto: boolean = false): void {
     if (!auto) this.audio.playClick()
     else print(LOG_TAG + " setup ended by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle")
+    if (this.markController.getMarkIds().length === 0) {
+      print(LOG_TAG + " setup closed with no marks: no cue can run, and no mark exists to grab; restart the Lens to place marks")
+    }
+    this.firstRun = false
     this.setupIdle.stop()
     this.setupUI.hideSetup()
     this.setupActive = false
     this.activeMarkId = null
+  }
+
+  /**
+   * First-run setup: opens setup with no mark (device start). The SAME path serves the
+   * start (first frame) and the LEAF hook. Refused (false, one log line) while a mark exists.
+   */
+  private openFirstRunSetup(): boolean {
+    if (this.markController.getMarkIds().length > 0) {
+      print(LOG_TAG + " first-run setup not opened: marks exist")
+      return false
+    }
+    const headPos = this.headWorldPos()
+    const look = this.lastHead ? toVec3(this.lastHead.dir) : this.head.getLookDirection()
+    let fx = look.x
+    let fz = look.z
+    const len = Math.sqrt(fx * fx + fz * fz)
+    if (len < 1e-4) {
+      fx = 0
+      fz = -1
+    } else {
+      fx /= len
+      fz /= len
+    }
+    const ahead = positiveOr(this.firstRunDistanceCm, 70)
+    const drop = finiteOr(this.firstRunDropCm, 15)
+    const centre = new vec3(headPos.x + fx * ahead, headPos.y - drop, headPos.z + fz * ahead)
+    this.setupActive = true
+    this.firstRun = true
+    this.activeMarkId = null
+    this.setupIdle.touch()
+    this.setupUI.showFirstRun(centre, headPos)
+    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+    print(LOG_TAG + " first-run setup: no marks, setup opened " + ahead + " cm ahead, " + drop + " cm below eye level")
+    return true
+  }
+
+  /** Adds the first-run LEAF hooks to global.leftmark (owned by LeftmarkTestHooks), when it exists. */
+  private registerFirstRunHooks(): void {
+    const g = (global as any).leftmark
+    if (!g) return
+    g.removeAllMarks = (): number => {
+      const n = this.markController.removeAllMarks()
+      this.activeMarkId = null
+      const evs = this.engine.reset()
+      for (let i = 0; i < evs.length; i++) this.route(evs[i])
+      return n
+    }
+    g.openFirstRunSetup = (): boolean => this.openFirstRunSetup()
+    g.getSetupInfo = () => ({
+      visible: this.setupUI.isSetupVisible(),
+      hintVisible: this.setupUI.isHintVisible(),
+      hintText: this.setupUI.getHintText(),
+      firstRun: this.firstRun,
+      markCount: this.markController.getMarkIds().length
+    })
   }
 
   private publish(): void {
@@ -338,4 +438,12 @@ export class LeftmarkMain extends BaseScriptComponent {
     }
     this.testHooks.publish(readout)
   }
+}
+
+function positiveOr(v: number, fallback: number): number {
+  return typeof v === "number" && isFinite(v) && v > 0 ? v : fallback
+}
+
+function finiteOr(v: number, fallback: number): number {
+  return typeof v === "number" && isFinite(v) ? v : fallback
 }

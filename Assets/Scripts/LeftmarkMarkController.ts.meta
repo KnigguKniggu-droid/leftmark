@@ -41,7 +41,9 @@
     markBPosition: false
     markBUpright: false
     markMaterial: false
+    presetMarksOnDevice: false
     settleOnSurface: false
+    simulateDevice: false
     spawnDistanceCm: false
     standInFallback: false
   ScriptTypesHidden:
@@ -68,6 +70,8 @@
       debugColliders: false
       settleOnSurface: true
       standInFallback: true
+      simulateDevice: false
+      presetMarksOnDevice: false
   ScriptTypes:
     -
       {}
@@ -87,3 +91,5 @@
     - // @input bool debugColliders
     - '// @input bool settleOnSurface = true {"hint":"A dropped or added mark settles onto the real surface under it (world hit test)."}'
     - '// @input bool standInFallback = true {"hint":"Lens Studio only, Sunlit Room only: stand-in furniture list when the hit test finds nothing."}'
+    - '// @input bool simulateDevice {"hint":"Lens Studio only: start as on glasses (no preset marks, first-run setup). Read once at start."}'
+    - '// @input bool presetMarksOnDevice {"hint":"Developer only: create preset marks A and B on a device start too (their positions are preview-room values)."}'

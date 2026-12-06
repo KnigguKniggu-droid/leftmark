@@ -13,6 +13,14 @@
 // ENABLED. All visible content lives under one child "SetupContent", which hideSetup()
 // and showSetup() toggle (UIKit rule 7). UIKit Buttons are created at runtime on child
 // hosts of that content node (UIKit widgets are runtime-created by design).
+//
+// First-run setup (no marks yet, e.g. a start on glasses): showFirstRun(panelCentre, head)
+// places the panel centre at a given point (no mark offsets), with the same distance scale
+// and yaw-only facing, and shows one hint line above the buttons (same text style as the
+// note): FIRST_RUN_HINT. The hint is the first item of the column; it is disabled (and
+// left out of the layout) at all other times, so the normal panel is unchanged. The hint
+// turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
+// hideSetup().
 
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
@@ -25,6 +33,9 @@ import {RoundedRectangleVisual} from "UIKit.lspkg/Scripts/Visuals/RoundedRectang
 import {GradientParameters} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangleTypes"
 import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
 import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+
+/** First-run hint text (plain words; shown only while no mark exists). */
+export const FIRST_RUN_HINT = "Look at the left edge of the task, then Add mark."
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
@@ -86,6 +97,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly buttonTextSize: number = 40
   private readonly noteTextSize: number = 36
   private readonly noteHeightCm: number = 4.5
+  /** Room for the hint at the note's text size: up to three wrapped lines. */
+  private readonly hintHeightCm: number = 6.5
   private readonly minCentreSpacingCm: number = 12
 
   // ---- Public events (ui_api) ----
@@ -101,6 +114,14 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private addButton: Button | null = null
   private doneButton: Button | null = null
   private noteContent: ElementContent | null = null
+  private hintObject: SceneObject | null = null
+  private hintWanted: boolean = false
+  private column: FlexLayout | null = null
+  private canvas: CanvasController | null = null
+  /** Column size without the hint (cm, before the distance scale). */
+  private panelWidthCm: number = 16
+  private panelHeightCm: number = 28.5
+  private columnGapCm: number = 5
   private nSeconds: number = 10
   private nIsTest: boolean = false
 
@@ -128,6 +149,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   public hideSetup(): void {
     this.visible = false
+    this.setHintVisible(false)
     this.applyVisibility()
   }
 
@@ -146,6 +168,41 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   /** Current note text, for tests/logs. */
   public getNoteText(): string {
     return this.formatNote()
+  }
+
+  /**
+   * First-run setup: panel CENTRE at panelCentreWorldPos (no mark offsets), scaled by the
+   * head distance like the normal panel, yaw-only facing the head, hint line on.
+   */
+  public showFirstRun(panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    if (!this.sceneObject.enabled) {
+      print("LeftmarkSetupUI: root was disabled; enabling it (author the root enabled).")
+      this.sceneObject.enabled = true
+    }
+    this.build()
+    this.setHintVisible(true)
+    this.placeCentre(panelCentreWorldPos, faceTowardWorldPos)
+    this.visible = true
+    this.applyVisibility()
+  }
+
+  /** Shows or hides the first-run hint line; the column grows or shrinks to fit. */
+  public setHintVisible(on: boolean): void {
+    this.hintWanted = !!on
+    if (!this.hintObject || isNull(this.hintObject)) return
+    if (this.hintObject.enabled === this.hintWanted) return
+    this.hintObject.enabled = this.hintWanted
+    this.applyColumnSize()
+  }
+
+  /** True while the panel is shown with the first-run hint. */
+  public isHintVisible(): boolean {
+    return this.visible && this.hintWanted && !!this.hintObject && this.hintObject.enabled
+  }
+
+  /** The first-run hint text, for tests/logs. */
+  public getHintText(): string {
+    return FIRST_RUN_HINT
   }
 
   // ===================== Internals =====================
@@ -169,10 +226,14 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
     const content = createChildSceneObjectWithParentLayer("SetupContent", this.sceneObject)
     this.contentRoot = content
+    this.panelWidthCm = bw
+    this.panelHeightCm = panelH
+    this.columnGapCm = gap
 
     // Canvas on the screen root (rule 2). There is no backing surface, so no stacked
     // coplanar layer needs an extra +Z offset; each Button manages its own content depth.
-    new CanvasController(content).ensure(new vec2(bw, panelH))
+    this.canvas = new CanvasController(content)
+    this.canvas.ensure(new vec2(bw, panelH))
 
     const col = content.createComponent(FlexLayout.getTypeName()) as FlexLayout
     col.direction = FlexDirection.Column
@@ -181,6 +242,24 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     col.justifyContent = FlexJustify.Start
     col.alignItems = FlexAlign.Center
     col.rowGap = gap
+    this.column = col
+
+    // First-run hint: FIRST child, so it sits above Add mark when on. Built enabled (so its
+    // ElementContent initialises like the note), then disabled BEFORE the column discovers
+    // its children: a disabled child is left out of the layout, so the normal panel is unchanged.
+    const hint = createChildSceneObjectWithParentLayer("FirstRunHint", content)
+    const hintItem = hint.createComponent(FlexItem.getTypeName()) as FlexItem
+    hintItem.flexShrink = 0
+    const hintContent = addContentToElement(hint, {
+      text: FIRST_RUN_HINT,
+      textAlignment: TextAlignment.Center,
+      textSize: this.noteTextSize,
+      sizeOverride: new vec2(bw, this.hintHeightCm)
+    })
+    hintContent.useTextColorOverride = true
+    hintContent.textColorOverride = this.textColor
+    this.hintObject = hint
+    hint.enabled = this.hintWanted
 
     // Icons are loaded inside a lifecycle call, never at module top level.
     const addIcon = this.loadIcon("add_circle")
@@ -205,7 +284,18 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.noteContent.useTextColorOverride = true
     this.noteContent.textColorOverride = this.textColor
 
+    if (this.hintWanted) this.applyColumnSize()
     col.refreshChildren()
+  }
+
+  /** Column height (and canvas) = the normal panel, plus the hint line and one gap while it is on. */
+  private applyColumnSize(): void {
+    if (!this.column) return
+    const extra = this.hintObject && this.hintObject.enabled ? this.hintHeightCm + this.columnGapCm : 0
+    const h = this.panelHeightCm + extra
+    this.column.height = h
+    if (this.canvas) this.canvas.setSize(new vec2(this.panelWidthCm, h))
+    this.column.refreshChildren()
   }
 
   private loadIcon(name: string): Texture | null {
@@ -314,17 +404,36 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // angle from the head-to-mark line are the same at any distance. The up offset is
     // fixed (the mark is a fixed-size object), which keeps the panel centred on the
     // mark's middle: vertical extent is +-atan(14.25 k / d) = +-8.1 deg at any d.
-    const refD = this.num(this.refDistanceCm, 100)
-    const dMin = this.num(this.minDistanceCm, 40)
-    const dMax = Math.max(dMin, this.num(this.maxDistanceCm, 200))
-    const dist = faceTowardWorldPos.sub(markWorldPos).length
-    const k = Math.min(dMax, Math.max(dMin, dist)) / refD
+    const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos
       .add(right.uniformScale(this.num(this.refRightCm, 12) * k))
       .add(vec3.up().uniformScale(this.num(this.panelUpCm, 15)))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
+    this.applyPose(pos, faceTowardWorldPos, toWearer, k)
+  }
+
+  /** First-run placement: the panel centre IS the given point; scale k from the head distance. */
+  private placeCentre(centreWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    let toWearer = new vec3(faceTowardWorldPos.x - centreWorldPos.x, 0, faceTowardWorldPos.z - centreWorldPos.z)
+    if (toWearer.length < 0.001) {
+      toWearer = new vec3(0, 0, 1)
+    }
+    toWearer = toWearer.normalize()
+    const k = this.scaleFor(faceTowardWorldPos.sub(centreWorldPos).length)
+    this.applyPose(centreWorldPos, faceTowardWorldPos, toWearer, k)
+  }
+
+  /** k = clamp(distance, minDistanceCm..maxDistanceCm) / refDistanceCm. */
+  private scaleFor(distCm: number): number {
+    const refD = this.num(this.refDistanceCm, 100)
+    const dMin = this.num(this.minDistanceCm, 40)
+    const dMax = Math.max(dMin, this.num(this.maxDistanceCm, 200))
+    return Math.min(dMax, Math.max(dMin, distCm)) / refD
+  }
+
+  private applyPose(pos: vec3, faceTowardWorldPos: vec3, toWearer: vec3, k: number): void {
     const t = this.sceneObject.getTransform()
     t.setWorldPosition(pos)
     t.setWorldScale(new vec3(k, k, k))

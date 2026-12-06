@@ -206,3 +206,41 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 08:59:05.732  [  5.373s]PASSED: c3-clear
 08:59:46.291  [ 38.719s]PASSED: c4-silent
 08:59:59.261  [ 11.144s]PASSED: c6-fading
+
+# Step 5 (W3 device start; settler seq fix 82c90c0; CueView default 12). Preview 1 camera unchanged.
+
+09:10:53.788  C10 START device start (driven by: first-run hooks removeAllMarks/openFirstRunSetup + addMark/done; head pose override)
+09:10:53.788  OK 10a Lens Studio start (simulateDevice off): preset marks A and B exist
+09:10:53.789  OK 10a no first-run setup while marks exist (setupActive=false, hint=false)
+09:10:53.789  first-run setup not opened: marks exist
+09:10:53.789  OK 10a openFirstRunSetup() refused while marks exist
+09:10:53.837  first-run setup: no marks, setup opened 70 cm ahead, 15 cm below eye level
+09:10:53.837  OK 10b openFirstRunSetup() accepted with zero marks
+09:10:53.928  OK 10b setup open, cue engine paused (gateState=setup)
+09:10:53.929  OK 10b first-run hint shown: "Look at the left edge of the task, then Add mark."
+09:10:53.930  OK 10b Add mark button active (enabled interactable)
+09:10:53.931  OK 10b panel 70.0 cm ahead of the head along the look (70 +- 1.5)
+09:10:53.931  OK 10b panel 15.0 cm below eye level (15 +- 1.5)
+09:10:53.932  OK 10b panel faces the wearer (front vs head direction 0.0 deg)
+09:11:05.941  OK 10c empty first-run setup stays open with the hint for 12 s (idle timeout 10 s) held for 12 s (540 frames)
+09:11:05.947  first-run setup: first mark M3 added, hint hidden, normal setup flow
+09:11:05.970  OK 10d Add mark made one upright mark M3
+09:11:05.970  OK 10d hint hidden once a mark exists
+09:11:05.970  OK 10d setup still open after the first mark (Done / idle timeout flow)
+09:11:06.353  settle M3: stand-in list (sideboard), moves 45.0 cm
+09:11:06.985  OK 10d panel follows the new mark (horizontal offset 14.3 cm < 40)
+09:11:07.011  OK 10e Done closed setup; panel hidden
+09:11:07.014  [ 13.514s]PASSED: c10-device-start
+09:11:12.099  OK 5a mark A moved by the hand drag (37.81 cm >= 2 cm)
+09:11:12.248  settle A: no surface seen, stays where dropped
+09:11:21.369  settle A: no surface seen, stays where dropped
+09:11:23.233  settle M3: stand-in list (sideboard), moves 45.0 cm
+09:11:25.315  SurfaceProbe: hit refused (not a top): hit (-14.9, -92.1, 6.4) normal (-0.43, 0.70, 0.57) base y -96.0
+09:11:25.316  settle M3: surface there is not a top, stays where dropped
+09:11:27.864  [ 18.636s]PASSED: c5-placing
+09:11:39.595  [  9.820s]PASSED: c1-all-well
+09:11:53.740  [ 12.314s]PASSED: c2-cue
+09:11:59.962  OK C3 cleared within 0.5 s (brief, no tolerance): 0.423 s
+09:12:01.001  [  5.394s]PASSED: c3-clear
+09:12:41.679  [ 38.726s]PASSED: c4-silent
+09:12:54.618  [ 11.118s]PASSED: c6-fading
