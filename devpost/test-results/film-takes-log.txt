@@ -2,25 +2,24 @@ Lens log of the three film takes, 2026-12-06, build 3db0311, Lens Studio 5.25.1 
 Driven by an agent's scripted key and mouse input (right button + W/S walks, right-drag turns, left-drag and click pinch). The start pose of each take was set with the Lens Studio MCP.
 Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
 
-== Take 1, sideboard: cue and look; one look without a cue; turned right, silent; walked away and back; cue and look
-15:45:01.547 Main: started. N = 10 s (demo value).
-15:45:01.547 test setting off
-15:45:01.560 event armedChanged:B
-15:46:10.533 event armedChanged:A
-15:46:22.223 event cueStart:A
-15:46:22.223 event chime:A
-15:46:25.224 event chime:A
-15:46:28.244 event chime:A
-15:46:30.981 event looked:A
-15:46:30.982 event cueEnd:A:look
-15:46:42.881 event looked:A
-15:47:09.821 event armedChanged:B
-15:47:14.131 event armedChanged:A
-15:47:25.823 event cueStart:A
-15:47:25.823 event chime:A
-15:47:28.826 event chime:A
-15:47:30.359 event looked:A
-15:47:30.359 event cueEnd:A:look
+== Take 1 (second recording, the one used), sideboard: cue and look; one look without a cue; turned right, silent; walked away and back; cue and look
+16:03:11.410 Main: started. N = 10 s (demo value).
+16:03:11.410 test setting off
+16:03:11.424 event armedChanged:B
+16:03:38.318 event armedChanged:A
+16:03:50.014 event cueStart:A
+16:03:50.014 event chime:A
+16:03:53.021 event chime:A
+16:03:55.324 event looked:A
+16:03:55.325 event cueEnd:A:look
+16:04:07.288 event looked:A
+16:04:34.196 event armedChanged:B
+16:04:38.450 event armedChanged:A
+16:04:50.182 event cueStart:A
+16:04:50.182 event chime:A
+16:04:53.197 event chime:A
+16:04:54.632 event looked:A
+16:04:54.632 event cueEnd:A:look
 
 == Take 2 (version used), table: look; cue; look
 15:51:01.972 event looked:B
