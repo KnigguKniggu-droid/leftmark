@@ -1,7 +1,7 @@
 /**
  * LeftmarkCueView — the bead: one small head-locked dot with a short trail of
  * 3 dimmer copies. It travels from the view centre toward the mark and ends
- * 15 deg off axis (beadEndAngleDeg), at the edge of the 16 deg half-view.
+ * 12 deg off axis (beadEndAngleDeg), inside the ~18 deg half-view (measured FOV about 37 deg).
  *
  * OWNS: the "BeadVisual" and "BeadTrail1..3" children of the authored
  *   "LeftmarkBead" SceneObject (child of the Camera at local (0,0,-100)); their
@@ -45,7 +45,7 @@ export class LeftmarkCueView extends BaseScriptComponent {
   beadTravelS: number = 0.8;
 
   @input
-  beadEndAngleDeg: number = 15;
+  beadEndAngleDeg: number = 12;
 
   /** Index 0 = head bead, 1..3 = trail copies. */
   private parts: SceneObject[] = [];
