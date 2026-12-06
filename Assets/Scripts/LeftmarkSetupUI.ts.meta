@@ -1,0 +1,64 @@
+- !<AssetImportMetadata/d60a42e5-7467-4766-a48d-a6b0a161023a>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> cd60f16c-95fc-4e6a-8350-fd77a70ce8d0
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> cd60f16c-95fc-4e6a-8350-fd77a70ce8d0
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> c53d0e81-6941-456a-9279-5887479ab68c
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/c53d0e81-6941-456a-9279-5887479ab68c>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: f4267684-c1d5-4b5d-af27-3ce4c22404cb
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accentColor: false
+    buttonHeightCm: false
+    buttonWidthCm: false
+    rightOffsetCm: false
+    towardOffsetCm: false
+    upOffsetCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - buttonWidthCm: !<float> 16.000000
+      buttonHeightCm: !<float> 7.000000
+      rightOffsetCm: !<float> 20.000000
+      upOffsetCm: !<float> 28.000000
+      towardOffsetCm: !<float> 4.000000
+      accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"label", "label":"Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 12 cm apart."}'
+    - '// @input float buttonWidthCm = 16 {"hint":"Button width in cm (min 8)"}'
+    - '// @input float buttonHeightCm = 7 {"hint":"Button height in cm (min 6.5)"}'
+    - '// @ui {"widget":"label", "label":"Placement relative to the active mark (cm)"}'
+    - "// @input float rightOffsetCm = 20 {\"hint\":\"Offset to the wearer's right of the mark\"}"
+    - '// @input float upOffsetCm = 28 {"hint":"Offset up from the mark base"}'
+    - '// @input float towardOffsetCm = 4 {"hint":"Offset from the mark toward the wearer"}'
+    - '// @input vec4 accentColor = {0.2,0.9,1,1} {"hint":"The one cool accent: button outline on hover and press", "widget":"color"}'

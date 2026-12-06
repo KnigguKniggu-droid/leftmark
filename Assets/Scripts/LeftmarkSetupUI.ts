@@ -1,0 +1,298 @@
+// LeftmarkSetupUI.ts - carer setup controls (Add mark, Done) plus a small text-only
+// demo-value note. Passive view: no domain state. LeftmarkMain drives it through the
+// public API below and listens to onAddMark / onDone.
+//
+// Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
+// (its base). This module applies the offset itself: wearer-right `rightOffsetCm`,
+// up `upOffsetCm`, `towardOffsetCm` toward `faceTowardWorldPos` (the wearer's head),
+// and turns yaw-only so the content faces the head.
+//
+// Structure: the script's own SceneObject (authored root "LeftmarkSetupUI") must stay
+// ENABLED. All visible content lives under one child "SetupContent", which hideSetup()
+// and showSetup() toggle (UIKit rule 7). UIKit Buttons are created at runtime on child
+// hosts of that content node (UIKit widgets are runtime-created by design).
+
+import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
+import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
+import {addContentToElement} from "UIKit.lspkg/Scripts/Components/Content/ElementContentFactory"
+import {ElementContent, TextAlignment} from "UIKit.lspkg/Scripts/Components/Content/ElementContent"
+import {FlexLayout} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexLayout"
+import {FlexItem} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexItem"
+import {FlexDirection, FlexJustify, FlexAlign} from "UIKit.lspkg/Scripts/Components/Layout2D/Flex/FlexTypes"
+import {RoundedRectangleVisual} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangleVisual"
+import {GradientParameters} from "UIKit.lspkg/Scripts/Visuals/RoundedRectangle/RoundedRectangleTypes"
+import {CanvasController} from "UIKit.lspkg/Scripts/Utility/CanvasController"
+import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility/SceneUtilities"
+
+@component
+export class LeftmarkSetupUI extends BaseScriptComponent {
+  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 12 cm apart.")
+  @input
+  @hint("Button width in cm (min 8)")
+  buttonWidthCm: number = 16
+
+  @input
+  @hint("Button height in cm (min 6.5)")
+  buttonHeightCm: number = 7
+
+  @ui.label("Placement relative to the active mark (cm)")
+  @input
+  @hint("Offset to the wearer's right of the mark")
+  rightOffsetCm: number = 20
+
+  @input
+  @hint("Offset up from the mark base")
+  upOffsetCm: number = 28
+
+  @input
+  @hint("Offset from the mark toward the wearer")
+  towardOffsetCm: number = 4
+
+  @input
+  @hint("The one cool accent: button outline on hover and press")
+  @widget(new ColorWidget())
+  accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1)
+
+  // Fixed look constants (not builder-facing).
+  private readonly textColor: vec4 = new vec4(0.92, 0.95, 0.98, 1)
+  private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
+  private readonly buttonTextSize: number = 40
+  private readonly noteTextSize: number = 28
+  private readonly noteHeightCm: number = 3
+  private readonly minCentreSpacingCm: number = 12
+
+  // ---- Public events (ui_api) ----
+  private readonly addMarkEvent: Event<void> = new Event<void>()
+  private readonly doneEvent: Event<void> = new Event<void>()
+  public readonly onAddMark: PublicApi<void> = this.addMarkEvent.publicApi()
+  public readonly onDone: PublicApi<void> = this.doneEvent.publicApi()
+
+  // ---- State ----
+  private built: boolean = false
+  private visible: boolean = false
+  private contentRoot: SceneObject | null = null
+  private addButton: Button | null = null
+  private doneButton: Button | null = null
+  private noteContent: ElementContent | null = null
+  private nSeconds: number = 10
+  private nIsTest: boolean = false
+
+  onAwake(): void {
+    this.build()
+    this.applyVisibility()
+  }
+
+  // ===================== Public API (ui_api, exact signatures) =====================
+
+  public showSetup(anchorWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    if (!this.sceneObject.enabled) {
+      print("LeftmarkSetupUI: root was disabled; enabling it (author the root enabled).")
+      this.sceneObject.enabled = true
+    }
+    this.build()
+    this.place(anchorWorldPos, faceTowardWorldPos)
+    this.visible = true
+    this.applyVisibility()
+  }
+
+  public moveTo(anchorWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    this.place(anchorWorldPos, faceTowardWorldPos)
+  }
+
+  public hideSetup(): void {
+    this.visible = false
+    this.applyVisibility()
+  }
+
+  public isSetupVisible(): boolean {
+    return this.visible
+  }
+
+  public setNLabel(nSeconds: number, isTestSetting: boolean): void {
+    this.nSeconds = nSeconds
+    this.nIsTest = isTestSetting
+    this.applyNoteText()
+  }
+
+  // ===================== Added API (extension, not in ui_api) =====================
+
+  /** Current note text, for tests/logs. */
+  public getNoteText(): string {
+    return this.formatNote()
+  }
+
+  // ===================== Internals =====================
+
+  private num(value: number, fallback: number): number {
+    return value !== undefined && value !== null && value > 0 ? value : fallback
+  }
+
+  private build(): void {
+    if (this.built) {
+      return
+    }
+    this.built = true
+
+    const bw = Math.max(8, this.num(this.buttonWidthCm, 16))
+    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 7))
+    // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
+    const gap = Math.max(2, this.minCentreSpacingCm - bh)
+    const nh = this.noteHeightCm
+    const panelH = bh * 2 + nh + gap * 2
+
+    const content = createChildSceneObjectWithParentLayer("SetupContent", this.sceneObject)
+    this.contentRoot = content
+
+    // Canvas on the screen root (rule 2). There is no backing surface, so no stacked
+    // coplanar layer needs an extra +Z offset; each Button manages its own content depth.
+    new CanvasController(content).ensure(new vec2(bw, panelH))
+
+    const col = content.createComponent(FlexLayout.getTypeName()) as FlexLayout
+    col.direction = FlexDirection.Column
+    col.width = bw
+    col.height = panelH
+    col.justifyContent = FlexJustify.Start
+    col.alignItems = FlexAlign.Center
+    col.rowGap = gap
+
+    // Icons are loaded inside a lifecycle call, never at module top level.
+    const addIcon = this.loadIcon("add_circle")
+    const checkIcon = this.loadIcon("check")
+
+    this.addButton = this.createButton(content, "AddMarkButton", "Add mark", addIcon, bw, bh, () =>
+      this.addMarkEvent.invoke()
+    )
+    this.doneButton = this.createButton(content, "DoneButton", "Done", checkIcon, bw, bh, () =>
+      this.doneEvent.invoke()
+    )
+
+    const note = createChildSceneObjectWithParentLayer("DemoValueNote", content)
+    const noteItem = note.createComponent(FlexItem.getTypeName()) as FlexItem
+    noteItem.flexShrink = 0
+    this.noteContent = addContentToElement(note, {
+      text: this.formatNote(),
+      textAlignment: TextAlignment.Center,
+      textSize: this.noteTextSize,
+      sizeOverride: new vec2(bw, nh)
+    })
+    this.noteContent.useTextColorOverride = true
+    this.noteContent.textColorOverride = this.textColor
+
+    col.refreshChildren()
+  }
+
+  private loadIcon(name: string): Texture | null {
+    try {
+      if (name === "add_circle") {
+        return requireAsset("../Icons/add_circle.png") as Texture
+      }
+      return requireAsset("../Icons/check.png") as Texture
+    } catch (e) {
+      print("LeftmarkSetupUI: icon '" + name + "' not found; using text only. " + e)
+      return null
+    }
+  }
+
+  private createButton(
+    parent: SceneObject,
+    name: string,
+    label: string,
+    icon: Texture | null,
+    w: number,
+    h: number,
+    onTrigger: () => void
+  ): Button {
+    const obj = createChildSceneObjectWithParentLayer(name, parent)
+    const item = obj.createComponent(FlexItem.getTypeName()) as FlexItem
+    item.flexShrink = 0
+    const button = obj.createComponent(Button.getTypeName()) as Button
+    // Secondary = transparent fill with an outline: no dark backing on an additive display.
+    button.setVariant({theme: "System3", shape: "Capsule", style: "Secondary"})
+    button.size = new vec3(w, h, 1)
+    button.initialize()
+    this.applyCyanBorder(button)
+    const content = icon
+      ? addContentToElement(obj, {text: label, leadingIcon: icon, textSize: this.buttonTextSize})
+      : addContentToElement(obj, {text: label, textSize: this.buttonTextSize})
+    content.useTextColorOverride = true
+    content.textColorOverride = this.textColor
+    button.onTriggerUp.add(() => {
+      if (!this.visible) {
+        return
+      }
+      onTrigger()
+    })
+    return button
+  }
+
+  /** Replace the theme's purple-blue-teal border gradients with neutral idle + cyan hover/press. */
+  private applyCyanBorder(button: Button): void {
+    const visual = button.visual
+    if (!(visual instanceof RoundedRectangleVisual)) {
+      print("LeftmarkSetupUI: button visual is not a RoundedRectangleVisual; border colour not overridden.")
+      return
+    }
+    const a = this.accentColor ? this.accentColor : new vec4(0.2, 0.9, 1.0, 1)
+    const pressed = new vec4(Math.min(1, a.x + 0.4), Math.min(1, a.y + 0.1), 1, 1)
+    visual.borderDefaultGradient = this.flatGradient(this.idleBorderColor)
+    visual.borderHoveredGradient = this.flatGradient(a)
+    visual.borderTriggeredGradient = this.flatGradient(pressed)
+    visual.borderInactiveGradient = this.flatGradient(new vec4(0.35, 0.38, 0.4, 1))
+  }
+
+  private flatGradient(c: vec4): GradientParameters {
+    return {
+      type: "Linear",
+      start: new vec2(-1, 0.2),
+      end: new vec2(1, -0.2),
+      stop0: {enabled: true, color: c, percent: 0},
+      stop1: {enabled: true, color: c, percent: 0.5},
+      stop2: {enabled: true, color: c, percent: 1}
+    }
+  }
+
+  private formatNote(): string {
+    const n = Math.round(this.nSeconds * 10) / 10
+    if (this.nIsTest) {
+      return "TEST SETTING: N = " + n + " s"
+    }
+    return "Timer N = " + n + " s (demo value)"
+  }
+
+  private applyNoteText(): void {
+    if (this.noteContent) {
+      this.noteContent.text = this.formatNote()
+    }
+  }
+
+  private applyVisibility(): void {
+    if (this.contentRoot) {
+      this.contentRoot.enabled = this.visible
+    }
+  }
+
+  private place(markWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    // Horizontal direction from the mark toward the wearer.
+    let toWearer = new vec3(faceTowardWorldPos.x - markWorldPos.x, 0, faceTowardWorldPos.z - markWorldPos.z)
+    if (toWearer.length < 0.001) {
+      toWearer = new vec3(0, 0, 1)
+    }
+    toWearer = toWearer.normalize()
+    // Wearer looks along -toWearer; wearer-right = lookDir x up.
+    const lookDir = toWearer.uniformScale(-1)
+    const right = lookDir.cross(vec3.up())
+
+    const pos = markWorldPos
+      .add(right.uniformScale(this.num(this.rightOffsetCm, 20)))
+      .add(vec3.up().uniformScale(this.num(this.upOffsetCm, 28)))
+      .add(toWearer.uniformScale(this.num(this.towardOffsetCm, 4)))
+
+    const t = this.sceneObject.getTransform()
+    t.setWorldPosition(pos)
+
+    // Yaw-only: rotate local +Z (UI front) toward the wearer.
+    const face = new vec3(faceTowardWorldPos.x - pos.x, 0, faceTowardWorldPos.z - pos.z)
+    const yaw = face.length < 0.001 ? Math.atan2(toWearer.x, toWearer.z) : Math.atan2(face.x, face.z)
+    t.setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+  }
+}

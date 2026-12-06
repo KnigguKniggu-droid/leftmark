@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/089fb11e-bf58-4c91-b59f-469d89b4c268>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 7f2cb78a-29ee-4517-bd94-16c013cd4f82
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 7f2cb78a-29ee-4517-bd94-16c013cd4f82
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> f12ad5ad-cda5-455d-a4fb-e06b1d307768
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/f12ad5ad-cda5-455d-a4fb-e06b1d307768>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 71e08b84-d97e-4a39-9ee3-72a1599aa06e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    buttonClick: false
+    chimeVolume: false
+    cueChime: false
+    markPlaced: false
+    spatialChime: false
+    uiVolume: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cueChime: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      markPlaced: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      buttonClick: !<reference.AudioTrackAsset> 00000000-0000-0000-0000-000000000000
+      chimeVolume: 0.700000
+      uiVolume: 0.500000
+      spatialChime: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input Asset.AudioTrackAsset cueChime
+    - // @input Asset.AudioTrackAsset markPlaced
+    - // @input Asset.AudioTrackAsset buttonClick
+    - // @input float chimeVolume = 0.7
+    - // @input float uiVolume = 0.5
+    - // @input bool spatialChime = true

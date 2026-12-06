@@ -1,0 +1,44 @@
+﻿# Preview cue timing evidence
+Date: 2026-12-05 (CST). Lens Studio 5.25.1 (build 5.25.1.26112106), Headless Preview, Sunlit Room.
+Source: Lens Studio log, lines from Assets/Scripts/LeftmarkMain.ts:197 (logEvents on). Times are wall-clock; the preview camera was held still by MovePreviewCamera.
+Setup: N = 10 s (baseNSeconds, placeholder), test N off, fading on, fresh Lens start at 21:59:0x.
+Poses: table wearer (24,-66,-190) looking at the place setting; at 21:59:26 the camera moved to the shelf wearer pose (-3.5,-21,-90) looking at the laptop (-3.5,-86,-8).
+
+Reading:
+- Table: armedChanged:B 21:59:13.960 -> cueStart:B 21:59:23.943 = 9.98 s (N = 10 s). Cue ended by the pose move (reason reset).
+- Shelf: armedChanged:A 21:59:26.364 -> cueStart:A 21:59:36.333 = 9.97 s.
+- Chimes in one cue: +0.0, +3.0, +6.1 s (3, the brief's cap); cueEnd:A:quiet at +9.0 s.
+- With the wearer still and never looking, the cue repeats 10 s after each quiet end (21:59:55.390, 22:00:14.432, 22:00:33.462, 22:00:52.490).
+- The fixed mark A was not looked at during these runs, so N did not change (no fading).
+
+Raw lines (time, event):
+21:59:06.693  event looked:A
+21:59:13.960  event armedChanged:B
+21:59:23.943  event cueStart:B
+21:59:23.943  event chime:B
+21:59:26.364  event cueEnd:B:reset
+21:59:26.364  event armedChanged:A
+21:59:36.333  event cueStart:A
+21:59:36.333  event chime:A
+21:59:39.335  event chime:A
+21:59:42.469  event chime:A
+21:59:45.358  event cueEnd:A:quiet
+21:59:55.390  event cueStart:A
+21:59:55.390  event chime:A
+21:59:58.396  event chime:A
+22:00:01.396  event chime:A
+22:00:04.423  event cueEnd:A:quiet
+22:00:14.432  event cueStart:A
+22:00:14.432  event chime:A
+22:00:17.451  event chime:A
+22:00:20.433  event chime:A
+22:00:23.455  event cueEnd:A:quiet
+22:00:33.462  event cueStart:A
+22:00:33.462  event chime:A
+22:00:36.463  event chime:A
+22:00:39.479  event chime:A
+22:00:42.463  event cueEnd:A:quiet
+22:00:52.490  event cueStart:A
+22:00:52.490  event chime:A
+22:00:55.496  event chime:A
+22:00:58.492  event chime:A

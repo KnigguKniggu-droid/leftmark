@@ -1,0 +1,58 @@
+﻿# LEAF run: c5-placing (criterion 5), final version (longer drag, old-vs-new spot check, drag of the added mark). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s for the cue step (demo value 10 s). Earlier versions at 22:20 and 22:25 also PASSED (moves 8.89 and 10.60 cm, no old-spot check).
+Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
+Byte offset at run start: 2114616
+Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.
+
+22:28:59.342 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c5-placing
+22:28:59.343 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.070s]Register scenario: c1-all-well
+22:28:59.343 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.070s]Register scenario: c2-cue
+22:28:59.343 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.070s]Register scenario: c3-clear
+22:28:59.343 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.070s]Register scenario: c4-silent
+22:28:59.343 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.070s]Register scenario: c6-fading
+22:28:59.374 [Preview 1] [Assets/Scripts/LeftmarkHeadSource.ts:58] [Leftmark] HeadSource pos=(0.000, 0.000, 0.000) back=(0.000, -0.208, -0.978) forward=(0.000, 0.208, 0.978) right=(1.000, 0.000, 0.000)
+22:28:59.374 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:173] [Leftmark] Main: started. N = 10 s (demo value).
+22:28:59.375 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:89] [Leftmark] test setting off
+22:28:59.389 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+I 22:28:59.427 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Loaded 6 scenario(s) from preview.
+I 22:28:59.427 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Running scenario: c5-placing
+22:28:59.452 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.000s]RUNS: c5-placing with args: []
+22:28:59.452 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.001s]Running with runner config: {"__leaf__log_level":"INFO","__leaf__timeout_secs":"120","__leaf__diagnostic_policy":"fallback","__leaf__diagnostic_report_duration_ms":"-1","__leaf__disable_user_input":"true"}
+22:28:59.735 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C5 START placing (driven by: LEAF right-hand pinch drag + pinch triggers)
+22:28:59.735 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:88] [Leftmark] TEST SETTING ACTIVE: N = 3 s (not the demo value)
+22:28:59.758 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+22:28:59.758 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] TEST SETTING: N = 3 s (not the demo value); engine reset
+22:29:00.071 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] STATE before drag {"armedMarkId":"A","secondsSinceLook":0.3128305000063847,"secondsSinceLastLook":0.3128305000063847,"cueActive":false,"currentN":3,"fadedN":10,"testNActive":true,"chimesPlayed":0,"chimeCount":0,"totalChimes":0,"lookStreak":0,"timerRunning":true,"reasonPaused":null,"gateState":"running","lookingAtMark":false,"setupActive":false,"beadVisible":false,"marks":[{"id":"A","x":83,"y":-79,"z":-10,"upright":true},{"id":"B","x":-15,"y":-139.375,"z":-307,"upright":false}],"frame":30,"lastEvents":[]}
+22:29:00.081 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] drag start: Mark_A centre {"id":"A","x":83,"y":-79,"z":-10,"upright":true}
+22:29:02.344 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] drag end: Mark_A centre {"id":"A","x":114.44631958007812,"y":-79,"z":-41.44635009765625,"upright":true} moved 44.47 cm
+22:29:02.345 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5a mark A moved by the hand drag (44.47 cm >= 2 cm)
+22:29:02.345 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5a setup mode active and engine paused (gateState=setup) during the drag
+22:29:02.346 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5a mark A upright after drop (world rotation identity)
+22:29:03.368 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5a mark A stays where dropped and upright 1 s later
+22:29:03.369 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5a setup still active after drop (Add mark / Done shown)
+22:29:05.552 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5b setup ended by Done at 3.32 s after drop (< 10 s idle timeout)
+22:29:05.553 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5b engine no longer paused by setup (gateState=running)
+22:29:05.553 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5c currentN equals TEST N 3 s
+22:29:08.012 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event cueStart:A
+22:29:08.013 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A
+22:29:08.014 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5c cue fired on moved mark A after 2.46 s (chime count +1)
+22:29:08.328 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5c Mark_A glow layer on during cue
+22:29:08.328 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] 5c angle between old and new spot of A seen from the shelf head: 18.5 deg (look cone 10 deg)
+22:29:08.943 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5c a 0.6 s look at the OLD spot did not clear the cue
+22:29:09.249 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:29:09.249 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event cueEnd:A:look
+22:29:09.250 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5c look at the new spot of A cleared the cue after 0.31 s
+22:29:11.544 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5d setup re-entered by a second hand drag
+22:29:13.743 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5d Add mark made mark M3 (upright) at {"id":"M3","x":-3.5,"y":-36,"z":-5,"upright":true}
+22:29:16.015 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] 5d drag of new mark: {"id":"M3","x":-14.877656936645508,"y":-36,"z":6.3776535987854,"upright":true} moved 16.09 cm
+22:29:16.016 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5d new mark M3 moved by hand drag (16.09 cm) and stays upright
+22:29:16.016 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5d setup still active after dragging the new mark
+22:29:17.667 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:M3
+22:29:18.206 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5d setup ended by second Done
+22:29:18.208 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5e at shelf pose nearest=M3 armed=M3
+22:29:18.229 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+22:29:18.229 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK 5e armed mark switched to the nearest one (M3 -> A); one armedMarkId at a time
+22:29:18.229 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C5 PASS
+22:29:18.236 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 18.785s]PASSED: c5-placing
+22:29:18.236 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 18.785s][c5-placing] PASSED
+I 22:29:18.236 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] ✅ Scenario c5-placing completed successfully.
+22:29:18.258 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:M3

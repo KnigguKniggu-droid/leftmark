@@ -1,0 +1,77 @@
+- !<AssetImportMetadata/3f16cef3-3bff-48c5-8b6b-29db41ec55c3>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> d18a5487-c009-462f-940c-4cfd35194852
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> d18a5487-c009-462f-940c-4cfd35194852
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 5212ef38-060f-44fd-acc8-55f3568c1f5c
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/5212ef38-060f-44fd-acc8-55f3568c1f5c>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 96e0198b-d80e-4ed1-a733-cc5c58f9559e
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accentColor: false
+    debugColliders: false
+    glowBoost: false
+    hoverIntensity: false
+    idleIntensity: false
+    markAPosition: false
+    markAUpright: false
+    markBPosition: false
+    markBUpright: false
+    markMaterial: false
+    spawnDistanceCm: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - markMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
+      markAPosition: !<Vec3> {x: 45.000000, y: 87.000000, z: 300.000000}
+      markAUpright: true
+      markBPosition: !<Vec3> {x: -70.000000, y: 40.000000, z: 34.000000}
+      markBUpright: false
+      spawnDistanceCm: !<float> 60.000000
+      glowBoost: !<float> 2.000000
+      idleIntensity: 0.450000
+      hoverIntensity: 0.750000
+      debugColliders: false
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input Asset.Material markMaterial
+    - '// @input vec4 accentColor = {0.2,0.9,1,1} {"widget":"color"}'
+    - "// @input vec3 markAPosition = {83,-94,-10}"
+    - // @input bool markAUpright = true
+    - "// @input vec3 markBPosition = {-15,-141,-307}"
+    - // @input bool markBUpright
+    - // @input float spawnDistanceCm = 85
+    - // @input float glowBoost = 2
+    - // @input float idleIntensity = 0.45
+    - // @input float hoverIntensity = 0.75
+    - // @input bool debugColliders

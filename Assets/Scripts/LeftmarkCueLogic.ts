@@ -1,0 +1,523 @@
+/**
+ * LeftmarkCueLogic.ts
+ * Owns: the whole "When things show" rule set of the brief as a pure engine:
+ *   look rule, timer N, gating (range, stillness, task zone), pause/reset,
+ *   cue schedule (chime every 3 s, max 3, quiet, restart), bead schedule,
+ *   clear-on-look, fading of N, labelled test N override.
+ * Inputs: plain numbers only (head position cm, unit look direction, unit right
+ *   vector, mark centre positions cm) and dt in seconds from the caller's clock.
+ * Must not: import or reference ANY Lens Studio type, global or module. It runs
+ *   under plain Node with a simulated clock (tests/LeftmarkCueLogic.test.mjs).
+ *   Erasable TypeScript only (no enums, no parameter properties).
+ * Size reason: kept as ONE file on purpose (> 400 lines) so the whole rule set
+ *   is unit-tested as a single Node-loadable module; splitting it would spread
+ *   timer, gating and cue state across files that share private state.
+ */
+
+import {
+  angleBetweenDeg,
+  distance,
+  emaAlpha,
+  horizontalDistance,
+  nearestByHorizontal,
+  pitchDeltaDeg,
+  signedYawRightDeg,
+  sub
+} from "./LeftmarkGeometry"
+import type {Vec3} from "./LeftmarkGeometry"
+
+export interface HeadSample {
+  /** Head (camera) world position, cm. */
+  pos: Vec3
+  /** Unit look direction (where the head points). */
+  dir: Vec3
+  /** Unit right vector of the head. Left/right is derived from this only. */
+  right: Vec3
+}
+
+export interface MarkSample {
+  id: string
+  /** Mark centre, world cm. Recomputed by the caller every frame. */
+  pos: Vec3
+}
+
+export interface CueConfig {
+  baseNSeconds: number
+  armRangeCm: number
+  stillSpeedCmS: number
+  stillHoldS: number
+  zoneLeftDeg: number
+  zoneRightDeg: number
+  zonePitchDeg: number
+  lookAngleDeg: number
+  lookReleaseDeg: number
+  lookHoldS: number
+  chimeIntervalS: number
+  maxChimes: number
+  beadPeriodS: number
+  clearFadeS: number
+  fadingEnabled: boolean
+  nCapSeconds: number
+  nFloorSeconds: number
+  unpromptedLooksToDouble: number
+  pauseResetS: number
+  awayEndS: number
+  speedTauS: number
+  teleportSpeedCmS: number
+  maxDtS: number
+}
+
+/** Brief values. Every number is a placeholder with no published value. */
+export const DEFAULT_CUE_CONFIG: CueConfig = {
+  baseNSeconds: 10,
+  armRangeCm: 150,
+  stillSpeedCmS: 30,
+  stillHoldS: 1,
+  zoneLeftDeg: 5,
+  zoneRightDeg: 75,
+  zonePitchDeg: 35,
+  lookAngleDeg: 10,
+  lookReleaseDeg: 12,
+  lookHoldS: 0.25,
+  chimeIntervalS: 3,
+  maxChimes: 3,
+  beadPeriodS: 2,
+  clearFadeS: 0.15,
+  fadingEnabled: true,
+  nCapSeconds: 40,
+  nFloorSeconds: 10,
+  unpromptedLooksToDouble: 3,
+  pauseResetS: 10,
+  awayEndS: 1,
+  speedTauS: 0.3,
+  teleportSpeedCmS: 300,
+  maxDtS: 0.5
+}
+
+export type CueEventType = "looked" | "cueStart" | "chime" | "beadPulse" | "cueEnd" | "nChanged" | "armedChanged"
+
+export type CueEndReason = "look" | "quiet" | "away" | "setup" | "reset"
+
+export interface CueEvent {
+  type: CueEventType
+  /** Mark the event belongs to (null only for armedChanged to "no mark"). */
+  markId: string | null
+  /** looked: true when a cue was needed since the previous look. */
+  prompted?: boolean
+  /** chime: 1-based index within the cue. */
+  index?: number
+  /** cueEnd: why the cue ended. */
+  reason?: CueEndReason
+  /** nChanged: the new effective N in seconds. */
+  n?: number
+}
+
+export interface CueState {
+  armedMarkId: string | null
+  secondsSinceLook: number
+  cueActive: boolean
+  /** Effective N in seconds (test N scaled by fading when the test setting is on). */
+  currentN: number
+  /** Faded N on the 10/20/40 scale, ignoring the test setting. */
+  fadedN: number
+  baseN: number
+  testN: number | null
+  chimesPlayed: number
+  totalChimes: number
+  lookStreak: number
+  timerRunning: boolean
+  /** null while the timer runs. */
+  reasonPaused: string | null
+  lookingAtMark: boolean
+  cueSeconds: number
+  stillSeconds: number
+  speedCmS: number
+  distanceCm: number
+  yawRightDeg: number
+  pitchDeltaDeg: number
+  lookAngleDeg: number
+}
+
+function isFiniteVec(v: Vec3 | null | undefined): boolean {
+  return !!v && isFinite(v.x) && isFinite(v.y) && isFinite(v.z)
+}
+
+export class CueEngine {
+  private cfg: CueConfig
+
+  private fadedN = 10
+  private testN: number | null = null
+
+  private armedId: string | null = null
+  private lastPos: Vec3 | null = null
+  private speed = 0
+  private stillS = 0
+
+  private inCone = false
+  private lookHold = 0
+  private latched = false
+  private lookStreak = 0
+
+  private secondsSinceLook = 0
+  private pauseS = 0
+  private timerRunning = false
+  private reasonPaused: string | null = "noHead"
+  private wasPaused = false
+
+  private cueActive = false
+  private cueMarkId: string | null = null
+  private cueT = 0
+  private chimesPlayed = 0
+  private totalChimes = 0
+  private nextBeadT = 0
+  private awayS = 0
+  private neededSinceLook = false
+
+  private distanceCm = 0
+  private yawRight = 0
+  private pitchDelta = 0
+  private lookAngle = 180
+
+  constructor(cfg?: Partial<CueConfig>) {
+    this.cfg = Object.assign({}, DEFAULT_CUE_CONFIG, cfg || {})
+    this.reset()
+  }
+
+  getConfig(): CueConfig {
+    return Object.assign({}, this.cfg)
+  }
+
+  /** Back to first-run state (N = base, no cue, no history). */
+  reset(): CueEvent[] {
+    const events: CueEvent[] = []
+    // A reset during a cue ends it, so the caller stops glow, bead and chime.
+    if (this.cueActive) this.endCue("reset", events)
+    this.fadedN = this.cfg.baseNSeconds
+    this.armedId = null
+    this.lastPos = null
+    this.speed = 0
+    this.stillS = 0
+    this.inCone = false
+    this.lookHold = 0
+    this.latched = false
+    this.lookStreak = 0
+    this.secondsSinceLook = 0
+    this.pauseS = 0
+    this.timerRunning = false
+    this.reasonPaused = "noHead"
+    this.wasPaused = false
+    this.cueActive = false
+    this.cueMarkId = null
+    this.cueT = 0
+    this.chimesPlayed = 0
+    this.totalChimes = 0
+    this.nextBeadT = 0
+    this.awayS = 0
+    this.neededSinceLook = false
+    return events
+  }
+
+  /**
+   * Labelled test setting: shortens N for tests. null = off (demo value).
+   * Fading still applies on top: effective N = testN * fadedN / baseN.
+   */
+  setTestN(n: number | null): void {
+    if (n === null || n === undefined || !(n > 0) || !isFinite(n)) this.testN = null
+    else this.testN = n
+  }
+
+  getEffectiveN(): number {
+    if (this.testN !== null) return (this.testN * this.fadedN) / this.cfg.baseNSeconds
+    return this.fadedN
+  }
+
+  /**
+   * Advance the engine by dtS seconds.
+   * @param paused true while setup is open or a mark is being dragged:
+   *   no timer and no cue; the count resets when setup ends.
+   */
+  update(dtS: number, head: HeadSample | null, marks: MarkSample[], paused?: boolean): CueEvent[] {
+    const events: CueEvent[] = []
+    const cfg = this.cfg
+    let dt = typeof dtS === "number" && isFinite(dtS) && dtS > 0 ? dtS : 0
+    if (dt > cfg.maxDtS) dt = cfg.maxDtS
+
+    // --- Setup / drag: nothing runs. -----------------------------------
+    if (paused) {
+      if (this.cueActive) this.endCue("setup", events)
+      this.secondsSinceLook = 0
+      this.pauseS = 0
+      this.timerRunning = false
+      this.reasonPaused = "setup"
+      this.wasPaused = true
+      this.inCone = false
+      this.lookHold = 0
+      this.latched = false
+      if (head && isFiniteVec(head.pos)) this.lastPos = {x: head.pos.x, y: head.pos.y, z: head.pos.z}
+      return events
+    }
+    if (this.wasPaused) {
+      this.wasPaused = false
+      this.secondsSinceLook = 0
+    }
+
+    if (!head || !isFiniteVec(head.pos) || !isFiniteVec(head.dir) || !isFiniteVec(head.right)) {
+      this.timerRunning = false
+      this.reasonPaused = "noHead"
+      return events
+    }
+
+    // --- Stillness from a smoothed head speed. --------------------------
+    if (this.lastPos === null) {
+      // Seed: the wearer counts as still at the first sample.
+      this.speed = 0
+      this.stillS = cfg.stillHoldS
+    } else if (dt > 0) {
+      const disp = distance(head.pos, this.lastPos)
+      const inst = disp / dt
+      // Faster than a person moves (pose jump: test override, re-centre):
+      // not counted as movement.
+      if (inst <= cfg.teleportSpeedCmS) {
+        this.speed += emaAlpha(dt, cfg.speedTauS) * (inst - this.speed)
+      }
+      if (this.speed < cfg.stillSpeedCmS) this.stillS += dt
+      else this.stillS = 0
+    }
+    this.lastPos = {x: head.pos.x, y: head.pos.y, z: head.pos.z}
+
+    // --- Armed mark = nearest by floor-plane distance. ------------------
+    const nearest = nearestByHorizontal(head.pos, marks || [])
+    const nearestId = nearest ? nearest.id : null
+    if (nearestId !== this.armedId) {
+      if (this.cueActive) this.endCue("reset", events)
+      this.armedId = nearestId
+      this.secondsSinceLook = 0
+      this.pauseS = 0
+      this.inCone = false
+      this.lookHold = 0
+      this.latched = false
+      events.push({type: "armedChanged", markId: nearestId})
+    }
+    if (!nearest) {
+      this.timerRunning = false
+      this.reasonPaused = "noMarks"
+      this.secondsSinceLook = 0
+      return events
+    }
+
+    // --- Geometry, recomputed from the mark's current position. ---------
+    const toMark = sub(nearest.pos, head.pos)
+    this.distanceCm = horizontalDistance(head.pos, nearest.pos)
+    this.lookAngle = angleBetweenDeg(head.dir, toMark)
+    this.yawRight = signedYawRightDeg(head.dir, toMark, head.right)
+    this.pitchDelta = pitchDeltaDeg(head.dir, toMark)
+    const inRange = this.distanceCm <= cfg.armRangeCm
+
+    // --- Look rule: <= lookAngleDeg for lookHoldS, release > lookReleaseDeg.
+    if (this.inCone) {
+      if (this.lookAngle > cfg.lookReleaseDeg) {
+        this.inCone = false
+        this.lookHold = 0
+        this.latched = false
+      } else if (!this.latched) {
+        this.lookHold += dt
+      }
+    } else if (this.lookAngle <= cfg.lookAngleDeg) {
+      this.inCone = true
+      this.lookHold = dt
+    }
+    if (this.inCone && !this.latched && this.lookHold >= cfg.lookHoldS - 1e-9 && inRange) {
+      this.latched = true
+      this.onLook(events)
+    }
+
+    // --- Gating. ---------------------------------------------------------
+    const still = this.stillS >= cfg.stillHoldS
+    const inYaw = this.yawRight >= -cfg.zoneLeftDeg && this.yawRight <= cfg.zoneRightDeg
+    const inPitch = Math.abs(this.pitchDelta) <= cfg.zonePitchDeg
+    if (!inRange) {
+      this.timerRunning = false
+      this.reasonPaused = "outOfRange"
+      this.secondsSinceLook = 0
+      this.pauseS = 0
+    } else if (still && inYaw && inPitch) {
+      this.timerRunning = !this.latched
+      this.reasonPaused = this.latched ? "lookingAtMark" : null
+      this.pauseS = 0
+      if (!this.latched) this.secondsSinceLook += dt
+    } else {
+      this.timerRunning = false
+      if (!still) this.reasonPaused = "moving"
+      else if (!inYaw) this.reasonPaused = this.yawRight > cfg.zoneRightDeg ? "turnedRight" : "leftOfMark"
+      else this.reasonPaused = "pitchOutOfZone"
+      this.pauseS += dt
+      if (this.pauseS > cfg.pauseResetS) this.secondsSinceLook = 0
+    }
+    if (this.latched) this.secondsSinceLook = 0
+
+    // --- Active cue: schedule, away, quiet. ------------------------------
+    if (this.cueActive) {
+      this.cueT += dt
+      const away = !inRange || !still || this.yawRight > cfg.zoneRightDeg
+      if (away) this.awayS += dt
+      else this.awayS = 0
+      if (this.awayS >= cfg.awayEndS) {
+        this.endCue("away", events)
+        this.secondsSinceLook = 0
+      } else {
+        while (this.chimesPlayed < cfg.maxChimes && this.cueT >= this.chimesPlayed * cfg.chimeIntervalS - 1e-9) {
+          this.chimesPlayed++
+          this.totalChimes++
+          events.push({type: "chime", markId: this.cueMarkId, index: this.chimesPlayed})
+        }
+        const quietAt = cfg.maxChimes * cfg.chimeIntervalS
+        while (this.nextBeadT < quietAt - 1e-9 && this.cueT >= this.nextBeadT - 1e-9) {
+          events.push({type: "beadPulse", markId: this.cueMarkId})
+          this.nextBeadT += cfg.beadPeriodS
+        }
+        if (this.cueT >= quietAt - 1e-9) {
+          this.endCue("quiet", events)
+          this.secondsSinceLook = 0
+        }
+      }
+    }
+
+    // --- Cue start. -------------------------------------------------------
+    if (!this.cueActive && this.timerRunning && this.secondsSinceLook >= this.getEffectiveN() - 1e-9) {
+      this.startCue(events)
+    }
+    return events
+  }
+
+  getState(): CueState {
+    return {
+      armedMarkId: this.armedId,
+      secondsSinceLook: this.secondsSinceLook,
+      cueActive: this.cueActive,
+      currentN: this.getEffectiveN(),
+      fadedN: this.fadedN,
+      baseN: this.cfg.baseNSeconds,
+      testN: this.testN,
+      chimesPlayed: this.chimesPlayed,
+      totalChimes: this.totalChimes,
+      lookStreak: this.lookStreak,
+      timerRunning: this.timerRunning,
+      reasonPaused: this.reasonPaused,
+      lookingAtMark: this.latched,
+      cueSeconds: this.cueActive ? this.cueT : 0,
+      stillSeconds: this.stillS,
+      speedCmS: this.speed,
+      distanceCm: this.distanceCm,
+      yawRightDeg: this.yawRight,
+      pitchDeltaDeg: this.pitchDelta,
+      lookAngleDeg: this.lookAngle
+    }
+  }
+
+  private onLook(events: CueEvent[]): void {
+    const cfg = this.cfg
+    const prompted = this.neededSinceLook || this.cueActive
+    events.push({type: "looked", markId: this.armedId, prompted: prompted})
+    if (this.cueActive) this.endCue("look", events)
+    if (prompted) {
+      this.lookStreak = 0
+    } else {
+      this.lookStreak++
+      if (cfg.fadingEnabled && this.lookStreak >= cfg.unpromptedLooksToDouble) {
+        this.lookStreak = 0
+        // Cap never below base N, so doubling can never shorten N.
+        const cap = Math.max(cfg.nCapSeconds, cfg.baseNSeconds)
+        const next = Math.min(cap, this.fadedN * 2)
+        if (next !== this.fadedN) {
+          this.fadedN = next
+          events.push({type: "nChanged", markId: this.armedId, n: this.getEffectiveN()})
+        }
+      }
+    }
+    this.neededSinceLook = false
+    this.secondsSinceLook = 0
+    this.pauseS = 0
+  }
+
+  private startCue(events: CueEvent[]): void {
+    const cfg = this.cfg
+    this.cueActive = true
+    this.cueMarkId = this.armedId
+    this.cueT = 0
+    this.chimesPlayed = 1
+    this.totalChimes++
+    this.nextBeadT = cfg.beadPeriodS
+    this.awayS = 0
+    this.neededSinceLook = true
+    this.lookStreak = 0
+    events.push({type: "cueStart", markId: this.cueMarkId})
+    events.push({type: "chime", markId: this.cueMarkId, index: 1})
+    events.push({type: "beadPulse", markId: this.cueMarkId})
+    if (cfg.fadingEnabled) {
+      const next = Math.max(cfg.nFloorSeconds, this.fadedN / 2)
+      if (next !== this.fadedN) {
+        this.fadedN = next
+        events.push({type: "nChanged", markId: this.cueMarkId, n: this.getEffectiveN()})
+      }
+    }
+  }
+
+  private endCue(reason: CueEndReason, events: CueEvent[]): void {
+    if (!this.cueActive) return
+    this.cueActive = false
+    events.push({type: "cueEnd", markId: this.cueMarkId, reason: reason})
+    this.cueT = 0
+    this.awayS = 0
+  }
+}
+
+/**
+ * Setup idle timeout (pure). Setup ends by itself timeoutS after the last mark
+ * drop or button press, while no mark is held. Main owns the setup flag and
+ * calls touch() on enter / drop / button press, update() every frame.
+ */
+export class SetupIdleTimer {
+  private timeoutS: number
+  private idleS = 0
+  private active = false
+
+  constructor(timeoutS: number) {
+    this.timeoutS = timeoutS > 0 ? timeoutS : 10
+  }
+
+  /** Setup opened, or a drop / button press happened: restart the count. */
+  touch(): void {
+    this.active = true
+    this.idleS = 0
+  }
+
+  /** Setup ended (Done or timeout). */
+  stop(): void {
+    this.active = false
+    this.idleS = 0
+  }
+
+  isActive(): boolean {
+    return this.active
+  }
+
+  getIdleSeconds(): number {
+    return this.idleS
+  }
+
+  /** Returns true exactly once, on the frame the timeout is reached. */
+  update(dtS: number, markHeld: boolean): boolean {
+    if (!this.active) return false
+    const dt = typeof dtS === "number" && isFinite(dtS) && dtS > 0 ? Math.min(dtS, 0.5) : 0
+    if (markHeld) {
+      this.idleS = 0
+      return false
+    }
+    this.idleS += dt
+    if (this.idleS >= this.timeoutS - 1e-9) {
+      this.stop()
+      return true
+    }
+    return false
+  }
+}

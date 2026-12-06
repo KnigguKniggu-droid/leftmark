@@ -1,0 +1,36 @@
+﻿# LEAF run: c1-all-well (criterion 1). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s (demo value 10 s).
+Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
+Byte offset at run start: 1966812
+Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.
+
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c5-placing
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c1-all-well
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c2-cue
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c3-clear
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c4-silent
+22:22:44.532 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.069s]Register scenario: c6-fading
+22:22:44.565 [Preview 1] [Assets/Scripts/LeftmarkHeadSource.ts:58] [Leftmark] HeadSource pos=(0.000, 0.000, 0.000) back=(0.000, -0.208, -0.978) forward=(0.000, 0.208, 0.978) right=(1.000, 0.000, 0.000)
+22:22:44.565 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:173] [Leftmark] Main: started. N = 10 s (demo value).
+22:22:44.565 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:89] [Leftmark] test setting off
+22:22:44.584 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+I 22:22:44.621 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Loaded 6 scenario(s) from preview.
+I 22:22:44.622 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Running scenario: c1-all-well
+22:22:44.649 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.001s]RUNS: c1-all-well with args: []
+22:22:44.649 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.001s]Running with runner config: {"__leaf__log_level":"INFO","__leaf__timeout_secs":"120","__leaf__diagnostic_policy":"fallback","__leaf__diagnostic_report_duration_ms":"-1","__leaf__disable_user_input":"true"}
+22:22:44.922 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C1 START all is well (driven by: head pose override; TEST N = 3 s)
+22:22:44.922 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:88] [Leftmark] TEST SETTING ACTIVE: N = 3 s (not the demo value)
+22:22:44.944 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+22:22:44.944 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] TEST SETTING: N = 3 s (not the demo value); engine reset
+22:22:47.085 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:22:49.391 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:22:51.706 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:22:51.706 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event nChanged:A:6
+22:22:54.015 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:22:54.474 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C1 looks=4 runningFrames=388 maxSecondsSinceLastLook=2.12 currentN seen=[3,6]
+22:22:54.474 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C1 at least 3 looks at mark A in 9.5 s (4)
+22:22:54.474 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C1 timer really ran between looks (max seconds since look 2.12)
+22:22:54.474 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C1 no cue, no chime, no bead, no glow for 9.5 s (= 3 x test N)
+22:22:54.474 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C1 PASS
+22:22:54.477 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  9.829s]PASSED: c1-all-well
+22:22:54.477 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  9.829s][c1-all-well] PASSED
+I 22:22:54.478 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] ✅ Scenario c1-all-well completed successfully.

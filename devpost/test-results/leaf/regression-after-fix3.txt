@@ -1,0 +1,90 @@
+﻿# LEAF regression after fix cycle 3 (lookHoldS 0.25, clearFadeS 0.15, dt clamp 0.1 s, 4-mark cap, reset clears visuals)
+2026-12-05, Lens Studio 5.25.1, Leaf 4.0.1, Preview 1. Runs 22:33:50-22:36:11 CST, one scenario at a time: c3, c5, c1, c2, c4, c6. Result: 6 of 6 PASSED. C3 threshold 0.5 s with no tolerance; measured 0.425 s.
+
+22:33:50.066  C3 START clear (driven by: head pose override; TEST N = 3 s)
+22:33:50.086  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:33:53.699  OK C3 cue fully on (bead + glow) before the head turn
+22:33:54.124  C3 all cue output gone 0.425 s after the head turned to the mark (frame-sampled)
+22:33:54.124  OK C3 cleared within 0.5 s (brief, no tolerance): 0.425 s
+22:33:54.124  OK C3 count reset to 0 while looking at the mark
+22:33:55.164  OK C3 count restarted from 0 (0.02 s -> 1.04 s after 1 s)
+22:33:55.164  C3 PASS
+22:33:55.168  [  5.398s]PASSED: c3-clear
+22:34:09.151  C5 START placing (driven by: LEAF right-hand pinch drag + pinch triggers)
+22:34:09.171  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:34:09.479  STATE before drag {"armedMarkId":"A","secondsSinceLook":0.3077382000046782,"secondsSinceLastLook":0.3077382000046782,"cueActive":false,"currentN":3,"fadedN":10,"testNActive":true,"chimesPlayed":0,"chimeCount":0,"totalChimes":0,"lookStreak":0,"timerRunning":true,"reasonPaused":null,"gateState":"running","lookingAtMark":false,"setupActive":false,"beadVisible":false,"marks":[{"id":"A","x":83,"y":-79,"z":-10,"upright":true},{"id":"B","x":-15,"y":-139.375,"z":-307,"upright":false}],"frame":30,"lastEvents":[]}
+22:34:09.490  drag start: Mark_A centre {"id":"A","x":83,"y":-79,"z":-10,"upright":true}
+22:34:11.722  drag end: Mark_A centre {"id":"A","x":109.60362243652344,"y":-79,"z":-36.6036491394043,"upright":true} moved 37.62 cm
+22:34:11.722  OK 5a mark A moved by the hand drag (37.62 cm >= 2 cm)
+22:34:11.722  OK 5a setup mode active and engine paused (gateState=setup) during the drag
+22:34:11.723  OK 5a mark A upright after drop (world rotation identity)
+22:34:12.740  OK 5a mark A stays where dropped and upright 1 s later
+22:34:12.740  OK 5a setup still active after drop (Add mark / Done shown)
+22:34:14.935  OK 5b setup ended by Done at 3.32 s after drop (< 10 s idle timeout)
+22:34:14.935  OK 5b engine no longer paused by setup (gateState=running)
+22:34:14.935  OK 5c currentN equals TEST N 3 s
+22:34:17.406  OK 5c cue fired on moved mark A after 2.47 s (chime count +1)
+22:34:17.708  OK 5c Mark_A glow layer on during cue
+22:34:17.709  5c angle between old and new spot of A seen from the shelf head: 15.8 deg (look cone 10 deg)
+22:34:18.330  OK 5c a 0.6 s look at the OLD spot did not clear the cue
+22:34:18.598  OK 5c look at the new spot of A cleared the cue after 0.27 s
+22:34:20.885  OK 5d setup re-entered by a second hand drag
+22:34:23.087  OK 5d Add mark made mark M3 (upright) at {"id":"M3","x":-3.5,"y":-36,"z":-5,"upright":true}
+22:34:25.351  5d drag of new mark: {"id":"M3","x":-14.892414093017578,"y":-36,"z":6.392410755157471,"upright":true} moved 16.11 cm
+22:34:25.352  OK 5d new mark M3 moved by hand drag (16.11 cm) and stays upright
+22:34:25.352  OK 5d setup still active after dragging the new mark
+22:34:27.536  OK 5d setup ended by second Done
+22:34:27.537  OK 5e at shelf pose nearest=M3 armed=M3
+22:34:27.560  OK 5e armed mark switched to the nearest one (M3 -> A); one armedMarkId at a time
+22:34:27.560  C5 PASS
+22:34:27.565  [ 18.689s]PASSED: c5-placing
+22:34:30.931  C1 START all is well (driven by: head pose override; TEST N = 3 s)
+22:34:30.953  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:34:40.481  C1 looks=4 runningFrames=367 maxSecondsSinceLastLook=2.09 currentN seen=[3,6]
+22:34:40.481  OK C1 at least 3 looks at mark A in 9.5 s (4)
+22:34:40.481  OK C1 timer really ran between looks (max seconds since look 2.09)
+22:34:40.481  OK C1 no cue, no chime, no bead, no glow for 9.5 s (= 3 x test N)
+22:34:40.481  C1 PASS
+22:34:40.484  [  9.816s]PASSED: c1-all-well
+22:34:44.751  C2 START cue (driven by: head pose override; TEST N = 3 s)
+22:34:44.772  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:34:44.772  OK C2 mark A lies on the wearer's left for the shelf pose (lateral -86.5 cm)
+22:34:47.786  C2 cue after 2.990 s wall clock from timer start; engine secondsSinceLastLook before cue 2.992; currentN 3
+22:34:47.786  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+22:34:47.786  OK C2 first chime played for mark A (totalChimes +1)
+22:34:47.786  OK C2 bead visible within 0.3 s of cue start
+22:34:48.099  OK C2 mark A glow (Glow1) on
+22:34:56.802  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 6.00; cue ended after 9.00 s
+22:34:56.802  OK C2 three chimes then quiet
+22:34:56.802  C2 NOTE: chime is positioned at the mark centre and the listener is the real preview camera (LeftmarkAudioController); the bead is head-locked to the real camera. LEAF proves the cue fired for the left-side mark; it does not prove audible left placement or bead direction relative to the override pose.
+22:34:56.802  C2 PASS
+22:34:56.804  [ 12.327s]PASSED: c2-cue
+22:35:09.652  C4 START silent on purpose (driven by: head pose override; TEST N = 3 s; hold >= 3 x N and > pauseResetS 10 s where it applies)
+22:35:09.677  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:35:11.202  OK C4-turnedRight count running before (1.53 s)
+22:35:22.206  C4-turnedRight gateStates seen: ["running","turnedRight"]
+22:35:22.206  OK C4-turnedRight silent for 11 s with gateState turnedRight (no cue, chime or bead)
+22:35:22.227  OK C4-turnedRight on return the count starts fresh (0.02 s)
+22:35:22.557  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:35:24.076  OK C4-walkedAway count running before (1.54 s)
+22:35:33.588  C4-walkedAway gateStates seen: ["running","outOfRange"]
+22:35:33.588  OK C4-walkedAway silent for 9.5 s with gateState outOfRange (no cue, chime or bead)
+22:35:33.608  OK C4-walkedAway on return the count starts fresh (0.02 s)
+22:35:33.948  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:35:35.449  OK C4-moving count running before (1.53 s)
+22:35:46.468  C4-moving gateStates seen: ["running","moving"]
+22:35:46.468  OK C4-moving silent for 11 s with gateState moving (no cue, chime or bead)
+22:35:47.784  OK C4-moving on return the count starts fresh (0.02 s)
+22:35:48.096  C4 PASS
+22:35:48.100  [ 38.715s]PASSED: c4-silent
+22:35:59.660  C6 START fading (driven by: head pose override; TEST N = 3 s; effective N = testN x fadedN / 10)
+22:35:59.682  TEST SETTING: N = 3 s (not the demo value); engine reset
+22:36:01.323  C6 look 1 done: lookStreak=1 currentN=3 fadedN=10
+22:36:02.935  C6 look 2 done: lookStreak=2 currentN=3 fadedN=10
+22:36:04.547  C6 look 3 done: lookStreak=0 currentN=6 fadedN=20
+22:36:04.547  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+22:36:08.067  OK C6 no cue at the old N (3 s) + 0.5 s
+22:36:10.549  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+22:36:10.549  STATE after C6 cue {"armedMarkId":"A","secondsSinceLook":6.0210353000002215,"secondsSinceLastLook":6.0210353000002215,"cueActive":true,"currentN":3,"fadedN":10,"testNActive":true,"chimesPlayed":1,"chimeCount":1,"totalChimes":1,"lookStreak":0,"timerRunning":true,"reasonPaused":null,"gateState":"running","lookingAtMark":false,"setupActive":false,"beadVisible":true,"marks":[{"id":"A","x":83,"y":-79,"z":-10,"upright":true},{"id":"B","x":-15,"y":-139.375,"z":-307,"upright":false}],"frame":505,"lastEvents":["cueStart:A","chime:A","beadPulse:A","nChanged:A:3"]}
+22:36:10.549  C6 PASS
+22:36:10.551  [ 11.161s]PASSED: c6-fading

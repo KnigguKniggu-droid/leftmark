@@ -31,3 +31,11 @@ ls-live-instance.json.tmp
 *.pem
 .virtual-scene.json
 
+.clad/
+
+
+# Added by Lens Studio (LEAF plugin)
+leaf_plugin_settings.json
+
+# Local SFX generator: holds absolute local paths (the WAVs it made are in Assets/GeneratedSFX)
+tempAssetGen/

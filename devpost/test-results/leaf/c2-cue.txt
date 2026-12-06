@@ -1,0 +1,41 @@
+﻿# LEAF run: c2-cue (criterion 2). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s (demo value 10 s).
+Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
+Byte offset at run start: 1986546
+Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.
+
+22:23:09.744 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c5-placing
+22:23:09.744 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c1-all-well
+22:23:09.744 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c2-cue
+22:23:09.744 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c3-clear
+22:23:09.744 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c4-silent
+22:23:09.745 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.078s]Register scenario: c6-fading
+22:23:09.784 [Preview 1] [Assets/Scripts/LeftmarkHeadSource.ts:58] [Leftmark] HeadSource pos=(0.000, 0.000, 0.000) back=(0.000, -0.208, -0.978) forward=(0.000, 0.208, 0.978) right=(1.000, 0.000, 0.000)
+22:23:09.784 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:173] [Leftmark] Main: started. N = 10 s (demo value).
+22:23:09.784 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:89] [Leftmark] test setting off
+22:23:09.811 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+I 22:23:09.856 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Loaded 6 scenario(s) from preview.
+I 22:23:09.857 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Running scenario: c2-cue
+22:23:09.903 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.000s]RUNS: c2-cue with args: []
+22:23:09.903 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.001s]Running with runner config: {"__leaf__log_level":"INFO","__leaf__timeout_secs":"120","__leaf__diagnostic_policy":"fallback","__leaf__diagnostic_report_duration_ms":"-1","__leaf__disable_user_input":"true"}
+22:23:10.176 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C2 START cue (driven by: head pose override; TEST N = 3 s)
+22:23:10.176 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:88] [Leftmark] TEST SETTING ACTIVE: N = 3 s (not the demo value)
+22:23:10.196 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+22:23:10.197 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] TEST SETTING: N = 3 s (not the demo value); engine reset
+22:23:10.197 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 mark A lies on the wearer's left for the shelf pose (lateral -86.5 cm)
+22:23:13.207 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event cueStart:A
+22:23:13.207 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A
+22:23:13.209 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C2 cue after 2.989 s wall clock from timer start; engine secondsSinceLastLook before cue 2.988; currentN 3
+22:23:13.209 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+22:23:13.209 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 first chime played for mark A (totalChimes +1)
+22:23:13.209 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 bead visible within 0.3 s of cue start
+22:23:13.508 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 mark A glow (Glow1) on
+22:23:16.208 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A
+22:23:19.209 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A
+22:23:22.212 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event cueEnd:A:quiet
+22:23:22.213 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 6.00; cue ended after 9.00 s
+22:23:22.213 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C2 three chimes then quiet
+22:23:22.213 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C2 NOTE: chime is positioned at the mark centre and the listener is the real preview camera (LeftmarkAudioController); the bead is head-locked to the real camera. LEAF proves the cue fired for the left-side mark; it does not prove audible left placement or bead direction relative to the override pose.
+22:23:22.213 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C2 PASS
+22:23:22.216 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 12.314s]PASSED: c2-cue
+22:23:22.216 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 12.314s][c2-cue] PASSED
+I 22:23:22.216 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] ✅ Scenario c2-cue completed successfully.

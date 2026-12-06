@@ -1,0 +1,42 @@
+﻿# LEAF run: c6-fading (criterion 6, optional). MCP run_leaf_scenario status: succeeded. Preview 1, 2026-12-05. TEST SETTING N = 3 s (demo value 10 s).
+Log file: %LOCALAPPDATA%\Snap\Lens Studio\logs\LensStudioLog-2026-12-05-14-56-14-442-702ce.txt
+Byte offset at run start: 2044651
+Lines kept: [Preview 1] lines from LeftmarkLEAF / Leftmark / LEAF scenario manager, plus E lines and LeafPlugin scenario lines.
+
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c5-placing
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c1-all-well
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c2-cue
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c3-clear
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c4-silent
+22:24:38.188 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.093s]Register scenario: c6-fading
+22:24:38.230 [Preview 1] [Assets/Scripts/LeftmarkHeadSource.ts:58] [Leftmark] HeadSource pos=(0.000, 0.000, 0.000) back=(0.000, -0.208, -0.978) forward=(0.000, 0.208, 0.978) right=(1.000, 0.000, 0.000)
+22:24:38.230 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:173] [Leftmark] Main: started. N = 10 s (demo value).
+22:24:38.230 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:89] [Leftmark] test setting off
+22:24:38.252 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+I 22:24:38.297 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Loaded 6 scenario(s) from preview.
+I 22:24:38.298 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] Running scenario: c6-fading
+22:24:38.326 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.000s]RUNS: c6-fading with args: []
+22:24:38.326 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [  0.002s]Running with runner config: {"__leaf__log_level":"INFO","__leaf__timeout_secs":"120","__leaf__diagnostic_policy":"fallback","__leaf__diagnostic_report_duration_ms":"-1","__leaf__disable_user_input":"true"}
+22:24:38.595 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C6 START fading (driven by: head pose override; TEST N = 3 s; effective N = testN x fadedN / 10)
+22:24:38.595 [Preview 1] [Assets/Scripts/LeftmarkTestHooks.ts:88] [Leftmark] TEST SETTING ACTIVE: N = 3 s (not the demo value)
+22:24:38.617 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event armedChanged:A
+22:24:38.617 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] TEST SETTING: N = 3 s (not the demo value); engine reset
+22:24:39.971 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:24:40.299 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C6 look 1 done: lookStreak=1 currentN=3 fadedN=10
+22:24:41.620 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:24:41.961 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C6 look 2 done: lookStreak=2 currentN=3 fadedN=10
+22:24:43.300 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event looked:A
+22:24:43.300 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event nChanged:A:6
+22:24:43.627 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C6 look 3 done: lookStreak=0 currentN=6 fadedN=20
+22:24:43.628 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+22:24:47.148 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C6 no cue at the old N (3 s) + 0.5 s
+22:24:49.620 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event cueStart:A
+22:24:49.621 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A
+22:24:49.622 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event nChanged:A:3
+22:24:49.623 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+22:24:49.623 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] STATE after C6 cue {"armedMarkId":"A","secondsSinceLook":6.01486229999864,"secondsSinceLastLook":6.01486229999864,"cueActive":true,"currentN":3,"fadedN":10,"testNActive":true,"chimesPlayed":1,"chimeCount":1,"totalChimes":1,"lookStreak":0,"timerRunning":true,"reasonPaused":null,"gateState":"running","lookingAtMark":false,"setupActive":false,"beadVisible":true,"marks":[{"id":"A","x":83,"y":-79,"z":-10,"upright":true},{"id":"B","x":-15,"y":-139.375,"z":-307,"upright":false}],"frame":512,"lastEvents":["cueStart:A","chime:A","beadPulse:A","nChanged:A:3"]}
+22:24:49.623 [Preview 1] [Assets/Tests/Leaf/LeftmarkLeafHelpers.ts:19] [LeftmarkLEAF] C6 PASS
+22:24:49.625 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 11.301s]PASSED: c6-fading
+22:24:49.625 [Preview 1] [Packages/Leaf.lspkg/Utils/common/Logger.ts:147] I [DefaultLeafScenarioManager] [ 11.301s][c6-fading] PASSED
+I 22:24:49.625 [ *** ].js:59 log] [LeafPlugin][PluginViewModel] ✅ Scenario c6-fading completed successfully.
+22:24:52.624 [Preview 1] [Assets/Scripts/LeftmarkMain.ts:208] [Leftmark] event chime:A

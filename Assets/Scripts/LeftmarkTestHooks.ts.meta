@@ -1,0 +1,55 @@
+- !<AssetImportMetadata/035fef7e-a2f3-4e2e-be6a-81d7144c4bfd>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 12e87c0c-7f67-4e68-9444-db4d0af7fc16
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 12e87c0c-7f67-4e68-9444-db4d0af7fc16
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 781bd901-8921-4687-9aba-5f1488241f8c
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/781bd901-8921-4687-9aba-5f1488241f8c>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 2f675c44-e195-4b42-b7a5-e830ca6f2e7f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    publishGlobal: false
+    testNSeconds: false
+    testSettingEnabled: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - testSettingEnabled: false
+      testNSeconds: !<float> 3.000000
+      publishGlobal: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @ui {"widget":"group_start", "label":"TEST SETTINGS - not for demo"}'
+    - // @input bool testSettingEnabled
+    - // @input float testNSeconds = 3
+    - // @input bool publishGlobal = true
+    - '// @ui {"widget":"group_end"}'

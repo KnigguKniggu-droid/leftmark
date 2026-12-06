@@ -1,0 +1,123 @@
+- !<AssetImportMetadata/27687718-01ab-4fad-8189-ac3a1799be41>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> 2da1d8f8-17c6-4dd8-baa4-d12cded99d8f
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> 2da1d8f8-17c6-4dd8-baa4-d12cded99d8f
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 32c59b03-83b6-4254-9a43-736699dafb03
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/32c59b03-83b6-4254-9a43-736699dafb03>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 11097c8c-f1aa-439e-a2a8-0cc9b1f8407f
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    armRangeCm: false
+    audio: false
+    baseNSeconds: false
+    beadPeriodS: false
+    cameraObject: false
+    chimeIntervalS: false
+    clearFadeS: false
+    cueView: false
+    fadingEnabled: false
+    logEvents: false
+    lookAngleDeg: false
+    lookHoldS: false
+    markController: false
+    maxChimes: false
+    nCapSeconds: false
+    setupUI: false
+    stillHoldS: false
+    stillSpeedCmS: false
+    testHooks: false
+    unpromptedLooksToDouble: false
+    zoneLeftDeg: false
+    zonePitchDeg: false
+    zoneRightDeg: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      markController: !<MappingBased.AssignableType_1> 00000000-0000-0000-0000-000000000000
+      cueView: !<MappingBased.AssignableType_2> 00000000-0000-0000-0000-000000000000
+      audio: !<MappingBased.AssignableType_3> 00000000-0000-0000-0000-000000000000
+      setupUI: !<MappingBased.AssignableType_4> 00000000-0000-0000-0000-000000000000
+      testHooks: !<MappingBased.AssignableType_5> 00000000-0000-0000-0000-000000000000
+      baseNSeconds: !<float> 10.000000
+      armRangeCm: !<float> 150.000000
+      stillSpeedCmS: !<float> 30.000000
+      stillHoldS: !<float> 1.000000
+      zoneLeftDeg: !<float> 5.000000
+      zoneRightDeg: !<float> 75.000000
+      zonePitchDeg: !<float> 25.000000
+      lookAngleDeg: !<float> 10.000000
+      lookHoldS: 0.300000
+      chimeIntervalS: !<float> 3.000000
+      maxChimes: !<float> 3.000000
+      beadPeriodS: !<float> 2.000000
+      clearFadeS: 0.200000
+      fadingEnabled: true
+      nCapSeconds: !<float> 40.000000
+      unpromptedLooksToDouble: !<float> 3.000000
+      logEvents: true
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - '// @input SceneObject cameraObject {"hint":"Main camera (Specs device-tracked camera). Head pose source."}'
+    - // @input AssignableType_1 markController
+    - // @input AssignableType_2 cueView
+    - // @input AssignableType_3 audio
+    - // @input AssignableType_4 setupUI
+    - // @input AssignableType_5 testHooks
+    - '// @ui {"widget":"group_start", "label":"Timer (N is a demo value, no published value)"}'
+    - '// @input float baseNSeconds = 10 {"widget":"slider", "min":5, "max":60, "step":1}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Gating"}'
+    - // @input float armRangeCm = 150
+    - // @input float stillSpeedCmS = 30
+    - // @input float stillHoldS = 1
+    - // @input float zoneLeftDeg = 5
+    - // @input float zoneRightDeg = 75
+    - '// @input float zonePitchDeg = 35 {"hint":"Up/down limit relative to the mark bearing. 35: a level gaze from standing eye height stays inside."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Look rule"}'
+    - // @input float lookAngleDeg = 10
+    - // @input float lookHoldS = 0.25
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Cue"}'
+    - // @input float chimeIntervalS = 3
+    - // @input float maxChimes = 3
+    - // @input float beadPeriodS = 2
+    - '// @input float clearFadeS = 0.15 {"hint":"Visual fade on clear. Look dwell (0.25 s) + this must stay well under 0.5 s."}'
+    - '// @ui {"widget":"group_end"}'
+    - '// @ui {"widget":"group_start", "label":"Fading"}'
+    - // @input bool fadingEnabled = true
+    - // @input float nCapSeconds = 40
+    - // @input float unpromptedLooksToDouble = 3
+    - '// @ui {"widget":"group_end"}'
+    - // @input bool logEvents = true

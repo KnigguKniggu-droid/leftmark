@@ -1,0 +1,62 @@
+- !<AssetImportMetadata/9e2362bd-93a2-407c-a0b7-5009c977ff4c>
+  ImportedAssetIds:
+    TypeScriptAsset: !<reference> dbd01825-8c32-4fd7-b5b0-6b269243a634
+  ImporterName: TypeScriptAssetImporter
+  PrimaryAsset: !<reference> dbd01825-8c32-4fd7-b5b0-6b269243a634
+  PackageType: NotAPackage
+  LegacyPackagePolicy: ~
+  ExtraData:
+    {}
+  AssetDataMap:
+    TypeScriptAsset: !<own> 5447b485-349c-4a18-a778-88084e6b6add
+  DependentFiles:
+    []
+  ImporterSettings: !<AssetImporterSettings>
+    {}
+  CompressionSettings: !<own> 00000000-0000-0000-0000-000000000000
+- !<TypeScriptAssetData/5447b485-349c-4a18-a778-88084e6b6add>
+  SvgIcon: ""
+  SetupScript:
+    code: ""
+  Description: ""
+  VersionMajor: 0
+  VersionMinor: 0
+  VersionPatch: 0
+  VersionPrerelease: ""
+  UpdateOrder: 0
+  RunInEditor: false
+  ComponentUid: 8e975310-9026-4835-9a68-27b125a21703
+  ExportUid: 00000000-0000-0000-0000-000000000000
+  PackagePolicy: CanBeUnpacked
+  ScriptInputsHidden:
+    accentColor: false
+    beadEndAngleDeg: false
+    beadMaterial: false
+    beadSizeCm: false
+    beadTravelS: false
+    cameraObject: false
+  ScriptTypesHidden:
+    {}
+  ReadMe: !<reference> 00000000-0000-0000-0000-000000000000
+  DeclarationFile: !<reference> 00000000-0000-0000-0000-000000000000
+  Tags:
+    []
+  Attachments:
+    []
+  DefaultScriptInputs:
+    - beadMaterial: !<reference.Material> 00000000-0000-0000-0000-000000000000
+      cameraObject: !<reference.SceneObject> 00000000-0000-0000-0000-000000000000
+      accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
+      beadSizeCm: 1.500000
+      beadTravelS: 0.800000
+      beadEndAngleDeg: !<float> 24.000000
+  ScriptTypes:
+    -
+      {}
+  InputLines:
+    - // @input Asset.Material beadMaterial
+    - // @input SceneObject cameraObject
+    - '// @input vec4 accentColor = {0.2,0.9,1,1} {"widget":"color"}'
+    - // @input float beadSizeCm = 2.5
+    - // @input float beadTravelS = 0.8
+    - // @input float beadEndAngleDeg = 15

@@ -1,0 +1,337 @@
+/**
+ * LeftmarkMain.ts — entry script, on authored root "Leftmark".
+ * Owns: the per-frame orchestration table only:
+ *   clock dt (real, or stepped via TestHooks) -> HeadSource sample ->
+ *   MarkController mark samples -> CueEngine.update -> route events to
+ *   CueView / Audio / MarkController; drives LeftmarkSetupUI; owns setup mode.
+ * @inputs: cameraObject, markController, cueView, audio, setupUI, testHooks,
+ *   plus the brief's tunables (all placeholders, N is a demo value).
+ * Must not: do timer math (CueLogic owns it), build UI, touch siblings in onAwake.
+ */
+
+import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer} from "./LeftmarkCueLogic"
+import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
+import {HeadSource, toVec3} from "./LeftmarkHeadSource"
+import {LeftmarkMarkController} from "./LeftmarkMarkController"
+import {LeftmarkCueView} from "./LeftmarkCueView"
+import {LeftmarkAudioController} from "./LeftmarkAudioController"
+import {LeftmarkSetupUI} from "./LeftmarkSetupUI"
+import {LeftmarkTestHooks} from "./LeftmarkTestHooks"
+import type {LeftmarkReadout} from "./LeftmarkTestHooks"
+import {LOG_TAG} from "./LeftmarkSceneContracts"
+
+const SUB_STEP_S = 1 / 30
+/** Setup ends by itself this long after the last drop / button press while no mark is held. */
+const SETUP_IDLE_TIMEOUT_S = 10
+
+@component
+export class LeftmarkMain extends BaseScriptComponent {
+  @input
+  @hint("Main camera (Specs device-tracked camera). Head pose source.")
+  cameraObject!: SceneObject
+
+  @input
+  markController!: LeftmarkMarkController
+
+  @input
+  cueView!: LeftmarkCueView
+
+  @input
+  audio!: LeftmarkAudioController
+
+  @input
+  setupUI!: LeftmarkSetupUI
+
+  @input
+  testHooks!: LeftmarkTestHooks
+
+  @ui.group_start("Timer (N is a demo value, no published value)")
+  @input
+  @widget(new SliderWidget(5, 60, 1))
+  baseNSeconds: number = 10
+  @ui.group_end
+
+  @ui.group_start("Gating")
+  @input
+  armRangeCm: number = 150
+  @input
+  stillSpeedCmS: number = 30
+  @input
+  stillHoldS: number = 1
+  @input
+  zoneLeftDeg: number = 5
+  @input
+  zoneRightDeg: number = 75
+  @input
+  @hint("Up/down limit relative to the mark bearing. 35: a level gaze from standing eye height stays inside.")
+  zonePitchDeg: number = 35
+  @ui.group_end
+
+  @ui.group_start("Look rule")
+  @input
+  lookAngleDeg: number = 10
+  @input
+  lookHoldS: number = 0.25
+  @ui.group_end
+
+  @ui.group_start("Cue")
+  @input
+  chimeIntervalS: number = 3
+  @input
+  maxChimes: number = 3
+  @input
+  beadPeriodS: number = 2
+  @input
+  @hint("Visual fade on clear. Look dwell (0.25 s) + this must stay well under 0.5 s.")
+  clearFadeS: number = 0.15
+  @ui.group_end
+
+  @ui.group_start("Fading")
+  @input
+  fadingEnabled: boolean = true
+  @input
+  nCapSeconds: number = 40
+  @input
+  unpromptedLooksToDouble: number = 3
+  @ui.group_end
+
+  @input
+  logEvents: boolean = true
+
+  private engine!: CueEngine
+  private head!: HeadSource
+  private started = false
+  private ready = false
+  private setupActive = false
+  private activeMarkId: string | null = null
+  private lastHead: HeadSample | null = null
+  private frame = 0
+  private setupIdle = new SetupIdleTimer(SETUP_IDLE_TIMEOUT_S)
+  /** True between routed cueStart and cueEnd (looked is routed before cueEnd). */
+  private cueOn = false
+  private lastEvents: string[] = []
+
+  onAwake(): void {
+    if (
+      isNull(this.cameraObject) ||
+      !this.markController ||
+      !this.cueView ||
+      !this.audio ||
+      !this.setupUI ||
+      !this.testHooks
+    ) {
+      print(
+        LOG_TAG +
+          " Main: required @input not wired (cameraObject / markController / cueView / audio / setupUI / testHooks). Check bootstrap wiring."
+      )
+      return
+    }
+    const cfg: Partial<CueConfig> = {
+      baseNSeconds: this.baseNSeconds,
+      nFloorSeconds: this.baseNSeconds,
+      armRangeCm: this.armRangeCm,
+      stillSpeedCmS: this.stillSpeedCmS,
+      stillHoldS: this.stillHoldS,
+      zoneLeftDeg: this.zoneLeftDeg,
+      zoneRightDeg: this.zoneRightDeg,
+      zonePitchDeg: this.zonePitchDeg,
+      lookAngleDeg: this.lookAngleDeg,
+      lookReleaseDeg: this.lookAngleDeg + (DEFAULT_CUE_CONFIG.lookReleaseDeg - DEFAULT_CUE_CONFIG.lookAngleDeg),
+      lookHoldS: this.lookHoldS,
+      chimeIntervalS: this.chimeIntervalS,
+      maxChimes: this.maxChimes,
+      beadPeriodS: this.beadPeriodS,
+      clearFadeS: this.clearFadeS,
+      fadingEnabled: this.fadingEnabled,
+      nCapSeconds: this.nCapSeconds,
+      unpromptedLooksToDouble: this.unpromptedLooksToDouble
+    }
+    this.engine = new CueEngine(cfg)
+    this.head = new HeadSource(this.cameraObject)
+    this.ready = true
+    this.createEvent("OnStartEvent").bind(() => this.onStart())
+    this.createEvent("UpdateEvent").bind(() => this.onUpdate())
+  }
+
+  private onStart(): void {
+    if (!this.ready) return
+    this.audio.setListenerCamera(this.cameraObject)
+    this.markController.onMarkGrabbed.add((id: string) => this.enterSetup(id))
+    this.markController.onMarkDropped.add((id: string) => this.onMarkDropped(id))
+    this.setupUI.onAddMark.add(() => this.addMark())
+    this.setupUI.onDone.add(() => this.endSetup())
+    this.testHooks.registerActions({
+      addMark: () => this.addMark(),
+      moveMark: (id: string, x: number, y: number, z: number) =>
+        this.markController.setMarkBase(id, new vec3(x, y, z)),
+      done: () => this.endSetup(),
+      resetEngine: () => {
+        const evs = this.engine.reset()
+        for (let i = 0; i < evs.length; i++) this.route(evs[i])
+      }
+    })
+    this.engine.setTestN(this.testHooks.getTestN())
+    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+    this.head.logBasisOnce()
+    print(LOG_TAG + " Main: started. N = " + this.engine.getEffectiveN() + " s (demo value).")
+    this.started = true
+  }
+
+  private onUpdate(): void {
+    if (!this.started) return
+    this.frame++
+    this.engine.setTestN(this.testHooks.getTestN())
+    // Clamp a stalled frame to 0.1 s BEFORE sub-stepping: a stall cannot fire a whole cue in one frame.
+    let dt = this.testHooks.consumeDt(Math.min(getDeltaTime(), 0.1))
+    const head = this.head.sample(this.testHooks.getPoseOverride())
+    this.lastHead = head
+    const marks = this.markController.getMarkSamples()
+    const held = this.markController.isDragging()
+    if (this.setupActive && this.setupIdle.update(getDeltaTime(), held)) this.endSetup(true)
+    const paused = this.setupActive || held
+    this.lastEvents = []
+    // Sub-step so a stepped clock never feeds one large dt into the engine.
+    let guard = 0
+    do {
+      const sub = dt > SUB_STEP_S ? SUB_STEP_S : dt
+      dt -= sub
+      const events = this.engine.update(sub, head, marks, paused)
+      for (let i = 0; i < events.length; i++) this.route(events[i])
+      guard++
+    } while (dt > 1e-6 && guard < 20000)
+    // During an active cue ONLY: the mark core brightens as the head turns toward it.
+    const st = this.engine.getState()
+    if (st.cueActive && st.armedMarkId) this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)
+    this.publish()
+  }
+
+  private route(e: CueEvent): void {
+    const id = e.markId
+    const tag = e.type + (id ? ":" + id : "") + (e.reason ? ":" + e.reason : "") + (e.n !== undefined ? ":" + e.n : "")
+    this.lastEvents.push(tag)
+    if (this.logEvents && e.type !== "beadPulse") print(LOG_TAG + " event " + tag)
+    const centre = id ? this.markController.getMarkCentre(id) : null
+    switch (e.type) {
+      case "cueStart":
+        this.cueOn = true
+        if (id) {
+          this.markController.setCueGlow(id, true, 0)
+          this.markController.playRipple(id)
+        }
+        break
+      case "chime":
+        if (centre) this.audio.playChimeAt(centre)
+        break
+      case "beadPulse":
+        if (centre) this.cueView.pulseToward(centre)
+        break
+      case "looked":
+        // Acknowledge only a look that a cue prompted; finishes inside the clear fade.
+        if (id && e.prompted && this.cueOn) this.markController.playAckPulse(id, this.clearFadeS)
+        break
+      case "cueEnd":
+        this.cueOn = false
+        if (id) {
+          this.markController.setCueProximity(id, null)
+          this.markController.setCueGlow(id, false, this.clearFadeS)
+        }
+        this.cueView.stop(this.clearFadeS)
+        this.audio.stopChime()
+        break
+      case "nChanged":
+        this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+        break
+      default:
+        break
+    }
+  }
+
+  // ---- Setup mode (carer): grab a mark, Add mark, Done. ------------------
+  private headWorldPos(): vec3 {
+    return this.lastHead ? toVec3(this.lastHead.pos) : this.head.getWorldPosition()
+  }
+
+  private showSetupFor(id: string): void {
+    const base = this.markController.getMarkBase(id)
+    if (!base) return
+    this.activeMarkId = id
+    if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos())
+    else this.setupUI.showSetup(base, this.headWorldPos())
+    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+  }
+
+  private enterSetup(id: string): void {
+    this.setupActive = true
+    this.setupIdle.touch()
+    this.showSetupFor(id)
+  }
+
+  private onMarkDropped(id: string): void {
+    this.audio.playPlaced()
+    if (this.setupActive) {
+      this.setupIdle.touch()
+      this.showSetupFor(id)
+    }
+  }
+
+  private addMark(): string {
+    this.audio.playClick()
+    const h = this.lastHead
+    const pos = h ? toVec3(h.pos) : this.head.getWorldPosition()
+    const dir = h ? toVec3(h.dir) : this.head.getLookDirection()
+    const id = this.markController.addMarkInFront(pos, dir)
+    if (!id) {
+      print(LOG_TAG + " Add mark: limit of 4 marks reached, nothing added")
+      return ""
+    }
+    this.audio.playPlaced()
+    this.setupActive = true
+    this.setupIdle.touch()
+    this.showSetupFor(id)
+    return id
+  }
+
+  /** Done button, LEAF done(), or the idle timeout (auto = true, no click sound). Same path. */
+  private endSetup(auto: boolean = false): void {
+    if (!auto) this.audio.playClick()
+    else print(LOG_TAG + " setup ended by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle")
+    this.setupIdle.stop()
+    this.setupUI.hideSetup()
+    this.setupActive = false
+    this.activeMarkId = null
+  }
+
+  private publish(): void {
+    const s = this.engine.getState()
+    const marks = this.markController.getMarkSamples()
+    const readout: LeftmarkReadout = {
+      armedMarkId: s.armedMarkId,
+      secondsSinceLook: s.secondsSinceLook,
+      secondsSinceLastLook: s.secondsSinceLook,
+      cueActive: s.cueActive,
+      currentN: s.currentN,
+      fadedN: s.fadedN,
+      testNActive: s.testN !== null,
+      chimesPlayed: s.chimesPlayed,
+      chimeCount: s.chimesPlayed,
+      totalChimes: s.totalChimes,
+      lookStreak: s.lookStreak,
+      timerRunning: s.timerRunning,
+      reasonPaused: s.reasonPaused,
+      gateState: s.timerRunning ? "running" : s.reasonPaused || "paused",
+      lookingAtMark: s.lookingAtMark,
+      setupActive: this.setupActive,
+      beadVisible: this.cueView.isBeadVisible(),
+      marks: marks.map((m) => ({
+        id: m.id,
+        x: m.pos.x,
+        y: m.pos.y,
+        z: m.pos.z,
+        upright: this.markController.isUpright(m.id)
+      })),
+      frame: this.frame,
+      lastEvents: this.lastEvents.slice()
+    }
+    this.testHooks.publish(readout)
+  }
+}

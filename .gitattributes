@@ -260,3 +260,8 @@ Assets/**/*.worldmesh !filter !diff !merge text eol=lf linguist-language=yaml me
 Packages/**/*.worldmesh !filter !diff !merge text eol=lf linguist-language=yaml merge=lens-studio-yaml-merge
 
 # Shipped by Lens Studio
+
+# Project override (below Lens Studio's managed block, so it is kept): no Git LFS.
+# The whole repo is a few MB, and a GitHub ZIP download of LFS files holds only pointer files.
+Assets/**/* !filter
+Packages/**/* !filter

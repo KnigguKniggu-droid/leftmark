@@ -1,0 +1,442 @@
+// Node unit tests of CueEngine (Assets/Scripts/LeftmarkCueLogic.ts) with a simulated clock.
+// Run: node --test tests/
+// No npm dependencies: the two pure .ts files are type-stripped with node:module
+// stripTypeScriptTypes (Node >= 22.13 / 23.2) into the OS temp dir and imported.
+// Covers done criteria 1-4 and 6 of devpost/design-brief.md plus the orchestrator's
+// corrections (right-vector sides, mirrored world, relative elevation, horizontal
+// range, setup pause, dt clamp, teleport, away end, hysteresis, chime schedule).
+
+import {test} from "node:test"
+import assert from "node:assert/strict"
+import {stripTypeScriptTypes} from "node:module"
+import {readFileSync, writeFileSync, mkdtempSync} from "node:fs"
+import {tmpdir} from "node:os"
+import {join, dirname} from "node:path"
+import {fileURLToPath, pathToFileURL} from "node:url"
+
+const here = dirname(fileURLToPath(import.meta.url))
+const src = join(here, "..", "Assets", "Scripts")
+const out = mkdtempSync(join(tmpdir(), "leftmark-test-"))
+for (const name of ["LeftmarkGeometry", "LeftmarkCueLogic"]) {
+  let js = stripTypeScriptTypes(readFileSync(join(src, name + ".ts"), "utf8"), {mode: "strip"})
+  js = js.replace(/from\s+"\.\/(Leftmark\w+)"/g, 'from "./$1.mjs"')
+  writeFileSync(join(out, name + ".mjs"), js)
+}
+const {CueEngine, SetupIdleTimer, DEFAULT_CUE_CONFIG} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
+const {beadTravel} = await import(pathToFileURL(join(out, "LeftmarkGeometry.mjs")).href)
+
+// ---------- helpers (Lens convention: +Y up, right = dir x up) ----------
+const DT = 1 / 30
+const sub = (a, b) => ({x: a.x - b.x, y: a.y - b.y, z: a.z - b.z})
+const norm = (a) => {
+  const l = Math.hypot(a.x, a.y, a.z)
+  return {x: a.x / l, y: a.y / l, z: a.z / l}
+}
+const cross = (a, b) => ({x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x})
+const UP = {x: 0, y: 1, z: 0}
+const rightOf = (dir) => norm(cross(dir, UP))
+const lookAt = (pos, target) => {
+  const dir = norm(sub(target, pos))
+  return {pos, dir, right: rightOf(dir)}
+}
+/** Head at pos looking yawDeg to the RIGHT of the mark (same elevation as the mark). */
+const yawFromMark = (pos, mark, yawDeg) => {
+  const m = sub(mark, pos)
+  const h = Math.hypot(m.x, m.z)
+  const mh = {x: m.x / h, y: 0, z: m.z / h}
+  const r = rightOf(mh)
+  const a = (yawDeg * Math.PI) / 180
+  const dh = {x: mh.x * Math.cos(a) + r.x * Math.sin(a), y: 0, z: mh.z * Math.cos(a) + r.z * Math.sin(a)}
+  const dir = norm({x: dh.x * h, y: m.y, z: dh.z * h})
+  return {pos, dir, right: rightOf(dir)}
+}
+const mirror = (s) => ({
+  pos: {x: -s.pos.x, y: s.pos.y, z: s.pos.z},
+  dir: {x: -s.dir.x, y: s.dir.y, z: s.dir.z},
+  right: {x: -s.right.x, y: s.right.y, z: s.right.z}
+})
+const mirrorP = (p) => ({x: -p.x, y: p.y, z: p.z})
+
+// Fixtures (room cm). Stage A: standing, faces +z, right = -x. Stage B: seated, faces -z, right = +x.
+const A_HEAD = {x: -40, y: 160, z: 220}
+const A_MARK = {x: 45, y: 102, z: 300}
+const A_GAZE = {x: -37, y: 95, z: 302}
+const B_HEAD = {x: -30, y: 115, z: 110}
+const B_MARK = {x: -84, y: 42, z: 15}
+const B_GAZE = {x: -30, y: 40, z: 20}
+const MARKS_A = [{id: "A", pos: A_MARK}]
+const MARKS_B = [{id: "B", pos: B_MARK}]
+
+/** Run the engine from t0 for `seconds`; headFn(t) gives the sample; returns timed events. */
+function run(eng, clock, seconds, headFn, marks, paused = false) {
+  const evs = []
+  const steps = Math.round(seconds / DT)
+  for (let i = 0; i < steps; i++) {
+    clock.t += DT
+    for (const e of eng.update(DT, headFn(clock.t), marks, paused)) evs.push({...e, t: clock.t})
+  }
+  return evs
+}
+const fresh = (cfg) => ({eng: new CueEngine(cfg), clock: {t: 0}})
+const taskA = () => lookAt(A_HEAD, A_GAZE)
+const markA = () => lookAt(A_HEAD, A_MARK)
+const ofType = (evs, type) => evs.filter((e) => e.type === type)
+
+// ---------- geometry fixtures ----------
+test("fixtures: stage A and stage B gaze keeps the timer running", () => {
+  for (const [head, gaze, marks] of [
+    [A_HEAD, A_GAZE, MARKS_A],
+    [B_HEAD, B_GAZE, MARKS_B]
+  ]) {
+    const {eng, clock} = fresh()
+    run(eng, clock, 2, () => lookAt(head, gaze), marks)
+    const s = eng.getState()
+    assert.equal(s.timerRunning, true, JSON.stringify(s))
+    assert.ok(s.yawRightDeg > 0 && s.yawRightDeg < 75, "gaze is right of mark: " + s.yawRightDeg)
+    assert.ok(Math.abs(s.pitchDeltaDeg) <= 25, "pitch relative to mark: " + s.pitchDeltaDeg)
+    assert.ok(s.distanceCm <= 150)
+  }
+})
+
+test("mirrored world: same results from the head's right vector", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 2, () => mirror(taskA()), [{id: "A", pos: mirrorP(A_MARK)}])
+  const s = eng.getState()
+  assert.equal(s.timerRunning, true)
+  assert.ok(s.yawRightDeg > 0, "mirrored yaw still right of mark: " + s.yawRightDeg)
+  const m = fresh()
+  run(m.eng, m.clock, 2, () => mirror(yawFromMark(A_HEAD, A_MARK, 80)), [{id: "A", pos: mirrorP(A_MARK)}])
+  assert.equal(m.eng.getState().reasonPaused, "turnedRight")
+})
+
+// ---------- criterion 1: all is well ----------
+test("C1 all is well: a look every 8 s for 30 s -> no cue, no chime", () => {
+  const {eng, clock} = fresh()
+  const head = (t) => (t % 8 < 0.6 && t > 1 ? markA() : taskA())
+  const evs = run(eng, clock, 30, head, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0)
+  assert.equal(ofType(evs, "chime").length, 0)
+  assert.ok(ofType(evs, "looked").length >= 3)
+})
+
+// ---------- criterion 2: cue at N = 10 s ----------
+test("C2 cue: 10 s (+-0.5) after the last look; chime, bead and cueStart together", () => {
+  const {eng, clock} = fresh({fadingEnabled: false})
+  const lookEnd = 1.0
+  const evs = run(eng, clock, 14, (t) => (t < lookEnd ? markA() : taskA()), MARKS_A)
+  const looked = ofType(evs, "looked")
+  assert.ok(looked.length >= 1)
+  const lastLook = looked[looked.length - 1].t
+  const starts = ofType(evs, "cueStart")
+  assert.equal(starts.length, 1)
+  const dtCue = starts[0].t - lastLook
+  // The timer runs from the look while the head stays in the mark cone (held at 0),
+  // so measure from when the head left the mark.
+  const fromLeave = starts[0].t - lookEnd
+  assert.ok(fromLeave >= 9.5 && fromLeave <= 10.5, "cue " + fromLeave.toFixed(2) + " s after leaving the mark")
+  assert.ok(dtCue >= 9.5, "not before N: " + dtCue)
+  const sameFrame = evs.filter((e) => Math.abs(e.t - starts[0].t) < 1e-9).map((e) => e.type)
+  assert.ok(sameFrame.includes("chime") && sameFrame.includes("beadPulse"))
+  assert.equal(eng.getState().cueActive, true)
+  assert.equal(eng.getState().chimesPlayed, 2, "second chime at +3 s")
+})
+
+test("C2 from cold start: no cue at 9.5 s, cue by 10.5 s", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 9.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, false)
+  run(eng, clock, 1.0, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  assert.equal(eng.getState().chimesPlayed, 1)
+})
+
+test("chime schedule: chimes at 0, 3, 6 s; quiet end at 9 s; N restarts", () => {
+  const {eng, clock} = fresh({fadingEnabled: false})
+  const evs = run(eng, clock, 35, taskA, MARKS_A)
+  const starts = ofType(evs, "cueStart")
+  assert.ok(starts.length >= 2)
+  const t0 = starts[0].t
+  const chimes = ofType(evs, "chime").filter((e) => e.t < t0 + 9.5).map((e) => +(e.t - t0).toFixed(2))
+  assert.deepEqual(chimes, [0, 3, 6])
+  const ends = ofType(evs, "cueEnd")
+  assert.equal(ends[0].reason, "quiet")
+  assert.ok(Math.abs(ends[0].t - t0 - 9) < 0.05, "quiet at 9 s")
+  const gap = starts[1].t - ends[0].t
+  assert.ok(Math.abs(gap - 10) < 0.1, "N restarts after quiet: " + gap)
+  const beads = ofType(evs, "beadPulse").filter((e) => e.t < t0 + 9.5).map((e) => +(e.t - t0).toFixed(2))
+  assert.deepEqual(beads, [0, 2, 4, 6, 8])
+})
+
+// ---------- criterion 3: clear ----------
+test("C3 clear: head to the mark -> cueActive false within 0.5 s, count restarts", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  const turn = clock.t
+  const evs = run(eng, clock, 0.6, markA, MARKS_A)
+  const end = ofType(evs, "cueEnd")[0]
+  assert.ok(end, "cue ended")
+  assert.equal(end.reason, "look")
+  assert.ok(end.t - turn <= 0.3 + 1e-6, "ended " + (end.t - turn).toFixed(3) + " s after turn, leaving a 0.2 s fade")
+  assert.equal(eng.getState().cueActive, false)
+  assert.equal(eng.getState().secondsSinceLook, 0)
+  assert.equal(ofType(evs, "looked")[0].prompted, true)
+})
+
+test("look hysteresis: enter <= 10 deg, release > 12 deg; one look per visit", () => {
+  const {eng, clock} = fresh()
+  let evs = run(eng, clock, 0.5, () => yawFromMark(A_HEAD, A_MARK, 9), MARKS_A)
+  assert.equal(ofType(evs, "looked").length, 1)
+  evs = run(eng, clock, 1, () => yawFromMark(A_HEAD, A_MARK, 12.5), MARKS_A)
+  assert.equal(ofType(evs, "looked").length, 0, "10-12 deg keeps the same look")
+  assert.equal(eng.getState().lookingAtMark, true)
+  const a1 = eng.getState().lookAngleDeg
+  assert.ok(a1 > 10 && a1 <= 12, "3D angle between enter and release: " + a1)
+  run(eng, clock, 0.2, () => yawFromMark(A_HEAD, A_MARK, 16), MARKS_A)
+  assert.ok(eng.getState().lookAngleDeg > 12)
+  assert.equal(eng.getState().lookingAtMark, false)
+  evs = run(eng, clock, 0.5, () => yawFromMark(A_HEAD, A_MARK, 12.5), MARKS_A)
+  const a2 = eng.getState().lookAngleDeg
+  assert.ok(a2 > 10 && a2 <= 12, "3D angle " + a2)
+  assert.equal(ofType(evs, "looked").length, 0, "between 10 and 12 deg does not enter")
+})
+
+test("staring at the mark never cues", () => {
+  const {eng, clock} = fresh()
+  const evs = run(eng, clock, 30, markA, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0)
+})
+
+// ---------- criterion 4: silent on purpose ----------
+test("C4a turned > 75 deg right: no cue for 30 s; on return the count starts fresh", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 5, taskA, MARKS_A)
+  const evs = run(eng, clock, 30, () => yawFromMark(A_HEAD, A_MARK, 80), MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0)
+  assert.equal(eng.getState().reasonPaused, "turnedRight")
+  run(eng, clock, 0.1, taskA, MARKS_A)
+  assert.ok(eng.getState().secondsSinceLook < 0.2, "fresh count: " + eng.getState().secondsSinceLook)
+})
+
+test("C4b more than 150 cm away (horizontal): no cue, count resets", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 5, taskA, MARKS_A)
+  const far = {x: -40, y: 160, z: 120} // ~185 cm from the mark on the floor plane
+  const evs = run(eng, clock, 30, () => lookAt(far, A_GAZE), MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0)
+  assert.equal(eng.getState().reasonPaused, "outOfRange")
+  assert.equal(eng.getState().secondsSinceLook, 0)
+  // Vertical offset alone does not count as distance.
+  const low = fresh()
+  run(low.eng, low.clock, 1, () => lookAt({x: -40, y: 60, z: 220}, A_GAZE), MARKS_A)
+  assert.notEqual(low.eng.getState().reasonPaused, "outOfRange")
+})
+
+test("C4c keeps moving (40 cm/s): no cue for 30 s; on return the count starts fresh", () => {
+  const {eng, clock} = fresh()
+  const walk = (t) => {
+    const ph = (t * 40) % 60
+    const x = -40 + (ph < 30 ? ph : 60 - ph)
+    return lookAt({x, y: 160, z: 220}, A_GAZE)
+  }
+  const evs = run(eng, clock, 30, walk, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0)
+  assert.equal(eng.getState().reasonPaused, "moving")
+  run(eng, clock, 2, taskA, MARKS_A)
+  assert.ok(eng.getState().secondsSinceLook < 1.5, "fresh count: " + eng.getState().secondsSinceLook)
+})
+
+test("brief pause (< 10 s) only pauses, does not reset", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 5, taskA, MARKS_A)
+  const before = eng.getState().secondsSinceLook
+  run(eng, clock, 4, () => yawFromMark(A_HEAD, A_MARK, 80), MARKS_A)
+  assert.ok(Math.abs(eng.getState().secondsSinceLook - before) < 1e-9)
+})
+
+test("cue while away: > 75 deg right ends the cue after ~1 s (away); left overshoot does not", () => {
+  const a = fresh()
+  run(a.eng, a.clock, 10.5, taskA, MARKS_A)
+  const t = a.clock.t
+  const evs = run(a.eng, a.clock, 2, () => yawFromMark(A_HEAD, A_MARK, 80), MARKS_A)
+  const end = ofType(evs, "cueEnd")[0]
+  assert.equal(end.reason, "away")
+  assert.ok(end.t - t >= 0.95 && end.t - t <= 1.1)
+  const b = fresh()
+  run(b.eng, b.clock, 10.5, taskA, MARKS_A)
+  const evs2 = run(b.eng, b.clock, 2, () => yawFromMark(A_HEAD, A_MARK, -20), MARKS_A)
+  assert.equal(ofType(evs2, "cueEnd").length, 0)
+  assert.equal(b.eng.getState().cueActive, true)
+})
+
+// ---------- criterion 6: fading ----------
+test("C6 fading: 3 unprompted looks -> N 20; next cue after 20 s; a needed cue halves to 10", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 3; i++) {
+    run(eng, clock, 5, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 20)
+  assert.equal(eng.getState().currentN, 20)
+  let evs = run(eng, clock, 15, taskA, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 0, "no cue at 15 s")
+  evs = run(eng, clock, 5.6, taskA, MARKS_A)
+  assert.equal(ofType(evs, "cueStart").length, 1, "cue at 20 s")
+  assert.equal(eng.getState().fadedN, 10)
+  assert.ok(ofType(evs, "nChanged").some((e) => e.n === 10))
+})
+
+test("fading caps at 40 s and never drops below 10 s", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 12; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 40)
+  const f = fresh()
+  run(f.eng, f.clock, 11, taskA, MARKS_A)
+  assert.equal(f.eng.getState().fadedN, 10)
+})
+
+// ---------- setup, test N, robustness ----------
+test("setup/drag pauses: no timer, no cue; count resets when setup ends", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  let evs = run(eng, clock, 20, taskA, MARKS_A, true)
+  assert.equal(ofType(evs, "cueEnd")[0].reason, "setup")
+  assert.equal(ofType(evs, "cueStart").length, 0)
+  evs = run(eng, clock, 0.1, taskA, MARKS_A)
+  assert.ok(eng.getState().secondsSinceLook < 0.2)
+})
+
+test("labelled test N: setTestN(3) cues at 3 s; fading scales it", () => {
+  const {eng, clock} = fresh()
+  eng.setTestN(3)
+  const evs = run(eng, clock, 3.5, taskA, MARKS_A)
+  const s = ofType(evs, "cueStart")
+  assert.equal(s.length, 1)
+  assert.ok(Math.abs(s[0].t - 3) < 0.1)
+  eng.setTestN(null)
+  assert.equal(eng.getState().testN, null)
+})
+
+test("dt robustness: NaN/negative ignored, huge dt clamped to 0.5 s", () => {
+  const {eng} = fresh()
+  eng.update(NaN, taskA(), MARKS_A)
+  eng.update(-1, taskA(), MARKS_A)
+  assert.equal(eng.getState().secondsSinceLook, 0)
+  eng.update(100, taskA(), MARKS_A)
+  assert.ok(eng.getState().secondsSinceLook <= 0.5 + 1e-9)
+})
+
+test("teleport (pose jump) is not movement", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 2, taskA, MARKS_A)
+  const jumped = {x: 0, y: 160, z: 220}
+  run(eng, clock, 0.2, () => lookAt(jumped, A_GAZE), MARKS_A)
+  assert.equal(eng.getState().timerRunning, true)
+})
+
+test("nearest mark armed; marks are read fresh each update (drag moves it)", () => {
+  const {eng, clock} = fresh()
+  const marks = [
+    {id: "A", pos: A_MARK},
+    {id: "M3", pos: {x: 200, y: 100, z: 600}}
+  ]
+  run(eng, clock, 0.5, taskA, marks)
+  assert.equal(eng.getState().armedMarkId, "A")
+  marks[1] = {id: "M3", pos: {x: 0, y: 100, z: 260}}
+  run(eng, clock, 0.1, taskA, marks)
+  assert.equal(eng.getState().armedMarkId, "M3")
+})
+
+test("bead travel: ease-out, ends at 15 deg off axis with zero brightness", () => {
+  const depth = 100
+  const end = beadTravel(1, 15, depth)
+  assert.ok(Math.abs(Math.atan2(end.distanceCm, depth) * 180 / Math.PI - 15) < 1e-6)
+  assert.equal(end.brightness, 0)
+  assert.equal(beadTravel(0, 15, depth).distanceCm, 0)
+  assert.equal(beadTravel(0.3, 15, depth).brightness, 1)
+  // ease-out: more than half the distance in the first third of the time
+  assert.ok(beadTravel(1 / 3, 15, depth).distanceCm > 0.5 * end.distanceCm)
+  // monotonic distance, clamped outside 0..1
+  let prev = -1
+  for (let u = 0; u <= 1.0001; u += 0.05) {
+    const d = beadTravel(u, 15, depth).distanceCm
+    assert.ok(d >= prev)
+    prev = d
+  }
+  assert.equal(beadTravel(2, 15, depth).distanceCm, end.distanceCm)
+})
+
+test("level gaze at the standing pose keeps the timer running (zonePitchDeg 35)", () => {
+  const {eng, clock} = fresh()
+  assert.equal(eng.getConfig().zonePitchDeg, 35)
+  const level = () => ({pos: A_HEAD, dir: {x: 0, y: 0, z: 1}, right: {x: -1, y: 0, z: 0}})
+  run(eng, clock, 2, level, MARKS_A)
+  const s = eng.getState()
+  assert.ok(s.pitchDeltaDeg > 25 && s.pitchDeltaDeg <= 35, "level gaze pitch delta " + s.pitchDeltaDeg)
+  assert.equal(s.timerRunning, true)
+  // Looking far down at the floor still pauses.
+  const floor = fresh()
+  run(floor.eng, floor.clock, 2, () => lookAt(A_HEAD, {x: -37, y: -60, z: 260}), MARKS_A)
+  assert.equal(floor.eng.getState().reasonPaused, "pitchOutOfZone")
+})
+
+test("setup idle timeout: ends 10 s after the last drop/press while no mark is held", () => {
+  const t = new SetupIdleTimer(10)
+  assert.equal(t.update(1, false), false, "inactive until touched")
+  t.touch()
+  let fired = -1
+  let held = false
+  for (let i = 1; i <= 30 * 25; i++) {
+    const time = i / 30
+    held = time >= 3 && time < 8 // a mark is held from 3 s to 8 s
+    if (Math.abs(time - 8) < 1e-9) t.touch() // drop at 8 s
+    if (t.update(1 / 30, held)) {
+      fired = time
+      break
+    }
+  }
+  assert.ok(Math.abs(fired - 18) < 0.05, "fired at " + fired)
+  assert.equal(t.isActive(), false)
+  assert.equal(t.update(20, false), false, "fires once")
+})
+
+test("criterion 3 margin: defaults lookHoldS 0.25 + clearFadeS 0.15 clear well inside 0.5 s", () => {
+  assert.equal(DEFAULT_CUE_CONFIG.lookHoldS, 0.25)
+  assert.equal(DEFAULT_CUE_CONFIG.clearFadeS, 0.15)
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  const turn = clock.t
+  const evs = run(eng, clock, 0.5, markA, MARKS_A)
+  const end = ofType(evs, "cueEnd")[0]
+  assert.equal(end.reason, "look")
+  const gone = end.t - turn + DEFAULT_CUE_CONFIG.clearFadeS
+  assert.ok(gone <= 0.42, "visuals gone " + gone.toFixed(3) + " s after the turn")
+})
+
+test("N cap never below base N: doubling never shortens N", () => {
+  const {eng, clock} = fresh({baseNSeconds: 50, nFloorSeconds: 50, nCapSeconds: 40})
+  for (let i = 0; i < 6; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 50)
+  assert.ok(eng.getState().currentN >= 50)
+})
+
+test("reset() during a cue emits cueEnd 'reset' and clears state", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  const evs = eng.reset()
+  assert.equal(evs.length, 1)
+  assert.equal(evs[0].type, "cueEnd")
+  assert.equal(evs[0].reason, "reset")
+  assert.equal(eng.getState().cueActive, false)
+  assert.equal(eng.getState().fadedN, 10)
+  assert.deepEqual(eng.reset(), [], "no event when no cue is active")
+})
