@@ -1,0 +1,17 @@
+Live-camera cue timing, Lens Studio 5.25.1 preview (Headless Preview, SPECS 27, Interactive, Sunlit Room), 2026-12-06 09:01 CST
+Build: commit 50149a3 (Dec 6 wave). No LEAF, no pose override, no test setting ("[Leftmark] test setting off"); demo N = 10 s.
+Camera (real preview camera, MovePreviewCamera): position (14, -21, -90), looking at the task centre (-3.5, -86, -8).
+  Log: HeadSource pos=(14.000, -21.000, -90.000) back=(-0.165, -0.613, 0.773)
+Mark A (shelf, base (83, -96, -10)) is about 40 degrees left of the look direction: out of view, so the cue should fire.
+
+Log lines (Lens Studio log time):
+  09:01:10.152  Main: started. N = 10 s (demo value).
+  09:01:10.175  event armedChanged:A
+  09:01:20.176  event cueStart:A        +10.001 s after armed
+  09:01:20.176  event chime:A           +0.000 s after cue start
+  09:01:23.178  event chime:A           +3.002 s
+  09:01:26.206  event chime:A           +6.030 s
+  09:01:29.204  event cueEnd:A:quiet    +9.028 s (three chimes, then the Lens goes quiet)
+
+Result: the live head path (not the LEAF override) arms, waits N = 10 s, fires one cue with three chimes 3 s apart and ends quietly, as the brief says.
+Contrast: from the preview's default camera (0, 0, 0), level, standing above the sideboard, the same build logged armedChanged:A and no cue in 26 s (08:56:33 run, previous file). The task-zone gate pauses the timer there; not a defect.
