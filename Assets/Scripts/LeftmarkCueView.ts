@@ -1,7 +1,9 @@
 /**
  * LeftmarkCueView — the bead: one small head-locked dot with a short trail of
  * 3 dimmer copies. It travels from the view centre toward the mark and ends
- * 12 deg off axis (beadEndAngleDeg), inside the ~18 deg half-view (measured FOV about 37 deg).
+ * beadEndAngleDeg (12) off axis, inside the ~18 deg half-view (measured FOV about 37 deg).
+ * The trail copies follow the head bead by a fixed gap along the path, so the
+ * tail points back to the view centre for the whole travel (also in a still).
  *
  * OWNS: the "BeadVisual" and "BeadTrail1..3" children of the authored
  *   "LeftmarkBead" SceneObject (child of the Camera at local (0,0,-100)); their
@@ -16,11 +18,12 @@
  *   this SceneObject, its children and its material clones.
  */
 import { BEAD_DEPTH_CM } from "./LeftmarkSceneContracts";
-import { beadTravel } from "./LeftmarkGeometry";
+import { beadTravel, beadTrailDistanceCm } from "./LeftmarkGeometry";
 
 type BeadMode = "idle" | "travel" | "fading";
 
-const TRAIL_LAG_U = 0.07;
+/** Gap between trail copies along the path, in bead diameters (0.9 = the copies just overlap). */
+const TRAIL_GAP_DIAMETERS = 0.9;
 const TRAIL_SCALE = [1.0, 0.85, 0.7, 0.55];
 const TRAIL_GAIN = [1.0, 0.55, 0.32, 0.16];
 const PART_NAMES = ["BeadVisual", "BeadTrail1", "BeadTrail2", "BeadTrail3"];
@@ -148,12 +151,11 @@ export class LeftmarkCueView extends BaseScriptComponent {
 
     if (this.mode === "travel") {
       const dur = Math.max(0.05, this.beadTravelS);
-      // Run past u = 1 so each trail copy also reaches the end of its own
-      // travel, where beadTravel() brightness is exactly 0.
+      // Head bead and trail share one progress value: at u = 1 beadTravel()
+      // brightness is exactly 0 for all of them.
       const u = this.elapsed / dur;
-      const uEnd = 1 + (this.parts.length - 1) * TRAIL_LAG_U;
-      this.layoutTravel(Math.min(u, uEnd));
-      if (u >= uEnd) {
+      this.layoutTravel(Math.min(u, 1));
+      if (u >= 1) {
         this.hide();
       }
       return;
@@ -171,19 +173,18 @@ export class LeftmarkCueView extends BaseScriptComponent {
 
   /** Place and light the head bead and its trail for travel progress u (0..1). */
   private layoutTravel(u: number): void {
+    const head = beadTravel(u, this.beadEndAngleDeg, BEAD_DEPTH_CM);
+    const gapCm = TRAIL_GAP_DIAMETERS * Math.max(0.05, this.beadSizeCm);
     for (let k = 0; k < this.parts.length; k++) {
       const so = this.parts[k];
-      const uk = u - k * TRAIL_LAG_U;
-      if (uk < 0 || uk >= 1) {
+      const d = beadTrailDistanceCm(head.distanceCm, k, gapCm);
+      if (u < 0 || u >= 1 || d < 0) {
         this.applyBrightness(k, 0);
         so.enabled = false;
         continue;
       }
-      const p = beadTravel(uk, this.beadEndAngleDeg, BEAD_DEPTH_CM);
-      so.getTransform().setLocalPosition(
-        new vec3(this.dirX * p.distanceCm, this.dirY * p.distanceCm, 0)
-      );
-      this.applyBrightness(k, p.brightness * TRAIL_GAIN[k]);
+      so.getTransform().setLocalPosition(new vec3(this.dirX * d, this.dirY * d, 0));
+      this.applyBrightness(k, head.brightness * TRAIL_GAIN[k]);
       so.enabled = true;
     }
   }

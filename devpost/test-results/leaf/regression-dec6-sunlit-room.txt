@@ -273,3 +273,11 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 09:15:13.228  OK 5a mark A stays where dropped and upright 1 s later
 09:15:13.228  OK 5a setup still active after drop (Add mark / Done shown)
 09:15:28.007  [ 18.641s]PASSED: c5-placing
+
+# Step 7 (bead trail: copies follow by a fixed gap; setup-session patch, default kept at 12)
+
+09:15:07.644  [  9.815s]PASSED: c1-all-well
+09:15:28.007  [ 18.641s]PASSED: c5-placing
+09:16:45.667  [ 12.304s]PASSED: c2-cue
+09:16:51.904  OK C3 cleared within 0.5 s (brief, no tolerance): 0.407 s
+09:16:52.934  [  5.357s]PASSED: c3-clear

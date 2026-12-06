@@ -163,3 +163,16 @@ export function beadTravel(u: number, endAngleDeg: number, depthCm: number): {di
   const brightness = t >= 1 ? 0 : t <= 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45)
   return {distanceCm: reach * eased, brightness: brightness}
 }
+
+/**
+ * Distance from the view centre of trail copy k (1, 2, 3 ...) behind the head bead (k = 0), cm.
+ * The copies follow by a fixed gap along the path, so the tail keeps its length when the bead
+ * slows down at the end and still points back to the view centre. Returns -1 while the copy has
+ * not left the centre yet (hidden).
+ */
+export function beadTrailDistanceCm(headDistanceCm: number, k: number, gapCm: number): number {
+  if (!isFinite(headDistanceCm) || !isFinite(k) || !isFinite(gapCm)) return -1
+  if (k <= 0) return Math.max(0, headDistanceCm)
+  const d = headDistanceCm - k * Math.max(0, gapCm)
+  return d > 0 ? d : -1
+}
