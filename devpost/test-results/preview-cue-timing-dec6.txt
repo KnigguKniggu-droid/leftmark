@@ -14,4 +14,4 @@ Log lines (Lens Studio log time):
   09:01:29.204  event cueEnd:A:quiet    +9.028 s (three chimes, then the Lens goes quiet)
 
 Result: the live head path (not the LEAF override) arms, waits N = 10 s, fires one cue with three chimes 3 s apart and ends quietly, as the brief says.
-Contrast: from the preview's default camera (0, 0, 0), level, standing above the sideboard, the same build logged armedChanged:A and no cue in 26 s (08:56:33 run, previous file). The task-zone gate pauses the timer there; not a defect.
+Contrast: from the preview's default camera (0, 0, 0) facing -Z, the same build logged armedChanged:A and no cue in 26 s (08:56:33 run). The live run did not log the gate state. A Node replay of the committed cue engine at that pose (setup session, 2026-12-06 09:04) gives the gate reason `leftOfMark`: mark A is 83 degrees to the RIGHT of the gaze there, so no wait starts. This matches the brief; the live gate state itself was not logged.
