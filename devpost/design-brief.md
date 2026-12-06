@@ -1,0 +1,107 @@
+---
+status: approved
+---
+
+# Design brief: Leftmark
+
+<!-- Filled in by plan-lens from the learner's interview. Use the learner's words. Mark any value they didn't choose as (default). -->
+
+Working name: Leftmark. For a person with mild to moderate left-sided spatial neglect after a stroke, at home, who has been taught the lighthouse strategy (turn the head fully to the left). A carer sets it up. Today a therapist or carer says "look left", or sticks bright tape on the left edge of a task. Tape cannot tell when the person has stopped looking, and the carer cannot stand there all day. The Lens gives that reminder only when it is needed.
+
+## The one spatial moment
+The wearer stands still about 1 m from a shelf, looking for a belonging. Their head stays on the right part of the shelf; the belonging sits at the left end. After 10 s without a head turn to the left edge, a soft chime sounds from the left, a small bead of light leaves the centre of their view and slides left, and a thin mark at the left end of the shelf glows. They turn their head, see the mark and the belonging next to it, and everything fades.
+
+Second moment, same mechanism: seated at a table, the mark stands at the left edge of the place setting (not the plate rim).
+
+## Why it belongs on glasses
+- Uses: shares your view (head direction is the only input the cue needs); draws in the world (the mark stands on the real left edge of the task); leaves your body free (both hands stay free to reach and eat).
+- Why it's better than the phone or laptop version: a phone cannot know where the head points, and cannot start a cue in the centre of the wearer's view and lead it to the exact spot that was ignored. Tape cannot appear only when needed.
+
+## Product or overlay
+- Type: overlay: it responds to the wearer's head direction in a real room.
+- What the real version would sense: head pose and position only. It does not recognise the plate, the shelf, a person or the eyes. The carer says where the left edge is by placing the mark.
+- Stand-in for the preview: the preview room stands in for the home (its shelf and table). If a place setting or a belonging is needed on screen, it is a simple, clearly named stand-in object in the scene.
+
+## Where things live
+- Where the user is looking during the main task: the centre and right part of the shelf (standing, 1.0 to 1.5 m away), or the plate (seated, 45 to 60 cm away).
+- Geometry rule: every mark sits at least 20 degrees to the left of where the wearer looks during the task, so it starts outside the view. Passes: the left end of an 80 cm shelf from 1 m (about 21 degrees); the left edge of a place setting (21 to 27 degrees). Fails, do not use: a plate rim, a page margin, a doorway.
+- Mark (anchor): a thin upright bar of light, 2 cm wide. On the shelf: about 30 cm tall, standing on the shelf's left end, 1.0 to 1.5 m from the wearer, a little below eye level. At the table: about 24 cm long, at the left edge of the place setting, 45 to 60 cm from the seated wearer.
+- Bead: one small dot, about 1.5 cm, that starts at the centre of the view about 1 m ahead and travels in a straight line toward the mark until it leaves the edge of the view (about 0.8 s), repeating every 2 s while the cue is active. It is the only thing ever drawn in front of the face, and only during a cue.
+- Chime: a short, soft spatial sound placed at the mark.
+- No panels, cards, counters, sliders, rings or floor content anywhere.
+
+## Hands and input
+- Normal use: no hands at all.
+- Setup (carer): pinch and drag a mark to move it; it stays upright where it is dropped.
+- "Add mark" button: spawns a new mark 60 cm in front of the wearer, which the carer then drags. Wanted if the preview supports it: one pinch on a surface places a new mark there; otherwise "Add mark" plus drag.
+- "Done" button: ends setup. "Add mark" and "Done" appear next to a mark only while it is being set up.
+- Two default marks exist at first run (shelf left end, table left edge), so the first run needs no setup.
+- Targets are big and highlight when aimed at.
+- Voice: none. Only standard pinch and drag; no custom gestures.
+
+## When things show
+- All is well: nothing shows. While the wearer faces the task the mark is outside the view.
+- Look rule: a mark counts as "looked at" when the 3D angle between head direction and the mark is 10 degrees or less for 0.3 s. Head direction only; an eyes-only glance does not count.
+- Timer N = 10 s (placeholder, no published value; stated on screen as a demo value). It runs only while all are true: the nearest mark is within 1.5 m; the wearer has been still for 1 s (moving slower than 30 cm/s); the head points inside the task zone (from 5 degrees left of the mark to 75 degrees right of it, within 25 degrees up or down). Outside the zone the timer pauses. Walking more than 1.5 m away resets it. Only the nearest mark is armed.
+- Cue (timer reaches N): chime from the mark, bead from view centre toward the mark, mark glows with one ripple. The chime repeats every 3 s, at most 3 times; then the Lens goes quiet and N starts again.
+- Clear: when the head reaches the mark, bead, chime and glow fade within 0.5 s and N restarts.
+- Fading (lowest priority; cut first if time is short): after 3 looks in a row without a cue, N doubles (10, 20, 40 s cap). After a cue was needed, N halves (not below 10 s). Placeholder numbers.
+- If something needs attention out of view: the chime from the mark's side plus the travelling bead; the bead is the visible partner of the chime for viewers with sound off.
+- Look: one accent colour, a cool cyan, bright enough for an additive display. No amber, no red.
+
+## Done criteria
+Each one can be checked in Lens Studio's preview.
+1. All is well: face the shelf centre and turn the head to the mark at least once every 10 s for 30 s. Nothing appears and no sound plays.
+2. Cue: face the shelf centre and stay still. 10 s (plus or minus 0.5 s) after the last look at the mark, the chime plays from the left, the bead leaves the view centre toward the mark, and the mark glows.
+3. Clear: turn the head to within 10 degrees of the mark. Bead, chime and glow are gone within 0.5 s and the count restarts.
+4. Silent on purpose: turn more than 75 degrees right of the mark, or walk more than 1.5 m away, or keep moving. No cue for 30 s. On return the count starts fresh.
+5. Placing (priority, most likely to fail): drag a mark to a new spot with one pinch-and-drag; it stays upright there, and the cue then leads to the new spot. "Add mark" makes a second mark; only the nearest one is armed.
+6. (Optional) Fading: after 3 looks in a row without a cue, the next cue comes after 20 s, not 10 s.
+
+## Out of scope
+- Detecting or diagnosing neglect; seeing the plate, the shelf, people or the eyes; knowing what was missed.
+- Eye tracking (an eyes-only glance does not count).
+- Marks that persist between sessions (cannot be shown in the preview; marks last one session).
+- Any panel, card, score, counter or floor content.
+- Recording or identifying anyone. Head pose and position only.
+
+## Risks and open questions
+- Placing by drag (criterion 5) is the riskiest mechanic: where a mouse pinch lands in 3D in the preview is unknown. Fallbacks: "Add mark" spawns a mark in front, then drag; second fallback: the two default marks only.
+- The preview camera's real horizontal field of view is unknown (the nominal view is 32 x 37 degrees; it may be wider). Measure it first; the 20-degree rule depends on it.
+- Whether a screen recording keeps the chime audibly on the left is unknown.
+- Whether LEAF can turn the head; otherwise tests need a pose hook and a stepped test clock.
+- N, the 10-degree look rule, the task zone and the fading steps are placeholders with no published value.
+- Fit: mild to moderate, viewer-centred neglect of near space, in a person taught the lighthouse strategy. It cannot help neglect of the body's own left side, object-centred neglect, or severe neglect with unawareness.
+- Limits to state on the page and in the film: built from the published lighthouse and anchoring strategies; not tested with patients; claims no benefit; not a medical device; reads head direction only; marks last one session in the preview; the room is a stand-in for a home. Do not say it treats, reduces or diagnoses neglect, or prevents falls.
+- Feel unproven: comfort over time, whether cues lose effect when repeated.
+
+## Build notes for CLAD
+- Build for SPECS so it runs and can be demonstrated in Lens Studio's preview. No SPECS device is available.
+- Use Spectacles Interaction Kit (SIK) and UI Kit for all interactions, so they work with the mouse in Interactive Preview and with LEAF.
+- In this Lens Studio 5.25 project these packages are named `InteractionKit` and `UIKit` (already installed). Do not install the legacy `SpectaclesInteractionKit` or `SpectaclesUIKit` beside them.
+- Build any stand-in exactly as described above, and keep it obvious in the scene.
+- Use real-world scale in centimeters. Keep content inside the user's view during the main task.
+- The display is additive: black renders as transparent. Don't rely on black or very dark content to be seen; keep text light and readable from where the user stands.
+- Get the basic flow working first, then add detail. Build order if time runs short: timer and cue with the two default marks; then the silent rules; then clear-on-look; then drag placing; then fading; then look polish.
+- Test hooks: a read-only state readout for tests (armed mark, seconds since last look, cue active, current N) and a clearly labelled test setting that shortens N. Never shorten N silently in the demo.
+- Write LEAF scenarios for each done criterion, run them in preview, and report which pass. Say which criteria have no test.
+- Don't record, identify, or follow people.
+
+## After the build: judge it
+This part is for you, after CLAD finishes.
+
+1. **Does it work?** Ask your agent which LEAF tests passed and which done criteria have no test.
+2. **Walk around it.** Open the preview in Interactive Preview. Use WASD to move, Q and E to go down and up, and right-drag (or hold Shift) to look around. Clicking acts as a pinch. Stand where a user would and look at the task.
+3. **Ask the three questions.**
+   - Does it use what I'm looking at?
+   - Does it put something in my space, where it belongs?
+   - Does it free my hands or let me keep my eyes up?
+   - Would it be just as good on a phone? If so, what would make it need the glasses?
+4. **Check comfort.**
+   - Everything I need is in view while I do the task. Nothing sits at the edges, behind me, or stuck to my face.
+   - Every control is within reach of someone standing there.
+   - Text reads easily from where I stand. No dark UI disappearing.
+   - Things show when needed and get out of the way.
+5. **Label what you know.** Write "logic proven" next to anything the tests and preview show working, and "feel unproven" next to anything only real glasses could tell you (comfort over time, real hand tracking, real recognition).
+6. **Fix with design notes, not code.** Tell your agent what to change in design terms, for example: "Move the step card 15 cm lower and next to the pan. Make the Next button twice as big. Re-run the tests." If a fix takes under a minute, like nudging a panel, do it yourself in the scene.
+7. **Submit.** Record a video under 3 minutes of your Lens in the preview, public on YouTube. Make your repo public with your Lens Studio project and this `devpost/` folder. Details are on the hackathon site: https://learn-specs.devpost.com/resources
