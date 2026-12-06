@@ -187,3 +187,22 @@
 08:42:50.364  [ 38.698s]PASSED: c4-silent
 08:43:03.194  [ 11.135s]PASSED: c6-fading
 Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries exhausted - visual stays unbatched' (AddMarkButton, DoneButton, CursorVisual). Performance notice, not a test failure. First seen 08:36 today.
+
+# Step 4 (mark/UI wave W1+W2, audio polish; scene: markBUpright true, markBLengthCm 24, arrivalRippleDeg 20, beadEndAngleDeg 12). Preview 1 camera at (0,-30,70) looking at (0,-96,-5)
+
+08:57:49.191  OK 5a mark A moved by the hand drag (44.55 cm >= 2 cm)
+08:57:49.344  settle A: no surface seen, stays where dropped
+08:57:50.202  OK 5a mark A stays where dropped and upright 1 s later
+08:57:56.037  OK 5c look at the new spot of A cleared the cue after 0.26 s
+08:57:58.485  settle A: no surface seen, stays where dropped
+08:58:00.381  settle M3: stand-in list (sideboard), moves 45.0 cm
+08:58:02.452  SurfaceProbe: hit refused (not a top): hit (-14.9, -91.8, 6.4) normal (-0.45, 0.65, 0.61) base y -96.0
+08:58:02.452  settle M3: surface there is not a top, stays where dropped
+08:58:04.980  [ 18.634s]PASSED: c5-placing
+08:58:16.639  [  9.826s]PASSED: c1-all-well
+08:58:30.864  [ 12.322s]PASSED: c2-cue
+08:59:00.624  C3 START clear (driven by: head pose override; TEST N = 3 s)
+08:59:04.690  OK C3 cleared within 0.5 s (brief, no tolerance): 0.426 s
+08:59:05.732  [  5.373s]PASSED: c3-clear
+08:59:46.291  [ 38.719s]PASSED: c4-silent
+08:59:59.261  [ 11.144s]PASSED: c6-fading
