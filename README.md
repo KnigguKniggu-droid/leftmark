@@ -14,7 +14,7 @@ Someone stands at a sideboard and looks for their mug. Their head stays on the r
 - **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
 - **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
-- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.407 to 0.444 s in six runs).
+- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.400 to 0.444 s in eight runs).
 - **Silent on purpose.** Turn right to talk to someone, walk away, or keep moving: no cue.
 - **Set up by a carer.** Pinch and drag a mark to the left edge of a task. "Add mark" makes another one (four at most). "Done" ends setup; it also ends by itself after 10 s without a touch. Two marks are placed by default in the preview room, so the first run there needs no setup. In a real home a carer places them.
 - **Backs off.** After three looks in a row that needed no cue, the wait doubles (10, 20, 40 s). After a cue was needed, it halves.
@@ -44,7 +44,7 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - I have no clinical training. [FILL or delete: one line about who made this]
 
 ## Run it
-1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long". [FILL: remove this line if `Plugins/` leaves the repo]
+1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
 2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue.
 3. Controls: WASD to move, Q and E to go down and up, right-drag (or hold Shift) to look around. A click is a pinch.
 4. Sideboard moment: walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (a level gaze does not start the wait). Stay still. The mark is at the left end, out of view. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. [FILL: confirm by hand in the preview]
@@ -87,5 +87,5 @@ A sound cue cannot be seen in a screen recording, so it was recorded and measure
 ## Credits and disclosures
 - Started from Snap's **SPECS Base Template 5.25.0**, with Snap's `InteractionKit`, `UIKit`, `Motion` and `Icons` packages. These existed before the hackathon period and are unmodified. Added during the build: the LEAF test package (`Packages/Leaf.lspkg` 4.0.1, with its Bitmoji 3D dependency) and the LEAF plugin under `Plugins/`.
 - Planned with the Devpost Learn skill `plan-lens`. Built by an AI coding agent (Claude Code) with Snap's **CLAD** plugin and the **Lens Studio MCP**. A second agent session did research, code review, and the audio measurement; its recorder (`devpost/test-results/audio/LoopbackRecorder.cs`) and analysis script were written for this project. The idea was chosen by comparing several candidates against published rehabilitation practice with AI assistance; it does not come from clinical or personal experience.
-- Sounds: synthesized with CLAD's sound tool (`CueChime` and its left and right copies); no samples. [FILL: confirm with the build session] Stand-in objects: generated simple shapes (`StandIn_Belonging`, `StandIn_PlaceSetting`). [FILL: confirm] Icons: Material icons imported with CLAD's icon tool.
+- Sounds: synthesized with CLAD's sound tool (`CueChime` and its left and right copies, `MarkPlaced`, `ButtonClick`); no samples. Stand-in objects: simple shapes made for this project: the mug (`StandIn_Belonging`) is a small block model made in Blender, the place setting (`StandIn_PlaceSetting`) comes from `tools/make_place_setting.py`. Icons: Material icons imported with CLAD's icon tool.
 - No one was recorded or identified.

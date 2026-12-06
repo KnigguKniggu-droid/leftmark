@@ -1,5 +1,7 @@
 # Code review: Leftmark scripts (static, against devpost/design-brief.md)
 
+**Status (Dec 6):** this is the first review, of the Dec 5 build (24 tests at that time). Items 1, 2, 3, 5, 6 and 7 were fixed in fix cycle 3. Item 4 (test hooks) is kept on purpose. Reasons: `devpost/build-log.md`.
+
 Scope: the ten scripts in Assets/Scripts. Accepted deviations in devpost/build-log.md are not repeated.
 Test run: `node --test tests/LeftmarkCueLogic.test.mjs` gives 24 tests, 24 pass, 0 fail.
 API names checked in Support/StudioLib.d.ts and the InteractionKit and UIKit package source: isManipulating, setNewInteractable, setCanTranslate, onManipulationStart/End, getInvertedWorldTransform, Transform.back, positionEffect, Button.onTriggerUp all exist.
