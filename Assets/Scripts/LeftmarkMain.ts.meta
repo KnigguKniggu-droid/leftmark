@@ -126,4 +126,4 @@
     - '// @ui {"widget":"group_end"}'
     - // @input bool logEvents = true
     - '// @input float firstRunDistanceCm = 70 {"hint":"First-run setup (no marks at start): panel centre distance ahead of the head, horizontal, cm"}'
-    - '// @input float firstRunDropCm = 15 {"hint":"First-run setup: panel centre below eye level, cm"}'
+    - '// @input float firstRunDropCm = 9 {"hint":"First-run setup: panel centre below eye level, cm"}'

@@ -87,7 +87,7 @@
     - // @input float glowBoost = 2
     - // @input float idleIntensity = 0.45
     - // @input float hoverIntensity = 0.75
-    - '// @input float arrivalRippleDeg = 30 {"hint":"During a cue the ripple plays once when the mark first comes within this angle of the look (deg)."}'
+    - '// @input float arrivalRippleDeg = 20 {"hint":"During a cue the ripple plays once when the mark first comes within this angle of the look (deg)."}'
     - // @input bool debugColliders
     - '// @input bool settleOnSurface = true {"hint":"A dropped or added mark settles onto the real surface under it (world hit test)."}'
     - '// @input bool standInFallback = true {"hint":"Lens Studio only, Sunlit Room only: stand-in furniture list when the hit test finds nothing."}'
