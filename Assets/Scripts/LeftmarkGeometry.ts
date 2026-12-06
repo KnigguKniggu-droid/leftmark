@@ -177,6 +177,19 @@ export function beadTrailDistanceCm(headDistanceCm: number, k: number, gapCm: nu
   return d > 0 ? d : -1
 }
 
+/** Past this angle to the right of the view centre the panel no longer fits on the mark's right. */
+const PANEL_FLIP_DEG = 3
+
+/**
+ * Side of the mark for the setup panel: 1 = the wearer's right, -1 = the wearer's left.
+ * On the right by default. Left when the mark itself is right of the view centre, so the whole
+ * panel (far edge about 12 degrees from the mark) stays inside the view. right = the head's right.
+ */
+export function setupPanelSide(head: Vec3, right: Vec3, mark: Vec3): number {
+  const d = sub(mark, head)
+  return dot(d, right) > Math.sqrt(dot(d, d)) * Math.sin(PANEL_FLIP_DEG / RAD2DEG) ? -1 : 1
+}
+
 /** Off the look direction by more than this (horizontal) the first-run panel is outside the view. */
 const PANEL_RECALL_DEG = 25
 /** Nearer than this it is too close to read; farther than this it is out of easy reach. */

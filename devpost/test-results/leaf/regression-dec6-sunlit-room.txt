@@ -332,3 +332,15 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 15:13:38.302  OK 10c turned back: the panel is in front again
 15:13:39.403  OK 10f Done with zero marks and setup closed opens first-run setup (no empty Lens)
 15:13:39.405  [ 17.991s]PASSED: c10-device-start
+
+# Step 12 (setup panel opens on the side that keeps it in view; mug moved clear of mark A to (73, -96, -3)), 2026-12-06 15:32 to 15:36
+# Live check after the LEAF runs, pointer input injected into Preview 1, camera (0,0,-97) facing mark A, no test setting: mark A dragged about 6 degrees right of the view centre; the whole panel opened on its left, inside the view. A click on Done closed the panel about 0.5 s after the last drop settled.
+
+15:32:57.530  [ 18.650s]PASSED: c5-placing
+15:33:08.765  [  9.772s]PASSED: c1-all-well
+15:33:22.604  [ 12.254s]PASSED: c2-cue
+15:33:28.661  OK C3 cleared within 0.5 s (brief, no tolerance): 0.399 s
+15:33:29.700  [  5.323s]PASSED: c3-clear
+15:34:09.910  [ 38.697s]PASSED: c4-silent
+15:34:22.513  [ 11.042s]PASSED: c6-fading
+15:34:42.292  [ 18.049s]PASSED: c10-device-start

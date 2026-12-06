@@ -26,7 +26,7 @@
 
 import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer} from "./LeftmarkCueLogic"
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
-import {PanelRecall} from "./LeftmarkGeometry"
+import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
 import {LeftmarkMarkController} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
@@ -301,8 +301,9 @@ export class LeftmarkMain extends BaseScriptComponent {
     const base = this.markController.getMarkBase(id)
     if (!base) return
     this.activeMarkId = id
-    if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos())
-    else this.setupUI.showSetup(base, this.headWorldPos())
+    const side = this.lastHead ? setupPanelSide(this.lastHead.pos, this.lastHead.right, base) : 1
+    if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos(), side)
+    else this.setupUI.showSetup(base, this.headWorldPos(), side)
     this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
   }
 

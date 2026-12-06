@@ -10,7 +10,7 @@ import {fileURLToPath} from "node:url"
 const here = dirname(fileURLToPath(import.meta.url))
 const src = process.env.LEFTMARK_GEOMETRY || join(here, "..", "Assets", "Scripts", "LeftmarkGeometry.ts")
 const js = stripTypeScriptTypes(readFileSync(src, "utf8"), {mode: "strip"})
-const {PanelRecall, panelIsOut} = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"))
+const {PanelRecall, panelIsOut, setupPanelSide} = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"))
 
 const HEAD = {x: 14, y: -21, z: -90}
 const dir = (yawDeg, pitchDeg = 0) => {
@@ -79,4 +79,45 @@ test("bad values never recall and never throw", () => {
     assert.equal(r.update(1 / 30, HEAD, {x: 0, y: -1, z: 0}, panelAt(0, 70)), false)
     assert.equal(r.update(NaN, HEAD, dir(90), panelAt(0, 70)), false)
   }
+})
+
+// ---- Setup panel side (LeftmarkSetupUI.place: 12k right, 4k toward the wearer, 16k wide, k = distance to base / 100) ----
+/** Largest horizontal view angle of the panel's two edges, camera at the origin, facing -z, pitched down. */
+function panelEdgeDeg(markDeg, dist, pitchDownDeg, side) {
+  const p = (pitchDownDeg * Math.PI) / 180
+  const lat = dist * Math.tan((markDeg * Math.PI) / 180)
+  const mark = {x: lat, y: -dist * Math.sin(p), z: -dist * Math.cos(p)}
+  const base = {x: mark.x, y: mark.y - 15, z: mark.z}
+  const s = side ?? setupPanelSide({x: 0, y: 0, z: 0}, {x: 1, y: 0, z: 0}, base)
+  const k = Math.min(200, Math.max(40, Math.hypot(base.x, base.y, base.z))) / 100
+  const h = Math.hypot(mark.x, mark.z)
+  const to = {x: -mark.x / h, z: -mark.z / h}
+  const right = {x: to.z, z: -to.x}
+  const c = {x: mark.x + right.x * 12 * k * s + to.x * 4 * k, z: mark.z + right.z * 12 * k * s + to.z * 4 * k}
+  const ch = Math.hypot(c.x, c.z)
+  const along = {x: -c.z / ch, z: c.x / ch}
+  let worst = 0
+  for (const e of [-8 * k, 8 * k]) {
+    const q = {x: c.x + along.x * e, z: c.z + along.z * e}
+    const depth = -q.z * Math.cos(p) - mark.y * Math.sin(p)
+    worst = Math.max(worst, (Math.abs(Math.atan2(q.x, depth)) * 180) / Math.PI)
+  }
+  return worst
+}
+
+test("setup panel: right of the mark up to 3 degrees right of centre, then left", () => {
+  const side = (a) => setupPanelSide({x: 0, y: 0, z: 0}, {x: 1, y: 0, z: 0}, {x: Math.sin((a * Math.PI) / 180), y: 0, z: -Math.cos((a * Math.PI) / 180)})
+  for (let a = -90; a <= 90; a++) if (a !== 3) assert.equal(side(a), a > 3 ? -1 : 1, `mark ${a}`)
+  assert.equal(setupPanelSide({x: 0, y: 0, z: 0}, {x: 1, y: 0, z: 0}, {x: NaN, y: 0, z: 0}), 1)
+})
+
+test("setup panel: both edges stay inside the 18.5 degree half-view for every mark in view", () => {
+  for (const dist of [60, 100, 145, 200]) for (const pitch of [0, 15, 35]) for (let a = -18; a <= 18; a++) {
+    const w = panelEdgeDeg(a, dist, pitch)
+    assert.ok(w < 18.5, `mark ${a} deg, ${dist} cm, pitch ${pitch}: edge ${w.toFixed(1)}`)
+  }
+})
+
+test("setup panel: always on the right (the old rule) left the view from a mark 8 degrees right of centre", () => {
+  assert.ok(panelEdgeDeg(8, 145, 34, 1) > 18.5)
 })

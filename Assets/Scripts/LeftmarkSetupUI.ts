@@ -135,19 +135,20 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   // ===================== Public API (ui_api, exact signatures) =====================
 
-  public showSetup(anchorWorldPos: vec3, faceTowardWorldPos: vec3): void {
+  /** side: 1 = panel on the wearer's right of the mark, -1 = on the left (setupPanelSide). */
+  public showSetup(anchorWorldPos: vec3, faceTowardWorldPos: vec3, side: number = 1): void {
     if (!this.sceneObject.enabled) {
       print("LeftmarkSetupUI: root was disabled; enabling it (author the root enabled).")
       this.sceneObject.enabled = true
     }
     this.build()
-    this.place(anchorWorldPos, faceTowardWorldPos)
+    this.place(anchorWorldPos, faceTowardWorldPos, side)
     this.visible = true
     this.applyVisibility()
   }
 
-  public moveTo(anchorWorldPos: vec3, faceTowardWorldPos: vec3): void {
-    this.place(anchorWorldPos, faceTowardWorldPos)
+  public moveTo(anchorWorldPos: vec3, faceTowardWorldPos: vec3, side: number = 1): void {
+    this.place(anchorWorldPos, faceTowardWorldPos, side)
   }
 
   public hideSetup(): void {
@@ -398,7 +399,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     }
   }
 
-  private place(markWorldPos: vec3, faceTowardWorldPos: vec3): void {
+  private place(markWorldPos: vec3, faceTowardWorldPos: vec3, side: number): void {
     // Horizontal direction from the mark toward the wearer.
     let toWearer = new vec3(faceTowardWorldPos.x - markWorldPos.x, 0, faceTowardWorldPos.z - markWorldPos.z)
     if (toWearer.length < 0.001) {
@@ -417,7 +418,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos
-      .add(right.uniformScale(this.num(this.refRightCm, 12) * k))
+      .add(right.uniformScale(this.num(this.refRightCm, 12) * k * side))
       .add(vec3.up().uniformScale(this.num(this.panelUpCm, 15)))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 

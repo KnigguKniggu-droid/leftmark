@@ -3044,7 +3044,7 @@
   Enabled: true
   Layers: 1
   LocalTransform: !<TransformEntity>
-    Position: {x: 75.000000, y: -96.000000, z: -10.000000}
+    Position: {x: 73.000000, y: -96.000000, z: -3.000000}
     Rotation: {x: 0.000000, y: 0.000000, z: 0.000000}
     Scale: {x: 1.000000, y: 1.000000, z: 1.000000}
     HasSegmentScaleCompensation: false
