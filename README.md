@@ -14,27 +14,30 @@ Someone stands at a sideboard and looks for their mug. Their head stays on the r
 - **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
 - **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
-- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second.
+- **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.415 to 0.444 s).
 - **Silent on purpose.** Turn right to talk to someone, walk away, or keep moving: no cue.
-- **Set up by a carer.** Pinch and drag a mark to the left edge of a task. "Add mark" makes another one (four at most). "Done" ends setup; it also ends by itself after 10 s without a touch. Two marks are placed by default, so the first run needs no setup.
-- **Steps back.** After three looks in a row that needed no cue, the wait doubles (10, 20, 40 s). After a cue was needed, it halves.
+- **Set up by a carer.** Pinch and drag a mark to the left edge of a task. "Add mark" makes another one (four at most). "Done" ends setup; it also ends by itself after 10 s without a touch. Two marks are placed by default in the preview room, so the first run there needs no setup. In a real home a carer places them.
+- **Backs off.** After three looks in a row that needed no cue, the wait doubles (10, 20, 40 s). After a cue was needed, it halves.
 
 ## Why glasses
 The only input the cue needs is where the head points, and the glasses already know it. The mark stands on the real left edge of the task. Both hands stay free to reach and eat. A phone cannot know where the head points. Tape on the table cannot tell when the person stopped looking.
 
 ## Where the idea comes from
-Leftmark puts two published rehabilitation practices on glasses. It does not add a new therapy.
-- **The lighthouse strategy**: the patient is taught to turn the head fully to the left, like a lighthouse beam. Niemeier, Cifu and Kishore, *Topics in Stroke Rehabilitation* 2001;8(2):10-18 (ten treated patients against wait-list controls).
+Leftmark borrows the idea of two published rehabilitation practices. It is not a therapy.
+- **The lighthouse strategy**: patients are cued to imagine being a lighthouse and to turn the head left and right during tasks (a visual imagery cue). Niemeier, Cifu and Kishore, *Topics in Stroke Rehabilitation* 2001;8(2):10-18 (ten treated patients against wait-list controls; PubMed 14523742).
 - **Anchoring**: a bright line or tape at the left edge of the task, which the person finds first (described in therapy guides).
-- Spatial neglect follows roughly 3 in 10 strokes (systematic review of 6,324 patients, PubMed 33538488).
+- Spatial neglect follows roughly 3 in 10 strokes on one side of the brain: 38% after right-brain damage, 18% after left-brain damage (systematic review of 41 studies and 6,324 patients: Esposito, Shekhtman and Chen 2021, PubMed 33246185).
 
 ## Limits (read this)
 - Built from published practice. **Not tested with patients. It claims no benefit.** A Cochrane review found that no rehabilitation approach for neglect is supported or refuted by current trial evidence, and rates that evidence as very low certainty (PMC8247630).
 - Not a medical device. It does not detect, diagnose, treat or reduce neglect, and it does not prevent falls.
-- It reads head position and head direction only. It has no eye tracking: a glance with the eyes alone does not count. It recognises no object and no person and records nothing.
-- N (10 s), the 10 degree look rule, the task zone and the fading steps are placeholders. No published value exists for them.
-- Fit: mild to moderate neglect of near space, in a person who was taught the head-turn strategy. It cannot help neglect of the body's own left side, or severe neglect with no awareness of the problem.
+- It reads head position and head direction only. It has no eye tracking: a glance with the eyes alone does not count. It recognises no object and no person and records nothing. It does not check the head-tracking state.
+- N (10 s), the 10 degree look rule, the task zone and the wait changes (10, 20, 40 s) are placeholders. No published value exists for them.
+- Designed for: mild to moderate neglect of near space, in a person who was taught the head-turn strategy. Not designed for neglect of the body's own left side or for severe neglect with no awareness of the problem.
 - Everything was built and shown in Lens Studio's preview. No SPECS device was used. The preview room stands in for a home; a mug (on the sideboard) and a place setting (on the coffee table) are added stand-in objects. Marks last one session.
+- The chime's side is a stereo gain computed by the Lens. It was measured in a recording of the preview. How it sounds on the glasses' own speakers is not known. The bead and the glow carry the cue if the chime is not heard.
+- Frame rate was not measured, in the preview or on glasses.
+- The setup panel's text has no backing. On a bright wall it may be hard to read. Not tested on glasses.
 - Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is 66 cm above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
 - I have no clinical training. [FILL or delete: one line about who made this]
 
@@ -42,8 +45,8 @@ Leftmark puts two published rehabilitation practices on glasses. It does not add
 1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long". [FILL: remove this line if `Plugins/` leaves the repo]
 2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue.
 3. Controls: WASD to move, Q and E to go down and up, right-drag (or hold Shift) to look around. A click is a pinch.
-4. Sideboard moment: walk forward about 100 cm (to about z -90), turn around to face the sideboard, and face the laptop. Stay still. The mark is at the left end, out of view. To show "Add mark", press it from this pose, not from the start pose. [FILL: confirm the pose after the hand walk]
-5. Coffee-table moment: move the camera to about x 24, y -66, z -190 (seated on the sofa, facing -z, about 78 cm above the table top) and face the place setting. Hold Q to go down. The mark stands to the left of the setting. [FILL: confirm after the hand walk]
+4. Sideboard moment: walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (a level gaze does not start the wait). Stay still. The mark is at the left end, out of view. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. [FILL: confirm by hand in the preview]
+5. Coffee-table moment: move the camera to about x 24, y -66, z -190 (seated on the sofa, facing -z, about 78 cm above the table top) and face the place setting. Hold Q to go down. The mark stands to the left of the setting. By the rule engine this pose gives the cue at 10.0 s. [FILL: confirm by hand in the preview]
 6. Tests of the rules, no Lens Studio needed (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`). 78 tests, 78 pass:
    `node --test tests/LeftmarkCueLogic.test.mjs tests/LeftmarkCueLogic.stress.test.mjs tests/LeftmarkStereoPan.test.mjs tests/LeftmarkSurfaceSnap.test.mjs tests/LeftmarkMarkSettler.test.mjs tests/LeftmarkMarkSettler.stress.test.mjs`
 
@@ -54,18 +57,18 @@ Each criterion comes from the brief. The column "How it was driven" says what mo
 |---|---|---|---|---|
 | 1 | All is well: regular looks give no cue | PASS. 4 looks in 9.5 s, no cue, chime, bead or glow | LEAF, head-pose override, **test N = 3 s** | `devpost/test-results/leaf/regression-after-fix3.txt`; newer run in Sunlit Room: `leaf/regression-dec6-sunlit-room.txt` |
 | 2 | Cue N s after the last look: chime, bead, glow | PASS. Cue at 2.99 s (test N 3 s); chimes at 0, 3, 6 s, then quiet. **At the demo N = 10 s: cue 9.98 s and 9.97 s after arming** | LEAF with pose override; the 10 s figures from the preview log with a still camera | same file; `devpost/test-results/preview-cue-timing.txt` |
-| 3 | Clear within 0.5 s of the head reaching the mark | PASS. **0.425 s** | LEAF, head-pose override | `regression-after-fix3.txt`; Dec 6 run: 0.444 s (`regression-dec6-sunlit-room.txt`) |
+| 3 | Clear within 0.5 s of the head reaching the mark | PASS. **0.425 s** | LEAF, head-pose override | `regression-after-fix3.txt`; Dec 6 runs: 0.444 s, 0.415 s and 0.426 s (`regression-dec6-sunlit-room.txt`) |
 | 4 | Silent on purpose: turned right, walked away, moving | PASS. No cue for 11 s, 9.5 s and 11 s; the count starts fresh on return | LEAF, head-pose override ("walked away" is a pose jump) | `regression-after-fix3.txt` |
 | 5 | Placing: drag a mark, it stays upright, the cue leads to the new spot, Add mark, one armed mark | PASS. Mark dragged 37.6 cm; Done 3.3 s later; cue on the moved mark; a look at the OLD spot did not clear it, a look at the new spot cleared it in 0.27 s | **LEAF's simulated hand: real pinch-drag and pinches on the buttons** | `regression-after-fix3.txt`, `leaf/c5-placing.txt`; Dec 6 run: 30.80 cm, Done 3.29 s, new spot cleared in 0.25 s (`regression-dec6-sunlit-room.txt`) |
 | 6 | Fading: after 3 unprompted looks the wait doubles | PASS. 10 -> 20 s (run at test N: 3 -> 6 s; no cue at 3.5 s, next cue at 6.00 s) | LEAF, head-pose override | `regression-after-fix3.txt` |
 
-- Node tests: 78 in 6 files, all pass (`devpost/test-results/node-cue-logic.txt`). They cover the rule engine with a simulated clock (including 200 random 3-minute sessions that keep every invariant), the chime pan law, and the surface settling.
+- Node tests: 78 in 6 files, all pass (`devpost/test-results/node-cue-logic.txt`). They cover the rule engine with a simulated clock (including 200 random 3-minute sessions that keep every invariant), the chime pan law, and the surface settling. The random-session test allows the clear 0.6 s (0.5 s plus one long frame); its worst case was 0.571 s.
 - LEAF cannot turn the wearer's head or shorten a wait. The Lens therefore publishes labelled test hooks (`global.leftmark`: head-pose override, test N). No test setting is on by default; the log prints `TEST SETTING ACTIVE` when the shortened wait is on. [FILL when the film exists: confirm that the film does not use them]
 - **Not proven by a test:** real head turns over the full 30 s; the coffee-table mark from the seated pose; placing with the mouse. A person walked the preview for these: [FILL: what was seen, or "not done"]. The surface settling was run in the preview only.
 
 ### The chime's side, measured
 A sound cue cannot be seen in a screen recording, so it was recorded and measured (`devpost/test-results/audio/chime-left-right.txt`).
-- Lens Studio's built-in spatial audio gave identical left and right channels in the preview (0.0 dB difference for a source 67 degrees to either side), with a listener made by script and with one authored in the scene.
+- Lens Studio's built-in spatial audio gave identical left and right channels in the preview (0.0 dB difference for a source 67 degrees to either side, with a listener authored in the scene; the same for a source 83 degrees to the side with a listener made by script).
 - The Lens therefore pans the chime itself from the head-relative direction (equal-power law, unit-tested). Measured: a mark 67 degrees to one side is **18.4 dB louder in that ear**, a point straight ahead is centred, and the two channels start with no measurable offset.
 - Not measured on glasses.
 
@@ -73,7 +76,7 @@ A sound cue cannot be seen in a screen recording, so it was recorded and measure
 1. **Plan.** The hackathon's `plan-lens` skill produced `devpost/design-brief.md` before any build. The brief does the geometry first: a mark must sit at least 20 degrees left of where the wearer looks during the task, so it starts outside the view; a plate rim or a page margin fails that rule and is not used.
 2. **Build.** Claude Code with Snap's CLAD plugin and the Lens Studio MCP built the scene and scripts in Lens Studio 5.25.1. Decisions are logged in [`devpost/build-log.md`](devpost/build-log.md).
 3. **Rule engine.** All timing and gating rules live in one file with no Lens Studio types (`Assets/Scripts/LeftmarkCueLogic.ts`), so they run under plain Node with a simulated clock. The side of the mark is derived from the head's own right vector, not from an assumed handedness.
-4. **Check.** Node tests, LEAF scenarios, an independent code review (`devpost/test-results/code-review.md`, 7 findings: 6 fixed, 1 kept on purpose because LEAF drives the Lens through the test hooks), a measured recording of the chime, then a person walking the preview. Three fixes that checking forced: the clear took 0.510 s against a 0.5 s limit, so the look dwell and fade were shortened (now 0.425 s); the chime had no side in a recording, so the Lens now pans it; a level gaze from standing height fell outside the "at the task" zone and paused the timer, so the zone's up-down limit went from 25 to 35 degrees. [FILL: fixes from the hand walk]
+4. **Check.** Node tests, LEAF scenarios, an independent code review (`devpost/test-results/code-review.md`, 7 findings: 6 fixed, 1 kept on purpose because LEAF drives the Lens through the test hooks), a measured recording of the chime, and a walk through the preview by a person [FILL: not done yet]. Three fixes that checking forced: the clear took 0.510 s against a 0.5 s limit, so the look dwell and fade were shortened (now 0.425 s); the chime had no side in a recording, so the Lens now pans it; a level gaze from standing height fell outside the "at the task" zone and paused the timer, so the zone's up-down limit went from 25 to 35 degrees. [FILL: fixes from the hand walk]
 
 ## Structure
 - `Assets/Scripts/` : `LeftmarkCueLogic.ts` (rules), `LeftmarkGeometry.ts` (math), `LeftmarkMain.ts` (per-frame wiring), `LeftmarkMarkController.ts` (marks, drag, glow), `LeftmarkCueView.ts` (bead), `LeftmarkAudioController.ts` (chime), `LeftmarkStereoPan.ts` (pan law), `LeftmarkSetupUI.ts` (Add mark, Done), `LeftmarkHeadSource.ts` (head pose), `LeftmarkSceneContracts.ts` (calibrated poses, shared constants), `LeftmarkMarkSettler.ts` + `LeftmarkSurfaceProbe.ts` + `LeftmarkSurfaceSnap.ts` (a dropped or added mark settles onto the surface under it), `LeftmarkTestHooks.ts` (labelled test hooks).
