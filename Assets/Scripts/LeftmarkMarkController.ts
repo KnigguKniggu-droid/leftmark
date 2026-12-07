@@ -36,6 +36,7 @@ import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interact
 import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import type {MarkSample} from "./LeftmarkCueLogic"
+import type {PlacedMark} from "./LeftmarkMarkKeeper"
 import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG, SCENE_NAMES} from "./LeftmarkSceneContracts"
 import {MarkSettler} from "./LeftmarkMarkSettler"
 import {GrabGuard} from "./LeftmarkGrabGuard"
@@ -174,10 +175,15 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
+  /** True on glasses, and in Lens Studio with simulateDevice on. */
+  isDeviceStart(): boolean {
+    return !global.deviceInfoSystem.isEditor() || this.simulateDevice
+  }
+
   /** Preset marks A and B only in Lens Studio (simulateDevice off), or when forced on a device. One log line. */
   private createPresetMarksIfWanted(): void {
     const editor = global.deviceInfoSystem.isEditor()
-    const deviceStart = !editor || this.simulateDevice
+    const deviceStart = this.isDeviceStart()
     const where = editor ? "simulateDevice on" : "glasses"
     if (deviceStart) this.hideStandIns(where)
     if (deviceStart && !this.presetMarksOnDevice) {
@@ -335,6 +341,21 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   getActiveMarkId(): string | null {
     return this.activeId
+  }
+
+  /** A mark from an earlier session is back at its place. False when the limit is reached. */
+  restoreMark(id: string, base: vec3, upright: boolean, lengthCm: number): boolean {
+    if (this.find(id) || this.marks.length >= MAX_MARKS) return false
+    this.createMark(id, base, upright, lengthCm)
+    return true
+  }
+
+  /** Every mark with the place where it stands (or will stand after settling), for saving. */
+  getPlacedMarks(): PlacedMark[] {
+    return this.marks.map((m) => {
+      const b = this.getMarkBase(m.id) as vec3
+      return {id: m.id, pos: {x: b.x, y: b.y, z: b.z}, lengthCm: m.lengthCm, upright: m.upright}
+    })
   }
 
   /** Carer's Remove button. False when there is no such mark or a hand still holds it. */

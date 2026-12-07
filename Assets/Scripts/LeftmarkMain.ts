@@ -34,6 +34,7 @@ import {LeftmarkCueView} from "./LeftmarkCueView"
 import {LeftmarkAudioController} from "./LeftmarkAudioController"
 import {LeftmarkSetupUI} from "./LeftmarkSetupUI"
 import {PointerGuard} from "./LeftmarkPointerGuard"
+import {Remember} from "./LeftmarkRemember"
 import {LeftmarkTestHooks} from "./LeftmarkTestHooks"
 import type {LeftmarkReadout} from "./LeftmarkTestHooks"
 import {LOG_TAG} from "./LeftmarkSceneContracts"
@@ -144,6 +145,8 @@ export class LeftmarkMain extends BaseScriptComponent {
   /** Centre of the first-run panel; it comes back to the wearer when it is left behind. */
   private firstRunCentre: vec3 = vec3.zero()
   private panelRecall = new PanelRecall()
+  /** Only for a start as on glasses: the carer's wait and marks from the last session. */
+  private remember: Remember | null = null
 
   onAwake(): void {
     if (
@@ -216,7 +219,13 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.showWait()
     this.head.logBasisOnce()
     // MarkController made (or skipped) the preset marks in its onAwake.
-    this.firstRunPending = this.markController.getMarkIds().length === 0
+    if (this.markController.isDeviceStart()) {
+      this.remember = new Remember(this.markController, () => this.onSavedMarkFound(), () => this.openFirstRunIfEmpty())
+      if (this.remember.waitS !== null) this.engine.setBaseN(this.remember.waitS)
+    }
+    const searching = !!this.remember && this.remember.isSearching()
+    this.firstRunPending = this.markController.getMarkIds().length === 0 && !searching
+    this.showWait()
     print(LOG_TAG + " Main: started. N = " + this.engine.getEffectiveN() + " s (demo value).")
     this.started = true
   }
@@ -235,10 +244,11 @@ export class LeftmarkMain extends BaseScriptComponent {
     } else if (this.firstRun && this.setupActive && this.panelRecall.update(getDeltaTime(), head.pos, head.dir, this.firstRunCentre)) {
       this.openFirstRunSetup()
     }
+    if (this.remember) this.remember.update(getDeltaTime())
     const marks = this.markController.getMarkSamples()
     const held = this.markController.isDragging()
     // An empty setup never closes by itself: with no mark there is nothing to grab to reopen it.
-    const holdOpen = held || marks.length === 0
+    const holdOpen = held || (marks.length === 0 && !this.hasMarksElsewhere())
     if (this.setupActive && this.setupIdle.update(getDeltaTime(), holdOpen)) this.endSetup(true)
     const paused = this.setupActive || held
     this.pointerGuard.update(paused)
@@ -321,13 +331,14 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.setupUI.setNLabel(testN !== null ? this.engine.getEffectiveN() : this.engine.getState().baseN, testN !== null)
   }
 
-  /** Wait button: one wait for the wearer (not one per mark), kept until the Lens restarts. */
+  /** Wait button: one wait for the wearer (not one per mark). */
   private nextWait(): void {
     this.audio.playClick()
     this.setupIdle.touch()
     const n = nextWait(this.engine.getState().baseN)
     const evs = this.engine.setBaseN(n)
     for (let i = 0; i < evs.length; i++) this.route(evs[i])
+    if (this.remember) this.remember.saveWait(n)
     print(LOG_TAG + " wait set by the carer: " + n + " s")
   }
 
@@ -380,12 +391,28 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.activeMarkId = null
     this.setupUI.setRemoveEnabled(false)
     print(LOG_TAG + " mark " + id + " removed by the carer, marks left: " + this.markController.getMarkIds().length)
-    if (this.markController.getMarkIds().length === 0) this.openFirstRunSetup()
+    if (this.markController.getMarkIds().length === 0) {
+      if (this.remember) this.remember.saveMarksSoon()
+      this.openFirstRunSetup()
+    }
+  }
+
+  /** Saved marks that stand in another room: an empty setup panel may close here. */
+  private hasMarksElsewhere(): boolean {
+    return !!this.remember && this.remember.hasMarksElsewhere()
+  }
+
+  private onSavedMarkFound(): void {
+    if (this.firstRun) this.endSetup(true)
+  }
+
+  private openFirstRunIfEmpty(): void {
+    this.firstRunPending = this.markController.getMarkIds().length === 0
   }
 
   /** Done button, LEAF done(), or the idle timeout (auto = true, no click sound). Same path. */
   private endSetup(auto: boolean = false): void {
-    if (this.markController.getMarkIds().length === 0) {
+    if (this.markController.getMarkIds().length === 0 && !this.hasMarksElsewhere()) {
       // With no mark no cue can run and nothing exists to grab to reopen setup, so setup
       // stays open with the hint (closing it would leave an empty Lens until a restart).
       if (!auto) this.audio.playClick()
@@ -397,6 +424,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     if (!auto) this.audio.playClick()
     else print(LOG_TAG + " setup ended by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle")
     this.firstRun = false
+    if (this.remember) this.remember.saveMarksSoon()
     this.setupIdle.stop()
     this.setupUI.hideSetup()
     this.setupActive = false
