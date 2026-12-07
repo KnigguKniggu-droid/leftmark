@@ -271,7 +271,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     // One update per head sample. Cut into pieces, a slow frame made a walking wearer look still.
     const events = this.engine.update(Math.min(getDeltaTime(), MAX_FRAME_S), head, marks, paused)
     for (let i = 0; i < events.length; i++) this.route(events[i])
-    if (this.litSide) this.litSide.update(getDeltaTime())
+    if (this.litSide) this.litSide.update(Math.min(getDeltaTime(), MAX_FRAME_S))
     // During an active cue ONLY: the mark core brightens as the head turns toward it.
     const st = this.engine.getState()
     if (st.cueActive && st.armedMarkId) this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)

@@ -21,3 +21,24 @@
 09:58:25.731 C10 PASS
 09:58:47.717 C1 START all is well (driven by: head pose override; TEST N = 3 s)
 09:58:57.249 C1 PASS
+
+# One line changed after the film takes (the light uses the engine's frame-time cap): all nine scenarios again
+11:13:01.847 C2 START cue (driven by: head pose override; TEST N = 3 s)
+11:13:05.346 OK C2 lines of light on the surface left of the gaze 0.46 s after the cue start
+11:13:13.907 C2 chime times (s after cue start, frame-sampled): 0.00, 3.02, 6.02; cue ended after 9.02 s
+11:13:14.040 C2 PASS
+11:13:16.132 C3 START clear (driven by: head pose override; TEST N = 3 s)
+11:13:20.047 C3 all cue output gone 0.418 s after the head turned to the mark (frame-sampled)
+11:13:21.082 C3 PASS
+11:13:23.292 C4 START silent on purpose (driven by: head pose override; TEST N = 3 s; hold >= 3 x N and > pauseResetS 10 s where it applies)
+11:14:01.720 C4 PASS
+11:14:03.873 C5 START placing (driven by: LEAF right-hand pinch drag + pinch triggers)
+11:14:22.750 C5 PASS
+11:14:25.290 C6 START fading (driven by: head pose override; TEST N = 3 s; effective N = testN x fadedN / 10)
+11:14:37.385 C6 PASS
+11:14:39.751 C7 START wait (driven by: LEAF right-hand drag and pinches; head pose override)
+11:15:04.399 C7 PASS
+11:15:06.706 C8 START remove (driven by: LEAF right-hand drags and pinches; head pose override)
+11:15:22.041 C8 PASS
+11:15:24.164 C10 START device start (driven by: first-run hooks removeAllMarks/openFirstRunSetup + addMark/done; head pose override)
+11:15:51.917 C10 PASS
