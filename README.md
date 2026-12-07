@@ -49,7 +49,7 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is too far above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
 
 ## Run it
-1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
+1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark` (on Windows keep the folder path under 60 characters).** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
 2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue. Refresh the preview before you try the Lens by hand, above all after a LEAF run: it starts again at 10 s.
 3. Controls: hold the right mouse button, then WASD to move and Q and E to go down and up; drag with it held to look around. A left click is a pinch. (Keys without the right button did not move the preview in our check on Dec 6.)
 4. Sideboard moment (mark A): walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (from standing height a level gaze may not start the wait). Stay still. The mark is at the left end, out of view. **Expect:** after about 10 s a chime on the left, a bead that slides left, and a glow on the mark. Turn left until the mark is in the middle of the view: all of it stops. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. In evening film take 1 the cue came 11.7 s after the walk into range (19:27:34.8 to 19:27:46.5 in `devpost/test-results/film-takes-log.txt`): the wait starts when the head is still.
@@ -57,7 +57,7 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 6. Optional, no Lens Studio needed: tests of the rules, `npm test` (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`; nothing to install). 195 tests, 192 pass, 3 skipped on purpose (about 20 s).
 
 ## Done criteria and results
-Each criterion comes from the brief. The column "How it was driven" says what moved the wearer in the test: a real simulated hand, or a labelled test hook.
+Each criterion comes from the brief. The column "How it was driven" says what moved the wearer in the test: a real simulated hand, or a labelled test hook. Evidence files named without `devpost/` are in `devpost/test-results/leaf/`.
 
 | # | Criterion | Result | How it was driven | Evidence |
 |---|---|---|---|---|
