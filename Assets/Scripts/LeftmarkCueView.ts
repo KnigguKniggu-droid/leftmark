@@ -42,7 +42,7 @@ export class LeftmarkCueView extends BaseScriptComponent {
   accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1.0);
 
   @input
-  beadSizeCm: number = 2.5;
+  beadSizeCm: number = 3.5;
 
   @input
   beadTravelS: number = 0.8;

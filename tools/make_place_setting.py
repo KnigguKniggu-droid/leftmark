@@ -1,7 +1,8 @@
 """Writes Assets/GeneratedMeshes/StandInPlaceSetting.glb: a smooth plate, mat, fork, knife and low cup.
 
 Replaces the first version, a voxel mesh with 0.5 cm blocks that looked pixelated up close.
-Same outer size (46 x 3 x 34 cm), node, mesh and material names and colours, so the scene link stays.
+Same outer size (46 x 3 x 34 cm), node, mesh and material names, so the scene link stays.
+The plate and mat are dark on purpose: stand-ins add light to the room, and the cue bead must show on them.
 Python standard library only. Run from the project root: python tools/make_place_setting.py
 """
 import json, math, struct
@@ -69,7 +70,7 @@ steel.slab(rounded(-0.168, -0.157, -0.110, -0.010, 0.005), 0.0052, 0.0085)
 steel.slab(rounded(-0.172, -0.157, -0.016, 0.100, 0.007), 0.0052, 0.0075)
 cup.lathe(-0.1825, 0.1275, [(0.0005, 0.0052), (0.024, 0.0052), (0.0325, 0.030), (0.030, 0.030), (0.022, 0.009), (0.0005, 0.009)])
 
-PARTS = [("Voxel_mat_grey", mat, (0.18, 0.18, 0.18)), ("Voxel_plate_warm", plate, (0.42, 0.40, 0.37)),
+PARTS = [("Voxel_mat_grey", mat, (0.024, 0.027, 0.03)), ("Voxel_plate_warm", plate, (0.085, 0.09, 0.095)),
          ("Voxel_steel_mid", steel, (0.10, 0.10, 0.11)), ("Voxel_cup_sage", cup, (0.17, 0.24, 0.17))]
 
 blob, views, accessors, prims, materials = b"", [], [], [], []
