@@ -1,6 +1,8 @@
 # LEAF results: Leftmark (Lens Studio preview)
 
-Latest full run: 2026-12-06, 19:08 to 19:11 CST, evening build: c1 to c7 and c10 all PASSED, clear 0.423 s (`regression-dec6-sunlit-room.txt`, section "Step 15"). The run before it, 18:43 to 18:48: all PASSED, clear 0.419 to 0.421 s ("Step 14").
+Latest full run: 2026-12-07, 00:00 to 00:03 CST, frozen build: all nine scenarios (c1 to c8 and c10) PASSED, clear 0.408 s (`regression-dec6-sunlit-room.txt`, section "Step 16", run 4). Run 3, 23:47 to 23:50: all PASSED, clear 0.409 s. In run 2 (23:27 to 23:30) c6 failed once: the PC stalled and the scenario's own 1 s limit was too short; it is 3 s now.
+
+Run of 2026-12-06, 19:08 to 19:11 CST, evening build: c1 to c7 and c10 all PASSED, clear 0.423 s (`regression-dec6-sunlit-room.txt`, section "Step 15"). The run before it, 18:43 to 18:48: all PASSED, clear 0.419 to 0.421 s ("Step 14").
 - One failure before it, 18:17: c3-clear checked for the bead 0.858 s after the cue start, after its 0.8 s pulse (the PC was at 96 percent CPU; the check is meant to run at 0.6 s). The scenario now waits until bead and glow are on together. The 0.5 s limit is unchanged.
 - One c7 call timed out on the caller side before the scenario started; the rerun passed.
 - Every scenario now ends with the test setting off, no pose override and the engine at its start state.
@@ -15,7 +17,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`.
 - **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 run with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
 - The exact 10 s timing was measured separately, with the real preview camera and no test setting: `../preview-cue-timing-dec6.txt` (cue at +10.001 s, chimes at +0 / +3.0 / +6.0 s, quiet end at +9.0 s).
-- Node unit and stress tests: `../node-cue-logic.txt` (161 tests in 12 files: 158 pass, 0 fail, 3 skipped on purpose).
+- Node unit and stress tests: `../node-cue-logic.txt` (194 tests in 14 files: 191 pass, 0 fail, 3 skipped on purpose).
 
 | Criterion | Scenario file | Result (Dec 6) | Time | How it was driven |
 |---|---|---|---|---|
@@ -26,6 +28,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 | 4. Silent on purpose | `LeftmarkC4SilentScenario.ts` | PASSED | 38.72 s | Pose override. Turned right, walked away, small sway: no cue, chime or bead. |
 | 6. Fading (optional) | `LeftmarkC6FadingScenario.ts` | PASSED | 11.14 s | Pose override. After 3 unprompted looks the wait doubles. |
 | 7. The carer sets the wait (added Dec 6, evening) | `LeftmarkC7WaitScenario.ts` | PASSED (18:43 to 18:48 run) | 24.92 s | **Real hand input.** LEAF's simulated right hand drags `Mark_A`, pinches `WaitButton` six times and `DoneButton`. First a short pinch on `Mark_A`: setup stays closed and the mark goes back. Test setting OFF, real clock: cue at 5.01 s for a 5 s wait. |
+| 8. Remove (added Dec 6, late evening) | `LeftmarkC8RemoveScenario.ts` | PASSED (23:47 to 23:50 run) | 15.56 s | **Real hand input.** LEAF's simulated right hand drags a mark and pinches `RemoveButton`, `DoneButton` and `AddMarkButton`. Both marks removed, first-run setup opens, a new mark is added. |
 | Device start (added later, not a brief criterion) | `LeftmarkC10DeviceStartScenario.ts` | PASSED (15:13 run) | 17.99 s | Test hooks remove the marks and open first-run setup. Checks the hint, the panel place, and that setup stays open until a mark exists. Not run on glasses. |
 
 ## Criterion 5 sub-results (Dec 6 run)

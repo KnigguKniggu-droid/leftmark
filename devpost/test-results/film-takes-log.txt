@@ -47,6 +47,7 @@ These takes show the afternoon build: bead 2.5 cm, the block mug, the lighter pl
 15:54:20.911 event cueEnd:B:look
 
 # Evening takes: Lens log, 2026-12-06 19:27 to 19:31, build b739d0f, same room, same PC clock
+These takes show the three-button setup panel (no Remove button) and the older, paler dot.
 Driven by an agent's scripted mouse and key input, after two unrecorded rehearsals. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
 
 == Evening take 1, sideboard: cue and look; a look without a cue; turned right, silent; left the task and came back; cue and look

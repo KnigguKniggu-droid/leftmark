@@ -428,3 +428,120 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 19:10:40.822  OK C3 cleared within 0.5 s (brief, no tolerance): 0.423 s
 19:10:41.860  [  5.047s]PASSED: c3-clear
 19:10:56.485  [  9.777s]PASSED: c1-all-well
+
+# Step 16 (Remove button, memory, dot colour, swell; then review fixes; then two new cue rules), 2026-12-06 23:13 to 23:50
+# Run 1, 23:13 to 23:21, commit fb5dab5. Film cards rendered on the same PC during a part of it.
+
+23:14:14.272  [ 28.190s]PASSED: c10-device-start
+23:18:26.561  OK C8 start: marks A and B, setup closed
+23:18:29.044  OK 8a drag of mark A opened setup, markCount 2
+23:18:31.229  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+23:18:31.737  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+23:18:31.738  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+23:18:32.247  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+23:18:32.247  OK 8c mark B still there
+23:18:34.436  OK 8d Done closed setup, markCount 1
+23:18:37.065  OK 8e drag of mark B opened setup, markCount 1
+23:18:39.383  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+23:18:42.181  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+23:18:42.182  OK 8f RemoveButton takes a pinch again
+23:18:42.218  [ 16.278s]PASSED: c8-remove
+23:18:49.508  OK 5a mark A moved by the hand drag (39.97 cm >= 2 cm)
+23:18:56.366  OK 5c look at the new spot of A cleared the cue after 0.26 s
+23:19:05.799  [ 19.231s]PASSED: c5-placing
+23:19:33.070  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+23:19:33.077  [ 24.926s]PASSED: c7-wait
+23:19:45.702  [  9.828s]PASSED: c1-all-well
+23:19:51.448  OK C2 cue at 2.98 s = test N 3 +/- 0.5 s
+23:20:00.473  C2 chime times (s after cue start, frame-sampled): 0.00, 2.98, 5.96; cue ended after 9.00 s
+23:20:00.476  [ 12.337s]PASSED: c2-cue
+23:20:07.389  OK C3 cleared within 0.5 s (brief, no tolerance): 0.427 s
+23:20:08.420  [  5.053s]PASSED: c3-clear
+23:20:49.394  [ 38.789s]PASSED: c4-silent
+23:20:56.790  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+23:21:00.305  OK C6 no cue at the old N (3 s) + 0.5 s
+23:21:02.793  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+23:21:02.797  [ 11.176s]PASSED: c6-fading
+
+# Run 2, 23:27 to 23:30, after the review fixes. c6 failed: the PC stalled, and the scenario's own 1 s limit
+# ended in the frame in which the Lens counted the look (the Lens had doubled the wait). The limit is now 3 s.
+
+23:27:19.939  [ 15.844s]PASSED: c8-remove
+23:27:43.362  [ 19.080s]PASSED: c5-placing
+23:28:10.242  [ 24.940s]PASSED: c7-wait
+23:28:41.591  [ 28.105s]PASSED: c10-device-start
+23:28:55.517  [  9.810s]PASSED: c1-all-well
+23:29:13.192  [ 12.350s]PASSED: c2-cue
+23:29:20.262  OK C3 cleared within 0.5 s (brief, no tolerance): 0.411 s
+23:29:21.300  [  5.051s]PASSED: c3-clear
+23:30:02.167  [ 38.676s]PASSED: c4-silent
+23:30:13.511  FAIL timeout after 1 s waiting for: look latched on mark A
+23:30:13.520  [  6.708s]FAILED: c6-fading - Error: timeout after 1 s waiting for: look latched on mark A
+
+# Run 3, 23:47 to 23:50, with the two new rules: no cue while the head already turns to the mark; only a look
+# that rests for 0.5 s counts toward a longer wait. One c6 call right after the refresh timed out on the caller side.
+
+23:47:14.829  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+23:47:18.343  OK C6 no cue at the old N (3 s) + 0.5 s
+23:47:20.822  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+23:47:20.824  [ 12.357s]PASSED: c6-fading
+23:47:23.332  OK C8 start: marks A and B, setup closed
+23:47:25.795  OK 8a drag of mark A opened setup, markCount 2
+23:47:27.968  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+23:47:28.476  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+23:47:28.477  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+23:47:28.977  OK 8c markCount 1, setup still visible held for 0.5 s (22 frames)
+23:47:28.978  OK 8c mark B still there
+23:47:31.167  OK 8d Done closed setup, markCount 1
+23:47:33.600  OK 8e drag of mark B opened setup, markCount 1
+23:47:35.800  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+23:47:38.291  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+23:47:38.291  OK 8f RemoveButton takes a pinch again
+23:47:38.296  [ 15.562s]PASSED: c8-remove
+23:47:42.829  OK 5a mark A moved by the hand drag (42.10 cm >= 2 cm)
+23:47:49.678  OK 5c look at the new spot of A cleared the cue after 0.27 s
+23:47:59.122  [ 19.122s]PASSED: c5-placing
+23:48:25.715  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+23:48:25.722  [ 24.895s]PASSED: c7-wait
+23:48:55.525  [ 27.993s]PASSED: c10-device-start
+23:49:07.321  [  9.805s]PASSED: c1-all-well
+23:49:12.282  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+23:49:21.281  C2 chime times (s after cue start, frame-sampled): 0.00, 2.98, 5.98; cue ended after 8.98 s
+23:49:21.283  [ 12.276s]PASSED: c2-cue
+23:49:26.927  OK C3 cleared within 0.5 s (brief, no tolerance): 0.409 s
+23:49:27.966  [  5.000s]PASSED: c3-clear
+23:50:08.547  [ 38.695s]PASSED: c4-silent
+
+# Run 4, 2026-12-07 00:00 to 00:03, frozen build: the turn speed is now measured once per head sample (code review).
+# One c6 call right after the refresh timed out on the caller side; the rerun passed.
+
+00:00:01.362  OK 5a mark A moved by the hand drag (30.73 cm >= 2 cm)
+00:00:08.218  OK 5c look at the new spot of A cleared the cue after 0.26 s
+00:00:17.657  [ 19.202s]PASSED: c5-placing
+00:00:45.083  OK C7 real clock: cue at 5.04 s = chosen wait 5 +/- 0.5 s
+00:00:45.091  [ 24.916s]PASSED: c7-wait
+00:00:49.126  OK C8 start: marks A and B, setup closed
+00:00:51.574  OK 8a drag of mark A opened setup, markCount 2
+00:00:53.745  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+00:00:54.264  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+00:00:54.265  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+00:00:54.779  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+00:00:54.780  OK 8c mark B still there
+00:00:56.958  OK 8d Done closed setup, markCount 1
+00:00:59.393  OK 8e drag of mark B opened setup, markCount 1
+00:01:01.599  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+00:01:04.104  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+00:01:04.105  OK 8f RemoveButton takes a pinch again
+00:01:04.109  [ 15.590s]PASSED: c8-remove
+00:01:33.968  [ 28.020s]PASSED: c10-device-start
+00:01:45.840  [  9.803s]PASSED: c1-all-well
+00:01:51.141  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+00:02:00.149  C2 chime times (s after cue start, frame-sampled): 0.00, 3.01, 6.00; cue ended after 9.01 s
+00:02:00.151  [ 12.291s]PASSED: c2-cue
+00:02:07.443  OK C3 cleared within 0.5 s (brief, no tolerance): 0.408 s
+00:02:08.476  [  5.059s]PASSED: c3-clear
+00:02:50.284  [ 38.722s]PASSED: c4-silent
+00:03:01.949  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+00:03:05.454  OK C6 no cue at the old N (3 s) + 0.5 s
+00:03:07.944  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+00:03:07.946  [ 12.278s]PASSED: c6-fading

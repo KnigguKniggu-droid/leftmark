@@ -15,7 +15,7 @@ export class LeftmarkC6FadingScenario extends Scenario {
     const n0 = state().currentN
     for (let i = 0; i < 3; i++) {
       await sleep(1000)
-      await glanceAtA(0.6)
+      await glanceAtA(1.0)
       await waitFor((s) => s.lookingAtMark === false, 1, "look released")
       log("C6 look " + (i + 1) + " done: lookStreak=" + state().lookStreak + " currentN=" + state().currentN + " fadedN=" + state().fadedN)
     }

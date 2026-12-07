@@ -272,7 +272,7 @@ const soft = {lookDwell: null, walk: null} // LOOK-DWELL is recorded, not fatal:
 function runSession(spec) {
   soft.lookDwell = null
   soft.walk = null
-  const eng = new CueEngine()
+  const eng = new CueEngine(spec.cfg)
   const pose = compilePose(spec)
   const fr = rng(spec.frameSeed)
   const hold = CFG.lookHoldS
@@ -494,6 +494,8 @@ test("fuzz: LIVENESS, SAFETY, LOOK-DWELL, CLEAR, PAUSE over seeded random sessio
 /**
  * Same script at several frame rates: cue starts within one frame (of the slowest rate) of each other.
  * rates: fps list. noSubstep: feed one update per frame (engine alone) instead of Main's sub-stepping.
+ * The rule "no cue during a turn to the mark" is off here: when a wait ends in the frame in which a turn starts, two
+ * frame rates rightly decide differently. LeftmarkCueLogic.test.mjs tests that rule at 10, 30 and 60 fps.
  */
 function frameRateCheck(rates, noSubstep, sessions) {
   let compared = 0
@@ -501,7 +503,7 @@ function frameRateCheck(rates, noSubstep, sessions) {
   for (let k = 0; k < sessions; k++) {
     const base = makeSpec(BASE_SEED + 5000 + k, {spikes: false, noSubstep})
     const times = rates.map((fps) => {
-      const res = runSession({...base, fps})
+      const res = runSession({...base, fps, cfg: {turnToMarkDegS: Infinity}})
       assert.equal(res.fail, null, `seed ${base.seed} fps ${fps}: ${res.fail && res.fail.prop + " " + res.fail.msg}`)
       return res.cues
     })

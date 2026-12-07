@@ -286,6 +286,58 @@ test("C6 fading: 3 unprompted looks -> N 20; next cue after 20 s; a needed cue h
   assert.ok(ofType(evs, "nChanged").some((e) => e.n === 10))
 })
 
+test("fading: a sweep past the mark does not count; only a look that rests there for 0.5 s does", () => {
+  for (const [hold, n] of [[0.35, 10], [0.6, 20]]) {
+    const {eng, clock} = fresh()
+    for (let i = 0; i < 3; i++) {
+      run(eng, clock, 5, taskA, MARKS_A)
+      assert.equal(ofType(run(eng, clock, hold, markA, MARKS_A), "looked").length, 1, "both reset the count")
+    }
+    assert.equal(eng.getState().fadedN, n, "hold " + hold)
+  }
+})
+
+// ---------- a turn to the mark that is already under way ----------
+/** Yaw from the mark: `from` until t0, then a turn at degS until `to`. */
+const turning = (from, to, t0, degS) => (t) => {
+  const moved = Math.max(0, t - t0) * degS
+  return yawFromMark(A_HEAD, A_MARK, from + Math.sign(to - from) * Math.min(moved, Math.abs(to - from)))
+}
+const firstCue = (head, fps = 60) => {
+  const eng = new CueEngine()
+  const evs = []
+  for (let i = 1; i <= 14 * fps; i++) {
+    // As LeftmarkMain feeds it: one head sample per frame, sub-steps of at most 1/30 s.
+    for (let left = 1 / fps; left > 1e-9; left -= 1 / 30)
+      for (const e of eng.update(Math.min(left, 1 / 30), head(i / fps), MARKS_A)) evs.push({...e, t: i / fps})
+  }
+  return {cue: ofType(evs, "cueStart")[0]?.t ?? null, look: ofType(evs, "looked")[0] ?? null}
+}
+
+test("the wait ends during a turn to the mark: no cue, and the look counts as the wearer's own", () => {
+  for (const fps of [10, 15, 30, 60, 90])
+    for (const degS of [30, 60, 120, 240])
+      for (const to of [0, 8]) {
+        // The turn starts 0.2 s before the wait ends, or ends just after it.
+        const r = firstCue(turning(30, to, 9.8, degS), fps)
+        assert.equal(r.cue, null, `cue at ${r.cue}: ${degS} deg/s to ${to} deg, ${fps} fps`)
+        assert.equal(r.look.prompted, false)
+      }
+})
+
+test("a turn that stops short of the mark: the cue comes within half a second", () => {
+  const stop = 9.7 + 15 / 60
+  const r = firstCue(turning(40, 25, 9.9, 60))
+  assert.ok(r.cue > 10.05 && r.cue <= stop + 0.2 + 0.5, "cue at " + r.cue)
+})
+
+test("a slow drift, a turn away or a long turn cannot keep the cue back", () => {
+  assert.ok(Math.abs(firstCue(turning(60, 20, 5, 6)).cue - 10) < 0.1, "drift")
+  assert.ok(Math.abs(firstCue(turning(20, 60, 9.7, 60)).cue - 10) < 0.1, "turn away")
+  const long = firstCue(turning(74, 11, 9.5, 24)).cue
+  assert.ok(long > 10.9 && long < 11.1, "1 s at the most: " + long)
+})
+
 test("fading caps at 40 s and never drops below 10 s", () => {
   const {eng, clock} = fresh()
   for (let i = 0; i < 12; i++) {
