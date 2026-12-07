@@ -45,3 +45,82 @@ These takes show the afternoon build: bead 2.5 cm, the block mug, the lighter pl
 15:54:19.657 event chime:B
 15:54:20.911 event looked:B
 15:54:20.911 event cueEnd:B:look
+
+# Evening takes: Lens log, 2026-12-06 19:27 to 19:31, build b739d0f, same room, same PC clock
+Driven by an agent's scripted mouse and key input, after two unrecorded rehearsals. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
+
+== Evening take 1, sideboard: cue and look; a look without a cue; turned right, silent; left the task and came back; cue and look
+19:27:17.524 Main: started. N = 10 s (demo value).
+19:27:17.524 test setting off
+19:27:17.555 event armedChanged:B
+19:27:34.805 event armedChanged:A
+19:27:46.470 event cueStart:A
+19:27:46.470 event chime:A
+19:27:49.493 event chime:A
+19:27:49.899 event looked:A
+19:27:49.900 event cueEnd:A:look
+19:28:02.574 event looked:A
+19:28:30.097 event armedChanged:B
+19:28:34.474 event armedChanged:A
+19:28:46.161 event cueStart:A
+19:28:46.161 event chime:A
+19:28:49.167 event chime:A
+19:28:49.571 event looked:A
+19:28:49.572 event cueEnd:A:look
+19:29:04.262 event cueStart:A
+19:29:04.262 event chime:A
+19:29:07.267 event chime:A
+19:29:10.283 event chime:A
+19:29:13.278 event cueEnd:A:quiet
+
+== Evening take 2, table: cue and look twice
+19:29:18.175 Main: started. N = 10 s (demo value).
+19:29:18.175 test setting off
+19:29:18.206 event armedChanged:A
+19:29:18.242 event armedChanged:B
+19:29:28.380 event cueStart:B
+19:29:28.380 event chime:B
+19:29:31.383 event chime:B
+19:29:33.284 event looked:B
+19:29:33.285 event cueEnd:B:look
+19:29:46.225 event cueStart:B
+19:29:46.225 event chime:B
+19:29:49.235 event chime:B
+19:29:49.679 event looked:B
+19:29:49.679 event cueEnd:B:look
+19:30:04.691 event cueStart:B
+19:30:04.691 event chime:B
+19:30:07.713 event chime:B
+19:30:10.706 event chime:B
+19:30:13.712 event cueEnd:B:quiet
+
+== Evening take 3, setup: small drag; the Wait button seven times (15, 20, 30, 45, 60, 5, 10 s); Done; cue and look
+19:30:16.968 Main: started. N = 10 s (demo value).
+19:30:16.968 test setting off
+19:30:16.998 event armedChanged:B
+19:30:17.230 event looked:B
+19:30:39.091 event nChanged:B:15
+19:30:39.092 wait set by the carer: 15 s
+19:30:40.544 event nChanged:B:20
+19:30:40.545 wait set by the carer: 20 s
+19:30:42.010 event nChanged:B:30
+19:30:42.010 wait set by the carer: 30 s
+19:30:43.398 event nChanged:B:45
+19:30:43.398 wait set by the carer: 45 s
+19:30:44.778 event nChanged:B:60
+19:30:44.778 wait set by the carer: 60 s
+19:30:46.171 event nChanged:B:5
+19:30:46.171 wait set by the carer: 5 s
+19:30:47.570 event nChanged:B:10
+19:30:47.571 wait set by the carer: 10 s
+19:30:50.008 event looked:B
+19:31:02.095 event cueStart:B
+19:31:02.095 event chime:B
+19:31:05.095 event chime:B
+19:31:05.680 event looked:B
+19:31:05.680 event cueEnd:B:look
+19:31:20.426 event cueStart:B
+19:31:20.426 event chime:B
+19:31:23.427 event chime:B
+19:31:26.446 event chime:B
+19:31:29.429 event cueEnd:B:quiet
