@@ -11,7 +11,7 @@ Try it: see [Run it](#run-it).
 Someone stands at a sideboard (the brief calls it the shelf) and looks for their mug. Their head stays on the right half. The mug is at the left end. After 10 seconds without a head turn to the left edge, a soft chime sounds on the left, a small bead of light slides from the centre of their view toward the left, and the mark at the left end glows. They turn their head, find the mark and the mug beside it, and everything fades.
 
 ## What it does
-- **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
+- **Nothing, most of the time.** While the wearer looks left on their own, no cue shows and no sound plays. The mark itself is always drawn, but while the wearer faces the task it is out of view. The bead and the glow appear only during a cue, the hand pointer only in setup.
 - **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds (N starts at 10)? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task. Looking away from the task pauses the count; after 10 s away it starts again from zero. Leaving the 1.5 m range sets it to zero at once.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
 - **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (measured in the preview with LEAF, the Lens Studio test tool: 0.398 to 0.444 s in twenty-one runs).

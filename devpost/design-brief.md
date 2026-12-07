@@ -4,7 +4,7 @@ status: approved
 
 # Design brief: Leftmark
 
-Working name: Leftmark. For a person with mild to moderate left-sided spatial neglect after a stroke, at home, who has been taught the lighthouse strategy (turn the head fully to the left). A carer sets it up. Today a therapist or carer says "look left", or sticks bright tape on the left edge of a task. The Lens adds a reminder that comes only when the head has not turned to the mark within the wait that the carer chose.
+Working name: Leftmark. For a person with mild to moderate left-sided spatial neglect after a stroke, at home, who has been taught the lighthouse strategy (turn the head fully to the left). A carer sets it up. Today a therapist or carer says "look left". The Lens adds a reminder that comes only when the head has not turned to the mark within the wait that the carer chose.
 
 ## The one spatial moment
 The wearer stands still about 1 m from a shelf, looking for a belonging. Their head stays on the right part of the shelf; the belonging sits at the left end. After 10 s without a head turn to the left edge, a soft chime sounds from the left, a small bead of light leaves the centre of their view and slides left, and a thin mark at the left end of the shelf glows. They turn their head, see the mark and the belonging next to it, and everything fades.
@@ -41,7 +41,7 @@ Second moment, same mechanism: seated at a table, the mark stands at the left ed
 - Voice: none. Only standard pinch and drag; no custom gestures.
 
 ## When things show
-- All is well: nothing shows. While the wearer faces the task the mark is outside the view.
+- All is well: no cue shows. The mark is always drawn, but while the wearer faces the task it is outside the view.
 - Look rule: the head "reaches" a mark (called a look in this brief) when the 3D angle between head direction and the mark is 10 degrees or less for 0.25 s (it releases at 12 degrees). Head direction only: an eyes-only glance does not count, and the Lens cannot tell whether the eyes or the attention arrived.
 - Timer N = 10 s at the start (placeholder, no published value). The carer can set 5 to 60 s; the Wait button shows the value. It runs only while all are true: the nearest mark is within 1.5 m; the wearer has been still for 1 s (moving slower than 30 cm/s); the head points inside the task zone (from 5 degrees left of the mark to 75 degrees right of it, within 35 degrees up or down; a level gaze from standing height is about 29 to 32 degrees above the marks). Outside the zone the timer pauses; after 10 s outside it starts again from zero. Walking more than 1.5 m away resets it. One mark is armed: the nearest one. Another mark takes over only when it is more than 10 cm nearer, or when the armed mark is removed or more than 1.5 m away.
 - Cue (timer reaches N): chime from the mark, bead from view centre toward the mark, mark glows with one ripple. A second ripple plays once per cue when the mark first comes within the smaller of 20 degrees (arrivalRippleDeg) and its start angle minus 5 degrees of the look direction, so the ripple is seen on arrival. With each ripple the mark itself swells once, up to 1.5 times as thick, and eases back. The chime repeats every 3 s, at most 3 times; then the Lens goes quiet and N starts again.
