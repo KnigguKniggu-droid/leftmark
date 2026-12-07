@@ -359,3 +359,37 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 15:44:33.579  OK C6 no cue at the old N (3 s) + 0.5 s
 15:44:36.051  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
 15:44:36.052  [ 11.090s]PASSED: c6-fading
+
+# Step 14 (evening build: Wait button, faded wait capped at 60 s, panel faces the head, bead 3.5 cm, short accidental pinch ignored), 2026-12-06 18:43 to 18:48
+# The first c7 call timed out on the caller side; the log shows that the scenario never started. The rerun passed. c3 ran three times.
+
+18:44:53.801  OK 5a mark A moved by the hand drag (42.26 cm >= 2 cm)
+18:45:00.677  OK 5c look at the new spot of A cleared the cue after 0.26 s
+18:45:10.084  [ 19.151s]PASSED: c5-placing
+18:45:15.683  OK C3 cleared within 0.5 s (brief, no tolerance): 0.421 s
+18:45:16.718  [  5.038s]PASSED: c3-clear
+18:45:27.782  OK C7 test setting off, wait 10 s at start
+18:45:30.097  OK C7 short pinch on mark A: setup stays closed, mark back at its start point
+18:45:32.657  OK C7 setup open, button reads Wait 10 s
+18:45:34.842  OK C7 pinch: button reads Wait 15 s, setup still open
+18:45:37.032  OK C7 pinch: button reads Wait 20 s, setup still open
+18:45:39.219  OK C7 pinch: button reads Wait 30 s, setup still open
+18:45:41.406  OK C7 pinch: button reads Wait 45 s, setup still open
+18:45:43.573  OK C7 pinch: button reads Wait 60 s, setup still open
+18:45:45.743  OK C7 pinch: button reads Wait 5 s, setup still open
+18:45:52.377  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+18:45:52.383  [ 24.916s]PASSED: c7-wait
+18:46:03.813  [  9.804s]PASSED: c1-all-well
+18:46:14.299  OK C2 cue at 3.00 s = test N 3 +/- 0.5 s
+18:46:23.300  C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 6.01; cue ended after 8.99 s
+18:46:23.302  [ 12.321s]PASSED: c2-cue
+18:47:03.528  [ 38.669s]PASSED: c4-silent
+18:47:10.188  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+18:47:13.702  OK C6 no cue at the old N (3 s) + 0.5 s
+18:47:16.177  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+18:47:16.180  [ 11.100s]PASSED: c6-fading
+18:47:45.820  [ 28.041s]PASSED: c10-device-start
+18:47:51.356  OK C3 cleared within 0.5 s (brief, no tolerance): 0.419 s
+18:47:52.391  [  5.042s]PASSED: c3-clear
+18:47:57.942  OK C3 cleared within 0.5 s (brief, no tolerance): 0.421 s
+18:47:58.983  [  5.056s]PASSED: c3-clear
