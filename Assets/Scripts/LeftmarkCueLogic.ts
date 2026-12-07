@@ -186,6 +186,17 @@ function pickArmedMark(
   return nearest
 }
 
+/** The waits the carer can choose, s. */
+export const WAIT_STEPS_S: number[] = [5, 10, 15, 20, 30, 45, 60]
+
+/** The next longer wait in the list; after the longest one, the shortest. */
+export function nextWait(current: number): number {
+  for (const s of WAIT_STEPS_S) {
+    if (s > current + 1e-6) return s
+  }
+  return WAIT_STEPS_S[0]
+}
+
 export class CueEngine {
   private cfg: CueConfig
 
@@ -271,6 +282,28 @@ export class CueEngine {
   setTestN(n: number | null): void {
     if (n === null || n === undefined || !(n > 0) || !isFinite(n)) this.testN = null
     else this.testN = n
+  }
+
+  /**
+   * The carer's wait (base N). Fading keeps its steps relative to it: the floor is the new
+   * wait, the cap keeps its ratio (10 -> 40 s, 15 -> 60 s). The learned wait, the look streak
+   * and the running count start again. Out-of-range or invalid values change nothing.
+   */
+  setBaseN(n: number): CueEvent[] {
+    const events: CueEvent[] = []
+    if (!(n >= WAIT_STEPS_S[0] && n <= WAIT_STEPS_S[WAIT_STEPS_S.length - 1])) return events
+    if (this.cueActive) this.endCue("reset", events)
+    const capRatio = Math.max(1, this.cfg.nCapSeconds / this.cfg.baseNSeconds)
+    this.cfg.baseNSeconds = n
+    this.cfg.nFloorSeconds = n
+    this.cfg.nCapSeconds = n * capRatio
+    this.fadedN = n
+    this.lookStreak = 0
+    this.neededSinceLook = false
+    this.secondsSinceLook = 0
+    this.pauseS = 0
+    events.push({type: "nChanged", markId: this.armedId, n: this.getEffectiveN()})
+    return events
   }
 
   getEffectiveN(): number {

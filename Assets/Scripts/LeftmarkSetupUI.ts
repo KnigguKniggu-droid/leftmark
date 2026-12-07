@@ -1,6 +1,6 @@
-// LeftmarkSetupUI.ts - carer setup controls (Add mark, Done) plus a small text-only
-// demo-value note. Passive view: no domain state. LeftmarkMain drives it through the
-// public API below and listens to onAddMark / onDone.
+// LeftmarkSetupUI.ts - carer setup controls: Add mark, Done, Wait ("Wait 10 s"; each pinch
+// asks for the next wait). Passive view: no domain state. LeftmarkMain drives it through the
+// public API below and listens to onAddMark / onDone / onNextWait.
 //
 // Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
 // (its base). This module applies the offset itself: wearer-right `refRightCm`,
@@ -16,9 +16,9 @@
 //
 // First-run setup (no marks yet, e.g. a start on glasses): showFirstRun(panelCentre, head)
 // places the panel centre at a given point (no mark offsets), with the same distance scale
-// and yaw-only facing, and shows one hint line above the buttons (same text style as the
-// note): FIRST_RUN_HINT. The hint is the first item of the column; it is disabled (and
-// left out of the layout) at all other times, so the normal panel is unchanged. The hint
+// and yaw-only facing, and shows one hint line above the buttons: FIRST_RUN_HINT. The hint
+// is the first item of the column; it is disabled (and left out of the layout) at all other
+// times. The Wait button is the reverse: off while the hint is on. The hint
 // turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
 // hideSetup().
 
@@ -96,10 +96,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
   private readonly buttonTextSize: number = 52
   private readonly hintTextSize: number = 48
-  private readonly noteTextSize: number = 44
   /** Button fill: dark slate, but not black (black is transparent on an additive display). */
   private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
-  private readonly noteHeightCm: number = 4.5
   /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
   private readonly minCentreSpacingCm: number = 12
@@ -109,6 +107,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly doneEvent: Event<void> = new Event<void>()
   public readonly onAddMark: PublicApi<void> = this.addMarkEvent.publicApi()
   public readonly onDone: PublicApi<void> = this.doneEvent.publicApi()
+  private readonly nextWaitEvent: Event<void> = new Event<void>()
+  public readonly onNextWait: PublicApi<void> = this.nextWaitEvent.publicApi()
 
   // ---- State ----
   private built: boolean = false
@@ -116,14 +116,16 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private contentRoot: SceneObject | null = null
   private addButton: Button | null = null
   private doneButton: Button | null = null
-  private noteContent: ElementContent | null = null
+  private waitButton: Button | null = null
+  private waitContent: ElementContent | null = null
   private hintObject: SceneObject | null = null
   private hintWanted: boolean = false
   private column: FlexLayout | null = null
   private canvas: CanvasController | null = null
-  /** Column size without the hint (cm, before the distance scale). */
+  /** Column size with Add mark and Done only (cm, before the distance scale). */
   private panelWidthCm: number = 16
-  private panelHeightCm: number = 28.5
+  private panelHeightCm: number = 19
+  private buttonRowCm: number = 7
   private columnGapCm: number = 5
   private nSeconds: number = 10
   private nIsTest: boolean = false
@@ -161,17 +163,18 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     return this.visible
   }
 
+  /** The wait on the button: the carer's value, or the labelled test value. */
   public setNLabel(nSeconds: number, isTestSetting: boolean): void {
     this.nSeconds = nSeconds
     this.nIsTest = isTestSetting
-    this.applyNoteText()
+    this.applyWaitText()
   }
 
   // ===================== Added API (extension, not in ui_api) =====================
 
-  /** Current note text, for tests/logs. */
-  public getNoteText(): string {
-    return this.formatNote()
+  /** Current text of the Wait button, for tests/logs. */
+  public getWaitText(): string {
+    return this.formatWait()
   }
 
   /**
@@ -196,6 +199,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     if (!this.hintObject || isNull(this.hintObject)) return
     if (this.hintObject.enabled === this.hintWanted) return
     this.hintObject.enabled = this.hintWanted
+    if (this.waitButton) this.waitButton.getSceneObject().enabled = !this.hintWanted
     this.applyColumnSize()
   }
 
@@ -225,13 +229,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const bh = Math.max(6.5, this.num(this.buttonHeightCm, 7))
     // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
     const gap = Math.max(2, this.minCentreSpacingCm - bh)
-    const nh = this.noteHeightCm
-    const panelH = bh * 2 + nh + gap * 2
+    const panelH = bh * 2 + gap
 
     const content = createChildSceneObjectWithParentLayer("SetupContent", this.sceneObject)
     this.contentRoot = content
     this.panelWidthCm = bw
     this.panelHeightCm = panelH
+    this.buttonRowCm = bh
     this.columnGapCm = gap
 
     // Canvas on the screen root (rule 2). There is no backing surface, so no stacked
@@ -249,8 +253,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.column = col
 
     // First-run hint: FIRST child, so it sits above Add mark when on. Built enabled (so its
-    // ElementContent initialises like the note), then disabled BEFORE the column discovers
-    // its children: a disabled child is left out of the layout, so the normal panel is unchanged.
+    // ElementContent initialises), then disabled BEFORE the column discovers
+    // its children: a disabled child is left out of the layout.
     const hint = createChildSceneObjectWithParentLayer("FirstRunHint", content)
     const hintItem = hint.createComponent(FlexItem.getTypeName()) as FlexItem
     hintItem.flexShrink = 0
@@ -276,27 +280,23 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
       this.doneEvent.invoke()
     )
 
-    const note = createChildSceneObjectWithParentLayer("DemoValueNote", content)
-    const noteItem = note.createComponent(FlexItem.getTypeName()) as FlexItem
-    noteItem.flexShrink = 0
-    this.noteContent = addContentToElement(note, {
-      text: this.formatNote(),
-      textAlignment: TextAlignment.Center,
-      textSize: this.noteTextSize,
-      sizeOverride: new vec2(bw, nh)
-    })
-    this.noteContent.useTextColorOverride = true
-    this.noteContent.textColorOverride = this.textColor
+    this.waitButton = this.createButton(content, "WaitButton", this.formatWait(), this.loadIcon("timer"), bw, bh, () =>
+      this.nextWaitEvent.invoke()
+    )
+    this.waitContent = this.waitButton.getSceneObject().getComponent(ElementContent.getTypeName()) as ElementContent
+    this.waitButton.getSceneObject().enabled = !this.hintWanted
 
-    if (this.hintWanted) this.applyColumnSize()
-    col.refreshChildren()
+    this.applyColumnSize()
   }
 
-  /** Column height (and canvas) = the normal panel, plus the hint line and one gap while it is on. */
+  /**
+   * Column height (and canvas) = Add mark and Done, plus one gap and the hint (first run) or
+   * the Wait button (all other times). The column is centred on the panel position.
+   */
   private applyColumnSize(): void {
     if (!this.column) return
-    const extra = this.hintObject && this.hintObject.enabled ? this.hintHeightCm + this.columnGapCm : 0
-    const h = this.panelHeightCm + extra
+    const extra = this.hintWanted ? this.hintHeightCm : this.buttonRowCm
+    const h = this.panelHeightCm + this.columnGapCm + extra
     this.column.height = h
     if (this.canvas) this.canvas.setSize(new vec2(this.panelWidthCm, h))
     this.column.refreshChildren()
@@ -306,6 +306,9 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     try {
       if (name === "add_circle") {
         return requireAsset("../Icons/add_circle.png") as Texture
+      }
+      if (name === "timer") {
+        return requireAsset("../Icons/timer.png") as Texture
       }
       return requireAsset("../Icons/check.png") as Texture
     } catch (e) {
@@ -379,17 +382,14 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     }
   }
 
-  private formatNote(): string {
+  private formatWait(): string {
     const n = Math.round(this.nSeconds * 10) / 10
-    if (this.nIsTest) {
-      return "TEST SETTING: N = " + n + " s"
-    }
-    return "Timer N = " + n + " s (demo value)"
+    return (this.nIsTest ? "TEST " : "Wait ") + n + " s"
   }
 
-  private applyNoteText(): void {
-    if (this.noteContent) {
-      this.noteContent.text = this.formatNote()
+  private applyWaitText(): void {
+    if (this.waitContent) {
+      this.waitContent.text = this.formatWait()
     }
   }
 
@@ -414,7 +414,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
     // fixed (the mark is a fixed-size object), which keeps the panel centred on the
-    // mark's middle: vertical extent is +-atan(14.25 k / d) = +-8.1 deg at any d.
+    // mark's middle: vertical extent is +-atan(15.5 k / d) = +-8.8 deg at any d.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos

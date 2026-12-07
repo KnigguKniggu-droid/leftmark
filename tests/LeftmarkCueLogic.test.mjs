@@ -22,7 +22,7 @@ for (const name of ["LeftmarkGeometry", "LeftmarkCueLogic"]) {
   js = js.replace(/from\s+"\.\/(Leftmark\w+)"/g, 'from "./$1.mjs"')
   writeFileSync(join(out, name + ".mjs"), js)
 }
-const {CueEngine, SetupIdleTimer, DEFAULT_CUE_CONFIG} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
+const {CueEngine, SetupIdleTimer, DEFAULT_CUE_CONFIG, WAIT_STEPS_S, nextWait} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
 const {beadTravel} = await import(pathToFileURL(join(out, "LeftmarkGeometry.mjs")).href)
 
 // ---------- helpers (Lens convention: +Y up, right = dir x up) ----------
@@ -296,6 +296,59 @@ test("fading caps at 40 s and never drops below 10 s", () => {
   const f = fresh()
   run(f.eng, f.clock, 11, taskA, MARKS_A)
   assert.equal(f.eng.getState().fadedN, 10)
+})
+
+// ---------- criterion 7: the carer's wait ----------
+test("C7 Wait button: each press gives the next wait, then back to the shortest", () => {
+  const seen = []
+  for (let n = 10, i = 0; i < 7; i++) seen.push((n = nextWait(n)))
+  assert.deepEqual(seen, [15, 20, 30, 45, 60, 5, 10])
+  assert.equal(nextWait(12), 15, "an Inspector value between two steps goes to the next step")
+})
+
+test("C7 every wait the carer can choose: the cue comes at that time, not before", () => {
+  for (const n of WAIT_STEPS_S) {
+    const {eng, clock} = fresh()
+    run(eng, clock, 1.2, taskA, MARKS_A) // still for 1 s before setup opens
+    run(eng, clock, 1, taskA, MARKS_A, true)
+    assert.ok(ofType(eng.setBaseN(n), "nChanged").some((e) => e.n === n))
+    assert.equal(ofType(run(eng, clock, n - 0.5, taskA, MARKS_A), "cueStart").length, 0, n + " s: no early cue")
+    assert.equal(ofType(run(eng, clock, 1, taskA, MARKS_A), "cueStart").length, 1, n + " s: cue")
+  }
+})
+
+test("C7 fading stays relative to the chosen wait: 15 -> 30 -> 60 s, and back down to 15 s", () => {
+  const {eng, clock} = fresh()
+  eng.setBaseN(15)
+  const seen = []
+  for (let i = 0; i < 12; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+    if (i % 3 === 2) seen.push(eng.getState().fadedN)
+  }
+  assert.deepEqual(seen, [30, 60, 60, 60])
+  for (let i = 0; i < 3; i++) {
+    run(eng, clock, 61, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 15)
+})
+
+test("C7 a new wait starts over: learned wait, look streak and count; a bad value changes nothing", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 5; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  run(eng, clock, 4, taskA, MARKS_A)
+  assert.deepEqual([eng.getState().fadedN, eng.getState().lookStreak], [20, 2])
+  for (const bad of [0, -5, 4, 61, NaN, Infinity, undefined]) assert.equal(eng.setBaseN(bad).length, 0)
+  assert.equal(eng.getState().fadedN, 20)
+  eng.setBaseN(5)
+  const s = eng.getState()
+  assert.deepEqual([s.baseN, s.fadedN, s.lookStreak, s.secondsSinceLook], [5, 5, 0, 0])
+  eng.setTestN(3)
+  assert.equal(eng.getState().currentN, 3, "the labelled test setting still wins")
 })
 
 // ---------- setup, test N, robustness ----------

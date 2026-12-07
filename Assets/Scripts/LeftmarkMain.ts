@@ -24,7 +24,7 @@
  * Must not: do timer math (CueLogic owns it), build UI, touch siblings in onAwake.
  */
 
-import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer} from "./LeftmarkCueLogic"
+import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer, nextWait} from "./LeftmarkCueLogic"
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
 import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
@@ -195,6 +195,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     })
     this.setupUI.onAddMark.add(() => this.addMark())
     this.setupUI.onDone.add(() => this.endSetup())
+    this.setupUI.onNextWait.add(() => this.nextWait())
     this.testHooks.registerActions({
       addMark: () => this.addMark(),
       moveMark: (id: string, x: number, y: number, z: number) =>
@@ -207,7 +208,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     })
     this.registerFirstRunHooks()
     this.engine.setTestN(this.testHooks.getTestN())
-    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+    this.showWait()
     this.head.logBasisOnce()
     // MarkController made (or skipped) the preset marks in its onAwake.
     this.firstRunPending = this.markController.getMarkIds().length === 0
@@ -285,7 +286,7 @@ export class LeftmarkMain extends BaseScriptComponent {
         this.audio.stopChime()
         break
       case "nChanged":
-        this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+        this.showWait()
         break
       default:
         break
@@ -304,7 +305,23 @@ export class LeftmarkMain extends BaseScriptComponent {
     const side = this.lastHead ? setupPanelSide(this.lastHead.pos, this.lastHead.right, base) : 1
     if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos(), side)
     else this.setupUI.showSetup(base, this.headWorldPos(), side)
-    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+    this.showWait()
+  }
+
+  /** The button shows the carer's wait, not the longer wait that fading may have reached. */
+  private showWait(): void {
+    const testN = this.testHooks.getTestN()
+    this.setupUI.setNLabel(testN !== null ? this.engine.getEffectiveN() : this.engine.getState().baseN, testN !== null)
+  }
+
+  /** Wait button: one wait for the wearer (not one per mark), kept until the Lens restarts. */
+  private nextWait(): void {
+    this.audio.playClick()
+    this.setupIdle.touch()
+    const n = nextWait(this.engine.getState().baseN)
+    const evs = this.engine.setBaseN(n)
+    for (let i = 0; i < evs.length; i++) this.route(evs[i])
+    print(LOG_TAG + " wait set by the carer: " + n + " s")
   }
 
   private enterSetup(id: string): void {
@@ -395,7 +412,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.activeMarkId = null
     this.setupIdle.touch()
     this.setupUI.showFirstRun(centre, headPos)
-    this.setupUI.setNLabel(this.engine.getEffectiveN(), this.testHooks.getTestN() !== null)
+    this.showWait()
     print(LOG_TAG + " first-run setup: no marks, setup opened " + ahead + " cm ahead, " + drop + " cm below eye level")
     return true
   }
@@ -416,6 +433,8 @@ export class LeftmarkMain extends BaseScriptComponent {
       visible: this.setupUI.isSetupVisible(),
       hintVisible: this.setupUI.isHintVisible(),
       hintText: this.setupUI.getHintText(),
+      waitText: this.setupUI.getWaitText(),
+      baseN: this.engine.getState().baseN,
       firstRun: this.firstRun,
       markCount: this.markController.getMarkIds().length
     })

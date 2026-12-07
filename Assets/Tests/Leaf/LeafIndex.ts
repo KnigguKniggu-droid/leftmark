@@ -6,6 +6,7 @@ import {LeftmarkC2CueScenario} from "./LeftmarkC2CueScenario"
 import {LeftmarkC3ClearScenario} from "./LeftmarkC3ClearScenario"
 import {LeftmarkC4SilentScenario} from "./LeftmarkC4SilentScenario"
 import {LeftmarkC6FadingScenario} from "./LeftmarkC6FadingScenario"
+import {LeftmarkC7WaitScenario} from "./LeftmarkC7WaitScenario"
 import {LeftmarkC10DeviceStartScenario} from "./LeftmarkC10DeviceStartScenario"
 
 @component
@@ -18,6 +19,7 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "c3-clear", typename: LeftmarkC3ClearScenario.getTypeName()},
     {id: "c4-silent", typename: LeftmarkC4SilentScenario.getTypeName()},
     {id: "c6-fading", typename: LeftmarkC6FadingScenario.getTypeName()},
+    {id: "c7-wait", typename: LeftmarkC7WaitScenario.getTypeName()},
     {id: "c10-device-start", typename: LeftmarkC10DeviceStartScenario.getTypeName()},
   ]
 }
