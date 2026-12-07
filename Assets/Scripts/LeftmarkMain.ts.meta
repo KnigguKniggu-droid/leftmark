@@ -40,6 +40,7 @@
     fadingEnabled: false
     firstRunDistanceCm: false
     firstRunDropCm: false
+    keepRing: false
     logEvents: false
     lookAngleDeg: false
     lookHoldS: false
@@ -90,6 +91,7 @@
       firstRunDistanceCm: !<float> 70.000000
       firstRunDropCm: !<float> 15.000000
       showStartCard: true
+      keepRing: false
   ScriptTypes:
     -
       {}
@@ -130,3 +132,4 @@
     - '// @input float firstRunDistanceCm = 70 {"hint":"First-run setup (no marks at start): panel centre distance ahead of the head, horizontal, cm"}'
     - '// @input float firstRunDropCm = 9 {"hint":"First-run setup: panel centre below eye level, cm"}'
     - '// @input bool showStartCard = true {"hint":"Lens Studio only: a card with Show me at the start"}'
+    - '// @input bool keepRing {"hint":"After a look that a cue prompted, the ring at the foot of the mark stays for up to 3 s"}'

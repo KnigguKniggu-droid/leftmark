@@ -276,6 +276,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       done: () => this.endSetup(),
       resetEngine: () => {
         this.stopDemo()
+        this.endStay(0)
         const evs = this.engine.reset()
         for (let i = 0; i < evs.length; i++) this.route(evs[i])
       }
@@ -712,6 +713,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     }
     g.removeAllMarks = (): number => {
       this.stopDemo()
+      this.endStay(0)
       const n = this.markController.removeAllMarks()
       this.activeMarkId = null
       const evs = this.engine.reset()

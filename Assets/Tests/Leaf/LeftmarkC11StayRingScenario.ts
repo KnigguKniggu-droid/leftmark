@@ -3,7 +3,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK,
-  log, nowS, fail, check, freshStart, waitFor, lookAt, nextFrame, markChildEnabled, teardown
+  log, api, nowS, fail, check, freshStart, waitFor, lookAt, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {markA, faceTaskRunning, glanceAtA} from "./LeftmarkPoseCommon"
 
@@ -52,9 +52,35 @@ export class LeftmarkC11StayRingScenario extends Scenario {
       await glanceAtA(0.6)
       check(!ringVisible(), "C11c a look without a cue shows no ring")
 
+      const g = (global as any).leftmark
+      await cueThenLook()
+      check(ringVisible(), "C11e ring stays before an engine reset")
+      api().resetEngine()
+      check(!ringVisible(), "C11e engine reset: ring gone at once")
+
+      await cueThenLook()
+      check(ringVisible(), "C11f ring stays before Show me")
+      check(g.showMe() === true, "C11f Show me started")
+      check((await ringGone(1)) < 0.4, "C11f Show me: ring gone")
+      api().resetEngine()
+
+      await cueThenLook()
+      check(ringVisible(), "C11g ring stays before setup opens")
+      const added = api().addMark()
+      check((await ringGone(1)) < 0.4, "C11g setup opened by Add mark: ring gone")
+      api().moveMark(added, 0, 0, 400) // out of the way of the next cue
+      api().done()
+
       setKeepRing(false)
       await cueThenLook()
       check((await ringGone(1)) < 0.3, "C11d option off: the ring goes with the cue")
+
+      setKeepRing(true)
+      await cueThenLook()
+      check(ringVisible(), "C11h ring stays before all marks go")
+      g.removeAllMarks()
+      check(!ringVisible(), "C11h all marks removed: ring gone at once")
+      g.openFirstRunSetup() // the state that a device shows at its first start
     } finally {
       setKeepRing(false)
       teardown()
