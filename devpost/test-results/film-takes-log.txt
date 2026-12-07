@@ -173,5 +173,6 @@ Take 1 again, the recording in the film, 01:00 to 01:02, build a559721 (same Len
 Film annotation values (computed from the camera pose and the mark positions)
 Mark A is 46 degrees left of the laptop gaze (yaw, camera at z -97; 37 degrees as a 3D angle), 120 cm away.
 Mark B is 30 degrees left of the plate gaze (yaw; 25 degrees as a 3D angle), 110 cm away.
-Right turn: 50 degrees right of the laptop gaze is 96 degrees from mark A (the quiet side starts at 75).
+Right turn: 50 degrees right of the laptop gaze is 96 degrees from mark A (the quiet side starts at 75). About 14 s in the take, 11 s shown.
+The count drawn in the film is an edit, not part of the Lens. Its times come from a replay of the take through the cue code (within 0.15 s of the logged looks and cues).
 Walk-away: 130 cm back from that place is 232 cm from mark A (range limit 150 cm).
