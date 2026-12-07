@@ -69,3 +69,17 @@ test("bad input hides the copy and never gives NaN", () => {
   assert.equal(beadTrailDistanceCm(-3, 0, GAP), 0)
   assert.equal(beadTrailDistanceCm(5, 1, -2), 5)
 })
+
+test("the bead arrives at full brightness and fades only in the last 15 percent", () => {
+  const reach = DEPTH * Math.tan((END_DEG * Math.PI) / 180)
+  const arrived = beadTravel(0.85, END_DEG, DEPTH)
+  assert.equal(arrived.brightness, 1)
+  assert.ok(arrived.distanceCm > 0.99 * reach, "within 1 percent of the end point while still full")
+  let last = 1
+  for (let u = 0.86; u < 1; u += 0.01) {
+    const b = beadTravel(u, END_DEG, DEPTH).brightness
+    assert.ok(b < last && b >= 0, `fades steadily at u=${u.toFixed(2)}`)
+    last = b
+  }
+  assert.equal(beadTravel(1, END_DEG, DEPTH).brightness, 0)
+})

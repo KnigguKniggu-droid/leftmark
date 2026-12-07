@@ -88,3 +88,5 @@ Decisions made during the build, with the reason. Times are CST.
 - CLAD specs-audit-build, static mode: no blocker. One file is over the skill's 700-line limit (LeftmarkMarkController.ts, 724 lines). Accepted for now: its parts share one private record.
 - Decided against: a longer look before the cue clears. 0.5 s instead of 0.25 s would break the 0.5 s clear rule, and it still would not show that the person noticed anything.
 - Wording: "forget to look" is out. Neglect is not forgetting.
+- 18:43 to 18:48 LEAF on the evening build: all eight scenarios passed. The sessions now also use GitHub issues 1 and 2 for build status and review answers.
+- 18:57 Bead: it stays at full brightness until 85 percent of its 0.8 s travel (before: 55 percent), so it arrives before it fades (design audit, item 3). New Node test, red before the change. Compiled; c2-cue and c3-clear passed (cleared in 0.430 s); a preview frame shows the bead bright at its end point; real cue 9.98 s after arming. One c2 call timed out after the recompile; the rerun passed.
