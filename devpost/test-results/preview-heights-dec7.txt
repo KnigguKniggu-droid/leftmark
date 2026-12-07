@@ -1,0 +1,28 @@
+Real preview camera: 30 s of silence, and the cue from other eye heights
+Lens Studio 5.25.1, Preview 1, SPECS, Interactive, Sunlit Room. 2026-12-07, 07:35 to 07:40 CST.
+Build: Lens code of commit a559721. No LEAF, no pose override, no test setting. Wait 10 s. An agent set the camera (MovePreviewCamera).
+The floor of the room is at y -181, so eye height = y + 181 cm. "Turn" is the clock time just after the camera command, so the waits are good to about 0.5 s.
+
+1. Silent on purpose (brief, criterion 4: no cue for 30 s)
+   Sideboard, eye height 181 cm, position (0, 0, -97).
+   07:36:14  laptop, the count runs
+   07:36:19  turned 50 degrees right (94 degrees right of the mark)
+   07:36:55  still turned right: no cue in 36 s
+   07:36:56  turned back to the laptop
+   07:37:06.386  cue, about 10 s after the turn back: the count had started again from zero
+
+2. Sideboard (mark A), looking at the laptop (-3.5, -62, -8) from (0, y, -97)
+   eye height   turn to the laptop   cue            result
+   115 cm       07:37:39             07:37:48.969   cue, cleared by the next look
+   145 cm       07:37:50             07:38:00.545   cue, cleared by the next look
+   160 cm       07:38:02             07:38:12.172   cue, ended by itself after three chimes
+   181 cm       07:36:56             07:37:06.386   cue (from part 1)
+   190 cm       07:38:28             07:38:38.485   cue
+
+3. Coffee table (mark B), looking at the place setting (33, -144.4, -295) from (24, y, -190)
+   eye height   turn to the plate    cue            result
+   105 cm       07:39:16             07:39:26.208   cue, cleared by the next look
+   115 cm       07:39:28             07:39:38.098   cue, cleared by the next look
+   125 cm       07:39:39             07:39:49.701   cue
+
+Not shown by this test: a person moving, glasses, another room.

@@ -124,6 +124,16 @@ export function pitchDeltaDeg(lookDir: Vec3, toTarget: Vec3): number {
   return elevationDeg(lookDir) - elevationDeg(toTarget)
 }
 
+/**
+ * A free place for a new mark: `at`, or the first point `stepCm` farther along `left` that has no
+ * other mark within `minGapCm` (horizontal). Two marks on one spot would look like one.
+ */
+export function freeSpot(at: Vec3, left: Vec3, taken: Vec3[], minGapCm: number, stepCm: number): Vec3 {
+  let p = at
+  for (let i = 0; i < taken.length && taken.some((t) => horizontalDistance(p, t) < minGapCm); i++) p = add(p, scale(left, stepCm))
+  return p
+}
+
 export interface IdPoint {
   id: string
   pos: Vec3
@@ -148,10 +158,13 @@ export function emaAlpha(dtS: number, tauS: number): number {
   return 1 - Math.exp(-dtS / tauS)
 }
 
+/** The bead keeps full brightness until this part of its travel, so it arrives before it fades. */
+const BEAD_FULL_UNTIL = 0.85
+
 /**
  * Bead travel profile (pure, Node-tested). u = 0..1 normalised travel time.
  * Ease-out cubic distance from the view centre in the view plane, ending at
- * endAngleDeg off axis at depthCm. Brightness is full until u = 0.55, then falls
+ * endAngleDeg off axis at depthCm. Brightness is full until BEAD_FULL_UNTIL, then falls
  * linearly to exactly 0 at the end of travel (u = 1).
  */
 export function beadTravel(u: number, endAngleDeg: number, depthCm: number): {distanceCm: number; brightness: number} {
@@ -160,7 +173,7 @@ export function beadTravel(u: number, endAngleDeg: number, depthCm: number): {di
   if (t > 1) t = 1
   const eased = 1 - Math.pow(1 - t, 3)
   const reach = depthCm * Math.tan((endAngleDeg * Math.PI) / 180)
-  const brightness = t >= 1 ? 0 : t <= 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45)
+  const brightness = t >= 1 ? 0 : t <= BEAD_FULL_UNTIL ? 1 : Math.max(0, (1 - t) / (1 - BEAD_FULL_UNTIL))
   return {distanceCm: reach * eased, brightness: brightness}
 }
 

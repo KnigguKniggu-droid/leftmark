@@ -25,7 +25,7 @@ type BeadMode = "idle" | "travel" | "fading";
 /** Gap between trail copies along the path, in bead diameters (0.9 = the copies just overlap). */
 const TRAIL_GAP_DIAMETERS = 0.9;
 const TRAIL_SCALE = [1.0, 0.85, 0.7, 0.55];
-const TRAIL_GAIN = [1.0, 0.55, 0.32, 0.16];
+const TRAIL_GAIN = [1.0, 0.75, 0.52, 0.32];
 const PART_NAMES = ["BeadVisual", "BeadTrail1", "BeadTrail2", "BeadTrail3"];
 
 @component
@@ -37,12 +37,13 @@ export class LeftmarkCueView extends BaseScriptComponent {
   @allowUndefined
   cameraObject: SceneObject;
 
+  /** The accent without its red part: light adds to the room, so red only makes the bead pale over a white plate. */
   @input
   @widget(new ColorWidget())
-  accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1.0);
+  accentColor: vec4 = new vec4(0.0, 0.9, 1.0, 1.0);
 
   @input
-  beadSizeCm: number = 2.5;
+  beadSizeCm: number = 3.5;
 
   @input
   beadTravelS: number = 0.8;

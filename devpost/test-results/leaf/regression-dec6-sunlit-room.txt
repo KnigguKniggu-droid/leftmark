@@ -207,7 +207,7 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 08:59:46.291  [ 38.719s]PASSED: c4-silent
 08:59:59.261  [ 11.144s]PASSED: c6-fading
 
-# Step 5 (W3 device start; settler seq fix 82c90c0; CueView default 12). Preview 1 camera unchanged.
+# Step 5 (W3 device start; settler seq fix 79e07bb; CueView default 12). Preview 1 camera unchanged.
 
 09:10:53.788  C10 START device start (driven by: first-run hooks removeAllMarks/openFirstRunSetup + addMark/done; head pose override)
 09:10:53.788  OK 10a Lens Studio start (simulateDevice off): preset marks A and B exist
@@ -359,3 +359,283 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 15:44:33.579  OK C6 no cue at the old N (3 s) + 0.5 s
 15:44:36.051  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
 15:44:36.052  [ 11.090s]PASSED: c6-fading
+
+# Step 14 (evening build: Wait button, faded wait capped at 60 s, panel faces the head, bead 3.5 cm, short accidental pinch ignored), 2026-12-06 18:43 to 18:48
+# The first c7 call timed out on the caller side; the log shows that the scenario never started. The rerun passed. c3 ran three times.
+
+18:44:53.801  OK 5a mark A moved by the hand drag (42.26 cm >= 2 cm)
+18:45:00.677  OK 5c look at the new spot of A cleared the cue after 0.26 s
+18:45:10.084  [ 19.151s]PASSED: c5-placing
+18:45:15.683  OK C3 cleared within 0.5 s (brief, no tolerance): 0.421 s
+18:45:16.718  [  5.038s]PASSED: c3-clear
+18:45:27.782  OK C7 test setting off, wait 10 s at start
+18:45:30.097  OK C7 short pinch on mark A: setup stays closed, mark back at its start point
+18:45:32.657  OK C7 setup open, button reads Wait 10 s
+18:45:34.842  OK C7 pinch: button reads Wait 15 s, setup still open
+18:45:37.032  OK C7 pinch: button reads Wait 20 s, setup still open
+18:45:39.219  OK C7 pinch: button reads Wait 30 s, setup still open
+18:45:41.406  OK C7 pinch: button reads Wait 45 s, setup still open
+18:45:43.573  OK C7 pinch: button reads Wait 60 s, setup still open
+18:45:45.743  OK C7 pinch: button reads Wait 5 s, setup still open
+18:45:52.377  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+18:45:52.383  [ 24.916s]PASSED: c7-wait
+18:46:03.813  [  9.804s]PASSED: c1-all-well
+18:46:14.299  OK C2 cue at 3.00 s = test N 3 +/- 0.5 s
+18:46:23.300  C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 6.01; cue ended after 8.99 s
+18:46:23.302  [ 12.321s]PASSED: c2-cue
+18:47:03.528  [ 38.669s]PASSED: c4-silent
+18:47:10.188  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+18:47:13.702  OK C6 no cue at the old N (3 s) + 0.5 s
+18:47:16.177  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+18:47:16.180  [ 11.100s]PASSED: c6-fading
+18:47:45.820  [ 28.041s]PASSED: c10-device-start
+18:47:51.356  OK C3 cleared within 0.5 s (brief, no tolerance): 0.419 s
+18:47:52.391  [  5.042s]PASSED: c3-clear
+18:47:57.942  OK C3 cleared within 0.5 s (brief, no tolerance): 0.421 s
+18:47:58.983  [  5.056s]PASSED: c3-clear
+
+# Step 15 (bead bright until it arrives, brighter bead trail, smooth mug, pointer disc hidden outside setup), 2026-12-06 18:55 to 19:11
+# The two 18:55 lines ran after the bead change only. One c2 call and one c1 call timed out on the caller side right after a refresh; the reruns passed.
+
+18:55:38.237  OK C3 cleared within 0.5 s (brief, no tolerance): 0.430 s
+18:55:39.266  [  5.057s]PASSED: c3-clear
+18:55:46.345  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+18:55:55.364  C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 6.00; cue ended after 9.00 s
+18:55:55.365  [ 12.298s]PASSED: c2-cue
+19:08:15.928  OK 5a mark A moved by the hand drag (44.62 cm >= 2 cm)
+19:08:22.774  OK 5c look at the new spot of A cleared the cue after 0.27 s
+19:08:32.200  [ 19.160s]PASSED: c5-placing
+19:08:34.024  OK C7 test setting off, wait 10 s at start
+19:08:36.350  OK C7 short pinch on mark A: setup stays closed, mark back at its start point
+19:08:38.911  OK C7 setup open, button reads Wait 10 s
+19:08:41.105  OK C7 pinch: button reads Wait 15 s, setup still open
+19:08:43.283  OK C7 pinch: button reads Wait 20 s, setup still open
+19:08:45.463  OK C7 pinch: button reads Wait 30 s, setup still open
+19:08:47.639  OK C7 pinch: button reads Wait 45 s, setup still open
+19:08:49.815  OK C7 pinch: button reads Wait 60 s, setup still open
+19:08:51.996  OK C7 pinch: button reads Wait 5 s, setup still open
+19:08:58.644  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+19:08:58.648  [ 24.893s]PASSED: c7-wait
+19:09:03.417  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+19:09:12.420  C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 5.99; cue ended after 8.99 s
+19:09:12.422  [ 12.278s]PASSED: c2-cue
+19:09:52.736  [ 38.727s]PASSED: c4-silent
+19:09:59.527  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+19:10:03.040  OK C6 no cue at the old N (3 s) + 0.5 s
+19:10:05.510  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+19:10:05.512  [ 11.094s]PASSED: c6-fading
+19:10:35.167  [ 27.999s]PASSED: c10-device-start
+19:10:40.822  OK C3 cleared within 0.5 s (brief, no tolerance): 0.423 s
+19:10:41.860  [  5.047s]PASSED: c3-clear
+19:10:56.485  [  9.777s]PASSED: c1-all-well
+
+# Step 16 (Remove button, memory, dot colour, swell; then review fixes; then two new cue rules), 2026-12-06 23:13 to 23:50
+# Run 1, 23:13 to 23:21, commit fb5dab5. Film cards rendered on the same PC during a part of it.
+
+23:14:14.272  [ 28.190s]PASSED: c10-device-start
+23:18:26.561  OK C8 start: marks A and B, setup closed
+23:18:29.044  OK 8a drag of mark A opened setup, markCount 2
+23:18:31.229  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+23:18:31.737  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+23:18:31.738  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+23:18:32.247  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+23:18:32.247  OK 8c mark B still there
+23:18:34.436  OK 8d Done closed setup, markCount 1
+23:18:37.065  OK 8e drag of mark B opened setup, markCount 1
+23:18:39.383  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+23:18:42.181  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+23:18:42.182  OK 8f RemoveButton takes a pinch again
+23:18:42.218  [ 16.278s]PASSED: c8-remove
+23:18:49.508  OK 5a mark A moved by the hand drag (39.97 cm >= 2 cm)
+23:18:56.366  OK 5c look at the new spot of A cleared the cue after 0.26 s
+23:19:05.799  [ 19.231s]PASSED: c5-placing
+23:19:33.070  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+23:19:33.077  [ 24.926s]PASSED: c7-wait
+23:19:45.702  [  9.828s]PASSED: c1-all-well
+23:19:51.448  OK C2 cue at 2.98 s = test N 3 +/- 0.5 s
+23:20:00.473  C2 chime times (s after cue start, frame-sampled): 0.00, 2.98, 5.96; cue ended after 9.00 s
+23:20:00.476  [ 12.337s]PASSED: c2-cue
+23:20:07.389  OK C3 cleared within 0.5 s (brief, no tolerance): 0.427 s
+23:20:08.420  [  5.053s]PASSED: c3-clear
+23:20:49.394  [ 38.789s]PASSED: c4-silent
+23:20:56.790  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+23:21:00.305  OK C6 no cue at the old N (3 s) + 0.5 s
+23:21:02.793  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+23:21:02.797  [ 11.176s]PASSED: c6-fading
+
+# Run 2, 23:27 to 23:30, after the review fixes. c6 failed: the PC stalled, and the scenario's own 1 s limit
+# ended in the frame in which the Lens counted the look (the Lens had doubled the wait). The limit is now 3 s.
+
+23:27:19.939  [ 15.844s]PASSED: c8-remove
+23:27:43.362  [ 19.080s]PASSED: c5-placing
+23:28:10.242  [ 24.940s]PASSED: c7-wait
+23:28:41.591  [ 28.105s]PASSED: c10-device-start
+23:28:55.517  [  9.810s]PASSED: c1-all-well
+23:29:13.192  [ 12.350s]PASSED: c2-cue
+23:29:20.262  OK C3 cleared within 0.5 s (brief, no tolerance): 0.411 s
+23:29:21.300  [  5.051s]PASSED: c3-clear
+23:30:02.167  [ 38.676s]PASSED: c4-silent
+23:30:13.511  FAIL timeout after 1 s waiting for: look latched on mark A
+23:30:13.520  [  6.708s]FAILED: c6-fading - Error: timeout after 1 s waiting for: look latched on mark A
+
+# Run 3, 23:47 to 23:50, with the two new rules: no cue while the head already turns to the mark; only a look
+# that rests for 0.5 s counts toward a longer wait. One c6 call right after the refresh timed out on the caller side.
+
+23:47:14.829  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+23:47:18.343  OK C6 no cue at the old N (3 s) + 0.5 s
+23:47:20.822  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+23:47:20.824  [ 12.357s]PASSED: c6-fading
+23:47:23.332  OK C8 start: marks A and B, setup closed
+23:47:25.795  OK 8a drag of mark A opened setup, markCount 2
+23:47:27.968  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+23:47:28.476  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+23:47:28.477  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+23:47:28.977  OK 8c markCount 1, setup still visible held for 0.5 s (22 frames)
+23:47:28.978  OK 8c mark B still there
+23:47:31.167  OK 8d Done closed setup, markCount 1
+23:47:33.600  OK 8e drag of mark B opened setup, markCount 1
+23:47:35.800  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+23:47:38.291  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+23:47:38.291  OK 8f RemoveButton takes a pinch again
+23:47:38.296  [ 15.562s]PASSED: c8-remove
+23:47:42.829  OK 5a mark A moved by the hand drag (42.10 cm >= 2 cm)
+23:47:49.678  OK 5c look at the new spot of A cleared the cue after 0.27 s
+23:47:59.122  [ 19.122s]PASSED: c5-placing
+23:48:25.715  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+23:48:25.722  [ 24.895s]PASSED: c7-wait
+23:48:55.525  [ 27.993s]PASSED: c10-device-start
+23:49:07.321  [  9.805s]PASSED: c1-all-well
+23:49:12.282  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+23:49:21.281  C2 chime times (s after cue start, frame-sampled): 0.00, 2.98, 5.98; cue ended after 8.98 s
+23:49:21.283  [ 12.276s]PASSED: c2-cue
+23:49:26.927  OK C3 cleared within 0.5 s (brief, no tolerance): 0.409 s
+23:49:27.966  [  5.000s]PASSED: c3-clear
+23:50:08.547  [ 38.695s]PASSED: c4-silent
+
+# Run 4, 2026-12-07 00:00 to 00:03, frozen build: the turn speed is now measured once per head sample (code review).
+# One c6 call right after the refresh timed out on the caller side; the rerun passed.
+
+00:00:01.362  OK 5a mark A moved by the hand drag (30.73 cm >= 2 cm)
+00:00:08.218  OK 5c look at the new spot of A cleared the cue after 0.26 s
+00:00:17.657  [ 19.202s]PASSED: c5-placing
+00:00:45.083  OK C7 real clock: cue at 5.04 s = chosen wait 5 +/- 0.5 s
+00:00:45.091  [ 24.916s]PASSED: c7-wait
+00:00:49.126  OK C8 start: marks A and B, setup closed
+00:00:51.574  OK 8a drag of mark A opened setup, markCount 2
+00:00:53.745  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+00:00:54.264  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+00:00:54.265  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+00:00:54.779  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+00:00:54.780  OK 8c mark B still there
+00:00:56.958  OK 8d Done closed setup, markCount 1
+00:00:59.393  OK 8e drag of mark B opened setup, markCount 1
+00:01:01.599  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+00:01:04.104  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+00:01:04.105  OK 8f RemoveButton takes a pinch again
+00:01:04.109  [ 15.590s]PASSED: c8-remove
+00:01:33.968  [ 28.020s]PASSED: c10-device-start
+00:01:45.840  [  9.803s]PASSED: c1-all-well
+00:01:51.141  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+00:02:00.149  C2 chime times (s after cue start, frame-sampled): 0.00, 3.01, 6.00; cue ended after 9.01 s
+00:02:00.151  [ 12.291s]PASSED: c2-cue
+00:02:07.443  OK C3 cleared within 0.5 s (brief, no tolerance): 0.408 s
+00:02:08.476  [  5.059s]PASSED: c3-clear
+00:02:50.284  [ 38.722s]PASSED: c4-silent
+00:03:01.949  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+00:03:05.454  OK C6 no cue at the old N (3 s) + 0.5 s
+00:03:07.944  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+00:03:07.946  [ 12.278s]PASSED: c6-fading
+
+# Run 5, 2026-12-07 00:17 to 00:25, frozen build: slow turns to the mark are not interrupted (turn limit 20 -> 6 degrees per second).
+# At 00:18:52 several calls cancelled each other on the caller side (c3 had logged its clear time); c1, c3, c4 and c6 ran again from 00:23.
+
+00:17:01.687  OK 5a mark A moved by the hand drag (15.27 cm >= 2 cm)
+00:17:07.897  OK 5c look at the new spot of A cleared the cue after 0.26 s
+00:17:17.348  [ 18.559s]PASSED: c5-placing
+00:17:44.397  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+00:17:44.401  [ 24.954s]PASSED: c7-wait
+00:17:47.174  OK C8 start: marks A and B, setup closed
+00:17:49.637  OK 8a drag of mark A opened setup, markCount 2
+00:17:51.827  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+00:17:52.337  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+00:17:52.338  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+00:17:52.841  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+00:17:52.841  OK 8c mark B still there
+00:17:55.031  OK 8d Done closed setup, markCount 1
+00:17:57.492  OK 8e drag of mark B opened setup, markCount 1
+00:17:59.714  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+00:18:02.207  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+00:18:02.208  OK 8f RemoveButton takes a pinch again
+00:18:02.213  [ 15.635s]PASSED: c8-remove
+00:18:32.186  [ 27.988s]PASSED: c10-device-start
+00:18:37.335  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+00:18:46.340  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 5.98; cue ended after 8.99 s
+00:18:46.342  [ 12.293s]PASSED: c2-cue
+00:18:52.307  OK C3 cleared within 0.5 s (brief, no tolerance): 0.418 s
+00:23:51.075  OK C3 cleared within 0.5 s (brief, no tolerance): 0.412 s
+00:23:52.103  [  5.040s]PASSED: c3-clear
+00:24:33.276  [ 38.682s]PASSED: c4-silent
+00:24:41.884  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+00:24:45.404  OK C6 no cue at the old N (3 s) + 0.5 s
+00:24:47.892  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+00:24:47.897  [ 12.300s]PASSED: c6-fading
+00:25:00.412  [  9.802s]PASSED: c1-all-well
+
+# Run 6, 2026-12-07 00:44 to 00:47, after the film takes: Add mark pressed again with a still head puts the new mark 14 cm to the left.
+# One c1 call right after the refresh timed out on the caller side; the rerun passed.
+
+00:44:33.866  OK 5a mark A moved by the hand drag (46.80 cm >= 2 cm)
+00:44:40.688  OK 5c look at the new spot of A cleared the cue after 0.26 s
+00:44:50.094  [ 19.144s]PASSED: c5-placing
+00:44:52.863  OK C8 start: marks A and B, setup closed
+00:44:55.323  OK 8a drag of mark A opened setup, markCount 2
+00:44:57.500  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+00:44:58.009  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+00:44:58.010  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+00:44:58.522  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+00:44:58.522  OK 8c mark B still there
+00:45:00.695  OK 8d Done closed setup, markCount 1
+00:45:03.526  OK 8e drag of mark B opened setup, markCount 1
+00:45:05.865  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+00:45:08.412  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+00:45:08.413  OK 8f RemoveButton takes a pinch again
+00:45:08.420  [ 16.153s]PASSED: c8-remove
+00:45:38.600  [ 28.048s]PASSED: c10-device-start
+00:46:05.730  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+00:46:05.738  [ 24.918s]PASSED: c7-wait
+00:46:12.742  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+00:46:21.753  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 6.02; cue ended after 9.00 s
+00:46:21.755  [ 12.369s]PASSED: c2-cue
+00:46:27.882  OK C3 cleared within 0.5 s (brief, no tolerance): 0.404 s
+00:46:28.910  [  5.053s]PASSED: c3-clear
+00:47:09.850  [ 38.725s]PASSED: c4-silent
+00:47:19.917  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+00:47:23.417  OK C6 no cue at the old N (3 s) + 0.5 s
+00:47:25.919  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+00:47:25.924  [ 12.343s]PASSED: c6-fading
+00:47:42.342  [ 10.522s]PASSED: c1-all-well
+
+# Run 7, 2026-12-07 07:45 to 07:48: the rule engine gets one update per frame (before: pieces of 1/30 s; defect D2 below 30 frames per second).
+# In c2 the second chime came 0.24 s late (probably one stall of the PC); c2 ran again at 07:52 with 0.00, 2.99, 5.99 s.
+
+07:45:50.992  [  9.844s]PASSED: c1-all-well
+07:46:20.941  [ 28.137s]PASSED: c10-device-start
+07:46:38.399  [ 15.555s]PASSED: c8-remove
+07:46:43.320  OK 5a mark A moved by the hand drag (44.46 cm >= 2 cm)
+07:46:50.330  OK 5c look at the new spot of A cleared the cue after 0.26 s
+07:47:00.419  [ 19.954s]PASSED: c5-placing
+07:47:27.222  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+07:47:27.226  [ 24.936s]PASSED: c7-wait
+07:47:32.444  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+07:47:41.702  C2 chime times (s after cue start, frame-sampled): 0.00, 3.24, 6.24; cue ended after 9.24 s
+07:47:41.704  [ 12.563s]PASSED: c2-cue
+07:47:47.654  OK C3 cleared within 0.5 s (brief, no tolerance): 0.423 s
+07:47:48.700  [  5.083s]PASSED: c3-clear
+07:48:29.492  [ 38.748s]PASSED: c4-silent
+07:48:37.665  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+07:48:41.186  OK C6 no cue at the old N (3 s) + 0.5 s
+07:48:43.655  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+07:48:43.659  [ 12.353s]PASSED: c6-fading
+07:48:55.610  [  9.839s]PASSED: c1-all-well
+07:52:22.659  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 5.99; cue ended after 9.01 s
+07:52:22.661  [ 12.304s]PASSED: c2-cue

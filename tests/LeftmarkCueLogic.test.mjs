@@ -1,5 +1,5 @@
 // Node unit tests of CueEngine (Assets/Scripts/LeftmarkCueLogic.ts) with a simulated clock.
-// Run: node --test tests/
+// Run from the project root: npm test
 // No npm dependencies: the two pure .ts files are type-stripped with node:module
 // stripTypeScriptTypes (Node >= 22.13 / 23.2) into the OS temp dir and imported.
 // Covers done criteria 1-4 and 6 of devpost/design-brief.md plus the orchestrator's
@@ -22,7 +22,7 @@ for (const name of ["LeftmarkGeometry", "LeftmarkCueLogic"]) {
   js = js.replace(/from\s+"\.\/(Leftmark\w+)"/g, 'from "./$1.mjs"')
   writeFileSync(join(out, name + ".mjs"), js)
 }
-const {CueEngine, SetupIdleTimer, DEFAULT_CUE_CONFIG} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
+const {CueEngine, SetupIdleTimer, DEFAULT_CUE_CONFIG, WAIT_STEPS_S, nextWait} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
 const {beadTravel} = await import(pathToFileURL(join(out, "LeftmarkGeometry.mjs")).href)
 
 // ---------- helpers (Lens convention: +Y up, right = dir x up) ----------
@@ -286,6 +286,67 @@ test("C6 fading: 3 unprompted looks -> N 20; next cue after 20 s; a needed cue h
   assert.ok(ofType(evs, "nChanged").some((e) => e.n === 10))
 })
 
+test("fading: a sweep past the mark does not count; only a look that rests there for 0.5 s does", () => {
+  for (const [hold, n] of [[0.35, 10], [0.6, 20]]) {
+    const {eng, clock} = fresh()
+    for (let i = 0; i < 3; i++) {
+      run(eng, clock, 5, taskA, MARKS_A)
+      assert.equal(ofType(run(eng, clock, hold, markA, MARKS_A), "looked").length, 1, "both reset the count")
+    }
+    assert.equal(eng.getState().fadedN, n, "hold " + hold)
+  }
+})
+
+// ---------- a turn to the mark that is already under way ----------
+/** Yaw from the mark: `from` until t0, then a turn at degS until `to`. */
+const turning = (from, to, t0, degS) => (t) => {
+  const moved = Math.max(0, t - t0) * degS
+  return yawFromMark(A_HEAD, A_MARK, from + Math.sign(to - from) * Math.min(moved, Math.abs(to - from)))
+}
+const firstCue = (head, fps = 60) => {
+  const eng = new CueEngine()
+  const evs = []
+  for (let i = 1; i <= 14 * fps; i++) {
+    // As LeftmarkMain feeds it: one head sample and one update per frame.
+    for (const e of eng.update(1 / fps, head(i / fps), MARKS_A)) evs.push({...e, t: i / fps})
+  }
+  return {cue: ofType(evs, "cueStart")[0]?.t ?? null, look: ofType(evs, "looked")[0] ?? null}
+}
+
+test("the wait ends during a turn to the mark: no cue, and the look counts as the wearer's own", () => {
+  for (const fps of [10, 15, 30, 60, 90])
+    for (const degS of [30, 60, 120, 240])
+      for (const to of [0, 8]) {
+        // The turn starts 0.2 s before the wait ends, or ends just after it.
+        const r = firstCue(turning(30, to, 9.8, degS), fps)
+        assert.equal(r.cue, null, `cue at ${r.cue}: ${degS} deg/s to ${to} deg, ${fps} fps`)
+        assert.equal(r.look.prompted, false)
+      }
+})
+
+test("a slow turn to the mark (8 to 20 deg/s) that arrives within 1 s is not interrupted either", () => {
+  for (const fps of [10, 15, 30, 60, 90])
+    for (const degS of [8, 12, 16, 20]) {
+      // 25 degrees off at the start; the head enters the 10 degree cone 0.6 s after the wait ends.
+      const r = firstCue(turning(25, 0, 10.6 - 15 / degS, degS), fps)
+      assert.equal(r.cue, null, `cue at ${r.cue}: ${degS} deg/s, ${fps} fps`)
+      assert.equal(r.look.prompted, false)
+    }
+})
+
+test("a turn that stops short of the mark: the cue comes within half a second", () => {
+  const stop = 9.7 + 15 / 60
+  const r = firstCue(turning(40, 25, 9.9, 60))
+  assert.ok(r.cue > 10.05 && r.cue <= stop + 0.2 + 0.5, "cue at " + r.cue)
+})
+
+test("a slow drift, a turn away or a long turn cannot keep the cue back", () => {
+  assert.ok(Math.abs(firstCue(turning(60, 20, 5, 4)).cue - 10) < 0.1, "drift")
+  assert.ok(Math.abs(firstCue(turning(20, 60, 9.7, 60)).cue - 10) < 0.1, "turn away")
+  const long = firstCue(turning(74, 11, 9.5, 24)).cue
+  assert.ok(long > 10.9 && long < 11.1, "1 s at the most: " + long)
+})
+
 test("fading caps at 40 s and never drops below 10 s", () => {
   const {eng, clock} = fresh()
   for (let i = 0; i < 12; i++) {
@@ -296,6 +357,78 @@ test("fading caps at 40 s and never drops below 10 s", () => {
   const f = fresh()
   run(f.eng, f.clock, 11, taskA, MARKS_A)
   assert.equal(f.eng.getState().fadedN, 10)
+})
+
+// ---------- criterion 7: the carer's wait ----------
+test("C7 Wait button: each press gives the next wait, then back to the shortest", () => {
+  const seen = []
+  for (let n = 10, i = 0; i < 7; i++) seen.push((n = nextWait(n)))
+  assert.deepEqual(seen, [15, 20, 30, 45, 60, 5, 10])
+  assert.equal(nextWait(12), 15, "an Inspector value between two steps goes to the next step")
+})
+
+test("C7 every wait the carer can choose: the cue comes at that time, not before", () => {
+  for (const n of WAIT_STEPS_S) {
+    const {eng, clock} = fresh()
+    run(eng, clock, 1.2, taskA, MARKS_A) // still for 1 s before setup opens
+    run(eng, clock, 1, taskA, MARKS_A, true)
+    assert.ok(ofType(eng.setBaseN(n), "nChanged").some((e) => e.n === n))
+    assert.equal(ofType(run(eng, clock, n - 0.5, taskA, MARKS_A), "cueStart").length, 0, n + " s: no early cue")
+    assert.equal(ofType(run(eng, clock, 1, taskA, MARKS_A), "cueStart").length, 1, n + " s: cue")
+  }
+})
+
+test("C7 fading stays relative to the chosen wait: 15 -> 30 -> 60 s, and back down to 15 s", () => {
+  const {eng, clock} = fresh()
+  eng.setBaseN(15)
+  const seen = []
+  for (let i = 0; i < 12; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+    if (i % 3 === 2) seen.push(eng.getState().fadedN)
+  }
+  assert.deepEqual(seen, [30, 60, 60, 60])
+  for (let i = 0; i < 3; i++) {
+    run(eng, clock, 61, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 15)
+})
+
+test("C7 an Inspector wait above the Inspector cap: fading still works after the carer changes the wait", () => {
+  const eng = new CueEngine({baseNSeconds: 50, nFloorSeconds: 50, nCapSeconds: 40})
+  eng.setBaseN(60)
+  eng.setBaseN(5)
+  assert.equal(eng.getConfig().nCapSeconds, 20)
+  const d = new CueEngine()
+  for (let n = 10, i = 0; i < 21; i++) d.setBaseN((n = nextWait(n)))
+  assert.deepEqual([d.getConfig().baseNSeconds, d.getConfig().nFloorSeconds, d.getConfig().nCapSeconds], [10, 10, 40])
+})
+
+test("C7 the faded wait is never above 60 s, and reset() goes back to the wait at start", () => {
+  const eng = new CueEngine()
+  const caps = WAIT_STEPS_S.map((n) => (eng.setBaseN(n), eng.getConfig().nCapSeconds))
+  assert.deepEqual(caps, [20, 40, 60, 60, 60, 60, 60])
+  eng.reset()
+  const c = eng.getConfig()
+  assert.deepEqual([c.baseNSeconds, c.nFloorSeconds, c.nCapSeconds, eng.getState().fadedN], [10, 10, 40, 10])
+})
+
+test("C7 a new wait starts over: learned wait, look streak and count; a bad value changes nothing", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 5; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  run(eng, clock, 4, taskA, MARKS_A)
+  assert.deepEqual([eng.getState().fadedN, eng.getState().lookStreak], [20, 2])
+  for (const bad of [0, -5, 4, 61, NaN, Infinity, undefined]) assert.equal(eng.setBaseN(bad).length, 0)
+  assert.equal(eng.getState().fadedN, 20)
+  eng.setBaseN(5)
+  const s = eng.getState()
+  assert.deepEqual([s.baseN, s.fadedN, s.lookStreak, s.secondsSinceLook], [5, 5, 0, 0])
+  eng.setTestN(3)
+  assert.equal(eng.getState().currentN, 3, "the labelled test setting still wins")
 })
 
 // ---------- setup, test N, robustness ----------
@@ -644,4 +777,40 @@ test("walking between two tasks 2 m apart: one switch, in the first update past 
   }
   assert.deepEqual(switches, ["L@1", "R@" + firstOver])
   assert.ok(firstOver !== null && 40 + firstOver - 100 < 7, "switch " + (40 + firstOver - 100) + " cm past the bisector")
+})
+
+test("one cue from 40 s halves to 20 s, not lower", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 12; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 40)
+  run(eng, clock, 41, taskA, MARKS_A)
+  assert.equal(eng.getState().fadedN, 20)
+})
+
+test("after walking, the timer starts only once still for 1 s", () => {
+  const {eng, clock} = fresh()
+  const moving = (t) => lookAt({x: A_HEAD.x, y: A_HEAD.y + 5 * Math.sin(t * 2 * Math.PI * 5), z: A_HEAD.z}, A_GAZE)
+  run(eng, clock, 2, moving, MARKS_A)
+  assert.equal(eng.getState().reasonPaused, "moving")
+  run(eng, clock, 1.2, taskA, MARKS_A)
+  const mid = eng.getState()
+  assert.equal(mid.timerRunning, false, "1.2 s after stopping: stillSeconds " + mid.stillSeconds)
+  run(eng, clock, 0.2, taskA, MARKS_A)
+  const late = eng.getState()
+  assert.equal(late.timerRunning, true, "1.4 s after stopping: stillSeconds " + late.stillSeconds)
+})
+
+test("setBaseN during a running cue ends it with reason reset; the next look is unprompted", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  const evs = eng.setBaseN(15)
+  assert.deepEqual(ofType(evs, "cueEnd").map((e) => e.reason), ["reset"])
+  assert.equal(eng.getState().cueActive, false)
+  const looks = ofType(run(eng, clock, 1, markA, MARKS_A), "looked")
+  assert.deepEqual(looks.map((e) => e.prompted), [false])
+  assert.equal(eng.getState().lookStreak, 1)
 })

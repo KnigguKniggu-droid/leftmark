@@ -2,7 +2,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {TOL_S, markA, faceTaskRunning, glanceAtA, markIsLeftOfShelfPose, silentCase} from "./LeftmarkPoseCommon"
 
@@ -15,7 +15,7 @@ export class LeftmarkC6FadingScenario extends Scenario {
     const n0 = state().currentN
     for (let i = 0; i < 3; i++) {
       await sleep(1000)
-      await glanceAtA(0.6)
+      await glanceAtA(1.0)
       await waitFor((s) => s.lookingAtMark === false, 1, "look released")
       log("C6 look " + (i + 1) + " done: lookStreak=" + state().lookStreak + " currentN=" + state().currentN + " fadedN=" + state().fadedN)
     }
@@ -29,7 +29,7 @@ export class LeftmarkC6FadingScenario extends Scenario {
     const el = nowS() - tRun
     check(Math.abs(el - 2 * TEST_N_S) <= TOL_S, "C6 next cue at " + el.toFixed(2) + " s = doubled test N " + 2 * TEST_N_S + " +/- " + TOL_S + " s (demo equivalent: 20 s)")
     dump("after C6 cue")
-    api().clearPoseOverride()
+    teardown()
     log("C6 PASS")
   }
 }

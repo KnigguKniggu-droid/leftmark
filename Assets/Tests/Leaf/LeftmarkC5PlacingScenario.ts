@@ -10,7 +10,7 @@ import {LeafHandInteractor} from "Leaf.lspkg/Interactors/interactor/LeafTwoHandI
 import {findSceneObjectByName} from "Leaf.lspkg/Utils/common/Utils"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, markById, lookAt, dist, sleep, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, markById, lookAt, dist, sleep, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 
 function centre(m: any): V3 {
@@ -99,7 +99,7 @@ export class LeftmarkC5PlacingScenario extends Scenario {
     await hand.trigger(done)
     const sinceDrop = nowS() - tDrop
     await waitFor((s) => s.setupActive === false, 0.5, "setupActive false after Done")
-    check(sinceDrop < 10, "5b setup ended by Done at " + sinceDrop.toFixed(2) + " s after drop (< 10 s idle timeout)")
+    check(sinceDrop < 20, "5b setup ended by Done at " + sinceDrop.toFixed(2) + " s after drop (< 20 s idle timeout)")
     check(state().gateState !== "setup", "5b engine no longer paused by setup (gateState=" + state().gateState + ")")
 
     // ---- 5c: cue then leads to the NEW spot (engine geometry uses the moved mark) ----
@@ -137,7 +137,7 @@ export class LeftmarkC5PlacingScenario extends Scenario {
     await sleep(200)
     // Re-enter setup with a short real drag (setup UI exists only while setup is active).
     const markA2 = findInteractableByName("Mark_A")
-    await hand.drag(markA2, new vec3(0, 0, -0.2), 300)
+    await hand.drag(markA2, new vec3(0, 0, -0.2), 800)
     await sleep(100)
     check(state().setupActive === true, "5d setup re-entered by a second hand drag")
     const countBefore = state().marks.length
@@ -177,7 +177,7 @@ export class LeftmarkC5PlacingScenario extends Scenario {
     lookAt(nearA, SHELF_TASK)
     await waitFor((s) => s.armedMarkId === expectNearA, 1, "armed = nearest (" + expectNearA + ") at second pose")
     check(true, "5e armed mark switched to the nearest one (" + expectAtShelf + " -> " + expectNearA + "); one armedMarkId at a time")
-    api().clearPoseOverride()
+    teardown()
     log("C5 PASS")
   }
 }

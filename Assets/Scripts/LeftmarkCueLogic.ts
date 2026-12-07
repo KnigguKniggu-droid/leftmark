@@ -53,6 +53,12 @@ export interface CueConfig {
   lookAngleDeg: number
   lookReleaseDeg: number
   lookHoldS: number
+  /** A look counts toward a longer wait only after the head rested on the mark this long. */
+  lookRestS: number
+  /** Smoothed turn speed toward the mark (a steady turn of about 8 deg/s passes 6): a due cue is held back ... */
+  turnToMarkDegS: number
+  /** ... for at most this long. */
+  turnHoldMaxS: number
   chimeIntervalS: number
   maxChimes: number
   beadPeriodS: number
@@ -82,6 +88,10 @@ export interface CueConfig {
  * 10 cm of head travel at the least (marks on opposite sides of the head).
  */
 const DEFAULT_ARM_SWITCH_MARGIN_CM = 10
+const TURN_TAU_S = 0.1
+/** No new head angle for longer than one frame at 10 fps: the turn has stopped. */
+const TURN_STOP_S = 0.11
+const MAX_TURN_DEG_S = 360
 
 /** Brief values. Every number is a placeholder with no published value. */
 export const DEFAULT_CUE_CONFIG: CueConfig = {
@@ -95,6 +105,9 @@ export const DEFAULT_CUE_CONFIG: CueConfig = {
   lookAngleDeg: 10,
   lookReleaseDeg: 12,
   lookHoldS: 0.25,
+  lookRestS: 0.5,
+  turnToMarkDegS: 6,
+  turnHoldMaxS: 1,
   chimeIntervalS: 3,
   maxChimes: 3,
   beadPeriodS: 2,
@@ -186,6 +199,20 @@ function pickArmedMark(
   return nearest
 }
 
+/** Used when the Inspector cap is below the Inspector wait. */
+const DEFAULT_CAP_RATIO = DEFAULT_CUE_CONFIG.nCapSeconds / DEFAULT_CUE_CONFIG.baseNSeconds
+
+/** The waits the carer can choose, s. */
+export const WAIT_STEPS_S: number[] = [5, 10, 15, 20, 30, 45, 60]
+
+/** The next longer wait in the list; after the longest one, the shortest. */
+export function nextWait(current: number): number {
+  for (const s of WAIT_STEPS_S) {
+    if (s > current + 1e-6) return s
+  }
+  return WAIT_STEPS_S[0]
+}
+
 export class CueEngine {
   private cfg: CueConfig
 
@@ -201,8 +228,18 @@ export class CueEngine {
   private lookHold = 0
   private latched = false
   private lookStreak = 0
+  /** This look is the wearer's own (no cue, not the first after setup) and is not counted yet. */
+  private ownLook = false
+  /** Smoothed turn speed toward the armed mark, degrees per second, and the last look angle. */
+  private turnDegS = 0
+  private turnFromDeg: number | null = null
+  private turnDt = 0
   /** Set while setup is open or a mark is dragged: the first look after it is the carer's and does not count for fading. */
   private setupLook = false
+  /** Longest faded wait / base wait, fixed at start so that repeated presses cannot change it. */
+  private readonly capRatio: number
+  /** The wait settings at start: reset() goes back to them. */
+  private readonly startWait: {baseNSeconds: number; nFloorSeconds: number; nCapSeconds: number}
 
   private secondsSinceLook = 0
   private pauseS = 0
@@ -226,6 +263,8 @@ export class CueEngine {
 
   constructor(cfg?: Partial<CueConfig>) {
     this.cfg = Object.assign({}, DEFAULT_CUE_CONFIG, cfg || {})
+    this.capRatio = this.cfg.nCapSeconds >= this.cfg.baseNSeconds ? this.cfg.nCapSeconds / this.cfg.baseNSeconds : DEFAULT_CAP_RATIO
+    this.startWait = {baseNSeconds: this.cfg.baseNSeconds, nFloorSeconds: this.cfg.nFloorSeconds, nCapSeconds: this.cfg.nCapSeconds}
     this.reset()
   }
 
@@ -233,11 +272,12 @@ export class CueEngine {
     return Object.assign({}, this.cfg)
   }
 
-  /** Back to first-run state (N = base, no cue, no history). */
+  /** Back to first-run state (N = the wait at start, no cue, no history). */
   reset(): CueEvent[] {
     const events: CueEvent[] = []
     // A reset during a cue ends it, so the caller stops glow, bead and chime.
     if (this.cueActive) this.endCue("reset", events)
+    Object.assign(this.cfg, this.startWait)
     this.fadedN = this.cfg.baseNSeconds
     this.armedId = null
     this.lastPos = null
@@ -247,6 +287,10 @@ export class CueEngine {
     this.lookHold = 0
     this.latched = false
     this.lookStreak = 0
+    this.ownLook = false
+    this.turnDegS = 0
+    this.turnDt = 0
+    this.turnFromDeg = null
     this.setupLook = false
     this.secondsSinceLook = 0
     this.pauseS = 0
@@ -271,6 +315,28 @@ export class CueEngine {
   setTestN(n: number | null): void {
     if (n === null || n === undefined || !(n > 0) || !isFinite(n)) this.testN = null
     else this.testN = n
+  }
+
+  /**
+   * The carer's wait (base N). Fading keeps its steps relative to it: the floor is the new
+   * wait, the cap keeps its ratio (10 -> 40 s) but is never above 60 s, the longest wait the
+   * carer can choose. The learned wait, the look streak and the running count start again. Out-of-range or invalid values change nothing.
+   */
+  setBaseN(n: number): CueEvent[] {
+    const events: CueEvent[] = []
+    if (!(n >= WAIT_STEPS_S[0] && n <= WAIT_STEPS_S[WAIT_STEPS_S.length - 1])) return events
+    if (this.cueActive) this.endCue("reset", events)
+    this.cfg.baseNSeconds = n
+    this.cfg.nFloorSeconds = n
+    this.cfg.nCapSeconds = Math.max(n, Math.min(WAIT_STEPS_S[WAIT_STEPS_S.length - 1], n * this.capRatio))
+    this.fadedN = n
+    this.lookStreak = 0
+    this.ownLook = false
+    this.neededSinceLook = false
+    this.secondsSinceLook = 0
+    this.pauseS = 0
+    events.push({type: "nChanged", markId: this.armedId, n: this.getEffectiveN()})
+    return events
   }
 
   getEffectiveN(): number {
@@ -347,6 +413,9 @@ export class CueEngine {
       this.inCone = false
       this.lookHold = 0
       this.latched = false
+      this.turnDegS = 0
+      this.turnDt = 0
+      this.turnFromDeg = null
       events.push({type: "armedChanged", markId: armedId})
     }
     if (!armed) {
@@ -363,6 +432,17 @@ export class CueEngine {
     this.yawRight = signedYawRightDeg(head.dir, toMark, head.right)
     this.pitchDelta = pitchDeltaDeg(head.dir, toMark)
     const inRange = this.distanceCm <= cfg.armRangeCm
+    // Smoothed speed of the turn; above 0 = toward the mark. A jump counts as a fast turn at most.
+    // The same head sample can come twice, so the time runs until the angle changes.
+    this.turnDt += dt
+    if (this.turnFromDeg === null) this.turnFromDeg = this.lookAngle
+    if (this.turnDt > 0 && (this.lookAngle !== this.turnFromDeg || this.turnDt > TURN_STOP_S)) {
+      const turn = (this.turnFromDeg - this.lookAngle) / this.turnDt
+      const alpha = emaAlpha(this.turnDt, TURN_TAU_S)
+      this.turnDegS += alpha * (Math.max(-MAX_TURN_DEG_S, Math.min(MAX_TURN_DEG_S, turn)) - this.turnDegS)
+      this.turnFromDeg = this.lookAngle
+      this.turnDt = 0
+    }
 
     // --- Look rule: <= lookAngleDeg for lookHoldS, release > lookReleaseDeg.
     if (this.inCone) {
@@ -370,7 +450,7 @@ export class CueEngine {
         this.inCone = false
         this.lookHold = 0
         this.latched = false
-      } else if (!this.latched) {
+      } else {
         this.lookHold += dt
       }
     } else if (this.lookAngle <= cfg.lookAngleDeg) {
@@ -381,6 +461,7 @@ export class CueEngine {
       this.latched = true
       this.onLook(events)
     }
+    if (this.ownLook && this.latched && this.lookHold >= cfg.lookRestS - 1e-9) this.countOwnLook(events)
 
     // --- Gating. ---------------------------------------------------------
     const still = this.stillS >= cfg.stillHoldS
@@ -433,10 +514,10 @@ export class CueEngine {
       }
     }
 
-    // --- Cue start. -------------------------------------------------------
-    if (!this.cueActive && this.timerRunning && this.secondsSinceLook >= this.getEffectiveN() - 1e-9) {
-      this.startCue(events)
-    }
+    // --- Cue start. Not while the head is already on its way to the mark. --
+    const lateS = this.secondsSinceLook - this.getEffectiveN()
+    const onTheWay = (this.inCone || this.turnDegS >= cfg.turnToMarkDegS) && lateS < cfg.turnHoldMaxS
+    if (!this.cueActive && this.timerRunning && lateS >= -1e-9 && !onTheWay) this.startCue(events)
     return events
   }
 
@@ -466,29 +547,31 @@ export class CueEngine {
   }
 
   private onLook(events: CueEvent[]): void {
-    const cfg = this.cfg
     const prompted = this.neededSinceLook || this.cueActive
     events.push({type: "looked", markId: this.armedId, prompted: prompted})
     if (this.cueActive) this.endCue("look", events)
-    if (prompted) {
-      this.lookStreak = 0
-    } else if (!this.setupLook) {
-      this.lookStreak++
-      if (cfg.fadingEnabled && this.lookStreak >= cfg.unpromptedLooksToDouble) {
-        this.lookStreak = 0
-        // Cap never below base N, so doubling can never shorten N.
-        const cap = Math.max(cfg.nCapSeconds, cfg.baseNSeconds)
-        const next = Math.min(cap, this.fadedN * 2)
-        if (next !== this.fadedN) {
-          this.fadedN = next
-          events.push({type: "nChanged", markId: this.armedId, n: this.getEffectiveN()})
-        }
-      }
-    }
+    if (prompted) this.lookStreak = 0
+    this.ownLook = !prompted && !this.setupLook
     this.setupLook = false
     this.neededSinceLook = false
     this.secondsSinceLook = 0
     this.pauseS = 0
+  }
+
+  /** The wearer's own look rested on the mark (a sweep past it does not count): toward a longer wait. */
+  private countOwnLook(events: CueEvent[]): void {
+    const cfg = this.cfg
+    this.ownLook = false
+    this.lookStreak++
+    if (!cfg.fadingEnabled || this.lookStreak < cfg.unpromptedLooksToDouble) return
+    this.lookStreak = 0
+    // Cap never below base N, so doubling can never shorten N.
+    const cap = Math.max(cfg.nCapSeconds, cfg.baseNSeconds)
+    const next = Math.min(cap, this.fadedN * 2)
+    if (next !== this.fadedN) {
+      this.fadedN = next
+      events.push({type: "nChanged", markId: this.armedId, n: this.getEffectiveN()})
+    }
   }
 
   private startCue(events: CueEvent[]): void {

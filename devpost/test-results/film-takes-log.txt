@@ -1,6 +1,7 @@
-Lens log of the three film takes, 2026-12-06, build 3db0311, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
+Lens log of the three film takes, 2026-12-06, build 600a338, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
 Driven by an agent's scripted key and mouse input (right button + W/S walks, right-drag turns, left-drag and click pinch). The start pose of each take was set with the Lens Studio MCP.
 Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
+These takes show the afternoon build: bead 2.5 cm, the block mug, the lighter plate and the two-button setup panel. The evening build looks different.
 
 == Take 1 (second recording, the one used), sideboard: cue and look; one look without a cue; turned right, silent; walked away and back; cue and look
 16:03:11.410 Main: started. N = 10 s (demo value).
@@ -44,3 +45,134 @@ Wait N = 10 s. No test setting and no head-pose override was used. No person wal
 15:54:19.657 event chime:B
 15:54:20.911 event looked:B
 15:54:20.911 event cueEnd:B:look
+
+# Evening takes: Lens log, 2026-12-06 19:27 to 19:31, build b739d0f, same room, same PC clock
+These takes show the three-button setup panel (no Remove button) and the older, paler dot.
+Driven by an agent's scripted mouse and key input, after two unrecorded rehearsals. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
+
+== Evening take 1, sideboard: cue and look; a look without a cue; turned right, silent; left the task and came back; cue and look
+19:27:17.524 Main: started. N = 10 s (demo value).
+19:27:17.524 test setting off
+19:27:17.555 event armedChanged:B
+19:27:34.805 event armedChanged:A
+19:27:46.470 event cueStart:A
+19:27:46.470 event chime:A
+19:27:49.493 event chime:A
+19:27:49.899 event looked:A
+19:27:49.900 event cueEnd:A:look
+19:28:02.574 event looked:A
+19:28:30.097 event armedChanged:B
+19:28:34.474 event armedChanged:A
+19:28:46.161 event cueStart:A
+19:28:46.161 event chime:A
+19:28:49.167 event chime:A
+19:28:49.571 event looked:A
+19:28:49.572 event cueEnd:A:look
+19:29:04.262 event cueStart:A
+19:29:04.262 event chime:A
+19:29:07.267 event chime:A
+19:29:10.283 event chime:A
+19:29:13.278 event cueEnd:A:quiet
+
+== Evening take 2, table: cue and look twice
+19:29:18.175 Main: started. N = 10 s (demo value).
+19:29:18.175 test setting off
+19:29:18.206 event armedChanged:A
+19:29:18.242 event armedChanged:B
+19:29:28.380 event cueStart:B
+19:29:28.380 event chime:B
+19:29:31.383 event chime:B
+19:29:33.284 event looked:B
+19:29:33.285 event cueEnd:B:look
+19:29:46.225 event cueStart:B
+19:29:46.225 event chime:B
+19:29:49.235 event chime:B
+19:29:49.679 event looked:B
+19:29:49.679 event cueEnd:B:look
+19:30:04.691 event cueStart:B
+19:30:04.691 event chime:B
+19:30:07.713 event chime:B
+19:30:10.706 event chime:B
+19:30:13.712 event cueEnd:B:quiet
+
+== Evening take 3, setup: small drag; the Wait button seven times (15, 20, 30, 45, 60, 5, 10 s); Done; cue and look
+19:30:16.968 Main: started. N = 10 s (demo value).
+19:30:16.968 test setting off
+19:30:16.998 event armedChanged:B
+19:30:17.230 event looked:B
+19:30:39.091 event nChanged:B:15
+19:30:39.092 wait set by the carer: 15 s
+19:30:40.544 event nChanged:B:20
+19:30:40.545 wait set by the carer: 20 s
+19:30:42.010 event nChanged:B:30
+19:30:42.010 wait set by the carer: 30 s
+19:30:43.398 event nChanged:B:45
+19:30:43.398 wait set by the carer: 45 s
+19:30:44.778 event nChanged:B:60
+19:30:44.778 wait set by the carer: 60 s
+19:30:46.171 event nChanged:B:5
+19:30:46.171 wait set by the carer: 5 s
+19:30:47.570 event nChanged:B:10
+19:30:47.571 wait set by the carer: 10 s
+19:30:50.008 event looked:B
+19:31:02.095 event cueStart:B
+19:31:02.095 event chime:B
+19:31:05.095 event chime:B
+19:31:05.680 event looked:B
+19:31:05.680 event cueEnd:B:look
+19:31:20.426 event cueStart:B
+19:31:20.426 event chime:B
+19:31:23.427 event chime:B
+19:31:26.446 event chime:B
+19:31:29.429 event cueEnd:B:quiet
+
+# Night takes: Lens log, 2026-12-07 00:32 to 01:02, build cecf938 (take 1 again: a559721), same room, same PC clock
+Four buttons in the setup panel. Driven by scripted mouse and key input. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override.
+
+Take 1, sideboard (mark A), first recording, not in the film (the right turn showed a blank wall)
+00:32:21.721 event armedChanged:A
+00:32:33.374 event cueStart:A, chime
+00:32:36.383 event chime:A
+00:32:36.791 event looked:A, cueEnd:A:look
+00:32:49.499 event looked:A (own look, no cue)
+00:33:16.964 event armedChanged:B (walked away from mark A)
+00:33:21.311 event armedChanged:A
+00:33:32.996 event cueStart:A, chime
+00:33:36.016 event chime:A
+00:33:36.449 event looked:A, cueEnd:A:look
+
+Take 2, table (mark B)
+00:35:04.588 event looked:B
+00:35:17.729 event cueStart:B, chime
+00:35:20.739 event chime:B
+00:35:21.193 event looked:B, cueEnd:B:look
+
+Take 3, setup at the table (mark B)
+00:39:28.571 to 00:39:36.956 wait set by the carer: 15, 20, 30, 45, 60, 5, 10 s
+00:39:52.870 event cueStart:B, chime
+00:39:55.882 event chime:B
+00:39:56.488 event looked:B, cueEnd:B:look
+
+Take 4, Add mark and Remove
+00:42:04.746 settle M3: world hit test, moves 48.5 cm
+00:42:07.171 mark M3 removed by the carer, marks left: 2
+
+Take 1 again, the recording in the film, 01:00 to 01:02, build a559721 (same Lens behaviour in this take; only Add mark changed)
+01:00:36.011 event armedChanged:A
+01:00:47.675 event cueStart:A, chime
+01:00:50.680 event chime:A
+01:00:51.074 event looked:A, cueEnd:A:look
+01:01:03.670 event looked:A (own look, no cue)
+(right turn of 50 degrees at eye level, held 13 s by the script: no cue, no event)
+01:01:30.738 event armedChanged:B (walked away from mark A)
+01:01:35.092 event armedChanged:A
+01:01:46.775 event cueStart:A, chime
+01:01:49.798 event chime:A
+01:01:50.100 event looked:A, cueEnd:A:look
+
+Film annotation values (computed from the camera pose and the mark positions)
+Mark A is 46 degrees left of the laptop gaze (yaw, camera at z -97; 37 degrees as a 3D angle), 120 cm away.
+Mark B is 30 degrees left of the plate gaze (yaw; 25 degrees as a 3D angle), 110 cm away.
+Right turn: 50 degrees right of the laptop gaze is 96 degrees from mark A (the quiet side starts at 75). About 14 s in the take, 11 s shown.
+The count drawn in the film is an edit, not part of the Lens. Its times come from a replay of the take through the cue code (within 0.15 s of the logged looks and cues).
+Walk-away: 130 cm back from that place is 232 cm from mark A (range limit 150 cm).

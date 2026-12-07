@@ -14,7 +14,9 @@
  * Public: onMarkGrabbed, onMarkDropped, getMarkSamples, getMarkIds, getMarkCentre,
  *   getMarkBase, isUpright, addMarkInFront, setMarkBase, setCueGlow, playRipple,
  *   setCueProximity, playAckPulse, isDragging, getActiveMarkId, onMarkSettled,
- *   removeAllMarks (LEAF / reset path only).
+ *   isSetupOpen (set by Main), removeAllMarks (LEAF / reset path only).
+ *   Accidental pinch: while setup is closed, LeftmarkGrabGuard decides when a pinch is a grab.
+ *   Until then the mark follows the hand, but the rest of the Lens sees it at its start point.
  *   After a drop or an add, LeftmarkMarkSettler stands the mark on the surface under it.
  * Preset marks A and B: their positions are preview-room (Sunlit Room) world values. On
  *   glasses the world origin is the device start pose, so they would float at meaningless
@@ -34,8 +36,11 @@ import {Interactable} from "InteractionKit.lspkg/Components/Interaction/Interact
 import {InteractableManipulation} from "InteractionKit.lspkg/Components/Interaction/InteractableManipulation/InteractableManipulation"
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import type {MarkSample} from "./LeftmarkCueLogic"
+import type {PlacedMark} from "./LeftmarkMarkKeeper"
 import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG, SCENE_NAMES} from "./LeftmarkSceneContracts"
 import {MarkSettler} from "./LeftmarkMarkSettler"
+import {GrabGuard} from "./LeftmarkGrabGuard"
+import {freeSpot} from "./LeftmarkGeometry"
 
 const UPRIGHT_LEN_CM = 30
 const LYING_LEN_CM = 24
@@ -53,6 +58,10 @@ const GLOW2_GAIN = 0.22
 const RIPPLE_DURATION_S = 0.8
 const RIPPLE_END_SCALE = 1.6
 const RIPPLE_GAIN = 0.6
+/** With the ripple the mark itself swells once: Shell and Glow1 up to 1.5 times as thick. */
+const ARRIVAL_SWELL = 0.5
+/** The look can end the ripple at full swell: the mark then eases back in this time, no jump. */
+const SWELL_BACK_S = 0.15
 const GLOW_ON_RAMP_S = 0.25
 const HOVER_RATE_PER_S = 4
 const ACK_CORE_GAIN = 0.4
@@ -89,6 +98,10 @@ interface MarkState {
   hovered: boolean
   /** Between onManipulationStart and onManipulationEnd. */
   held: boolean
+  /** Tells a grab from an accidental pinch; one per mark. */
+  guard: GrabGuard
+  /** The pinch interrupted a settle: an accidental pinch must start it again. */
+  settleOwed: boolean
   /** Arrival ripple already played in this cue. */
   arrivalDone: boolean
   /** Arrival angle for this cue, fixed at its first proximity sample; null = not yet. */
@@ -97,13 +110,17 @@ interface MarkState {
   glowTarget: number
   glowRate: number
   rippleT: number // < 0 when inactive
+  swell: number // 0..1
   proximity: number | null
   ackT: number // < 0 when inactive
   ackDur: number
 }
 
 /** Most marks a carer can place (default two + two added). */
-const MAX_MARKS = 4
+export const MAX_MARKS = 4
+/** Add mark: a spot within NEW_MARK_GAP_CM of another mark is taken; the new one goes NEW_MARK_STEP_CM to the left. */
+const NEW_MARK_GAP_CM = 12
+const NEW_MARK_STEP_CM = 14
 
 @component
 export class LeftmarkMarkController extends BaseScriptComponent {
@@ -145,6 +162,9 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   private settledEvent = new Event<string>()
   onMarkSettled: PublicApi<string> = this.settledEvent.publicApi()
 
+  /** Set by Main. Setup open: a pinch on a mark is a grab at once. */
+  isSetupOpen: () => boolean = () => false
+
   private marks: MarkState[] = []
   private nextIndex = 3
   private activeId: string | null = null
@@ -164,10 +184,15 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     this.createEvent("UpdateEvent").bind(() => this.onUpdate())
   }
 
+  /** True on glasses, and in Lens Studio with simulateDevice on. */
+  isDeviceStart(): boolean {
+    return !global.deviceInfoSystem.isEditor() || this.simulateDevice
+  }
+
   /** Preset marks A and B only in Lens Studio (simulateDevice off), or when forced on a device. One log line. */
   private createPresetMarksIfWanted(): void {
     const editor = global.deviceInfoSystem.isEditor()
-    const deviceStart = !editor || this.simulateDevice
+    const deviceStart = this.isDeviceStart()
     const where = editor ? "simulateDevice on" : "glasses"
     if (deviceStart) this.hideStandIns(where)
     if (deviceStart && !this.presetMarksOnDevice) {
@@ -206,7 +231,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   getMarkSamples(): MarkSample[] {
     const out: MarkSample[] = []
     for (const m of this.marks) {
-      const p = m.root.getTransform().getWorldPosition()
+      const p = centreOf(m)
       out.push({id: m.id, pos: {x: p.x, y: p.y, z: p.z}})
     }
     return out
@@ -218,7 +243,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   getMarkCentre(id: string): vec3 | null {
     const m = this.find(id)
-    return m ? m.root.getTransform().getWorldPosition() : null
+    return m ? centreOf(m) : null
   }
 
   getMarkBase(id: string): vec3 | null {
@@ -226,7 +251,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     if (!m) return null
     // While a mark moves to its surface, report where it WILL stand.
     const pending = this.settler ? this.settler.pendingCentre(id) : null
-    const c = pending ? pending : m.root.getTransform().getWorldPosition()
+    const c = pending ? pending : centreOf(m)
     return new vec3(c.x, c.y - halfHeightOf(m), c.z)
   }
 
@@ -251,11 +276,9 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       dx /= len
       dz /= len
     }
-    const centre = new vec3(
-      headPos.x + dx * this.spawnDistanceCm,
-      headPos.y - SPAWN_DROP_CM,
-      headPos.z + dz * this.spawnDistanceCm
-    )
+    const ahead = {x: headPos.x + dx * this.spawnDistanceCm, y: headPos.y - SPAWN_DROP_CM, z: headPos.z + dz * this.spawnDistanceCm}
+    const taken = this.marks.map((m) => m.root.getTransform().getWorldPosition())
+    const centre = freeSpot(ahead, {x: dz, y: 0, z: -dx}, taken, NEW_MARK_GAP_CM, NEW_MARK_STEP_CM)
     const base = new vec3(centre.x, centre.y - halfHeightFor(true, UPRIGHT_LEN_CM), centre.z)
     const id = "M" + this.nextIndex
     this.nextIndex++
@@ -315,15 +338,42 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     m.ackT = 0
   }
 
+  /** True while a mark is grabbed; a pinch that is not (yet) a grab does not count. */
   isDragging(): boolean {
     for (const m of this.marks) {
-      if (m.manip && m.manip.isManipulating()) return true
+      if (m.guard.isGrabbed() && m.manip && m.manip.isManipulating()) return true
     }
     return false
   }
 
   getActiveMarkId(): string | null {
     return this.activeId
+  }
+
+  /** A mark from an earlier session is back at its place. False when the limit is reached. */
+  restoreMark(id: string, base: vec3, upright: boolean, lengthCm: number): boolean {
+    if (this.find(id) || this.marks.length >= MAX_MARKS) return false
+    this.createMark(id, base, upright, lengthCm)
+    return true
+  }
+
+  /** Every mark with the place where it stands (or will stand after settling), for saving. */
+  getPlacedMarks(): PlacedMark[] {
+    return this.marks.map((m) => {
+      const b = this.getMarkBase(m.id) as vec3
+      return {id: m.id, pos: {x: b.x, y: b.y, z: b.z}, lengthCm: m.lengthCm, upright: m.upright}
+    })
+  }
+
+  /** Carer's Remove button. False when there is no such mark or a hand still holds it. */
+  removeMark(id: string): boolean {
+    const m = this.find(id)
+    if (!m || m.held) return false
+    if (this.settler) this.settler.cancel(id)
+    this.marks = this.marks.filter((x) => x !== m)
+    if (this.activeId === id) this.activeId = null
+    if (m.root && !isNull(m.root)) m.root.destroy()
+    return true
   }
 
   /**
@@ -397,12 +447,15 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       coreTouch: CORE_BASE,
       hovered: false,
       held: false,
+      guard: new GrabGuard(),
+      settleOwed: false,
       arrivalDone: false,
       arrivalDeg: null,
       glowLevel: 0,
       glowTarget: 0,
       glowRate: 1 / GLOW_ON_RAMP_S,
       rippleT: -1,
+      swell: 0,
       proximity: null,
       ackT: -1,
       ackDur: 0.15
@@ -419,19 +472,35 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     })
     manip.onManipulationStart.add(() => {
       state.held = true
-      this.activeId = state.id
-      if (this.settler) {
-        this.settler.cancel(state.id)
-        this.settler.noteGrab()
-      }
-      this.grabbedEvent.invoke(state.id)
+      state.settleOwed = !!this.settler && this.settler.isBusy(state.id)
+      if (state.guard.start(getTime(), root.getTransform().getWorldPosition(), this.isSetupOpen())) this.grab(state)
     })
-    manip.onManipulationEnd.add(() => {
-      state.held = false
-      root.getTransform().setWorldRotation(quat.quatIdentity())
-      this.requestSettle(state.id)
-      this.droppedEvent.invoke(state.id)
-    })
+    manip.onManipulationEnd.add(() => this.endPinch(state))
+  }
+
+  /** The pinch is a grab: from here the rest of the Lens knows about it. */
+  private grab(m: MarkState): void {
+    this.activeId = m.id
+    if (this.settler) {
+      this.settler.cancel(m.id)
+      this.settler.noteGrab()
+    }
+    this.grabbedEvent.invoke(m.id)
+  }
+
+  /** End of a pinch: a grabbed mark is dropped; after an accidental pinch the mark goes back, no event. */
+  private endPinch(m: MarkState): void {
+    m.held = false
+    const end = m.guard.end()
+    if (end === "back") {
+      const h = m.guard.getHome()
+      m.root.getTransform().setWorldPosition(new vec3(h.x, h.y, h.z))
+      if (m.settleOwed) this.requestSettle(m.id)
+    } else if (end === "drop") {
+      m.root.getTransform().setWorldRotation(quat.quatIdentity())
+      this.requestSettle(m.id)
+      this.droppedEvent.invoke(m.id)
+    }
   }
 
   private makeLayer(root: SceneObject, name: string, diameter: number, length: number, upright: boolean): Layer | null {
@@ -538,6 +607,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       // Held comes from the live manipulation state, so a missed onManipulationEnd
       // (interactable disabled or interaction cancelled while held) cannot leave it bright.
       m.held = !!m.manip && m.manip.isManipulating()
+      if (m.guard.isPending()) {
+        // Not (yet) a grab. A pinch lost without an end event counts as a release.
+        if (!m.held) this.endPinch(m)
+        else if (m.guard.update(getTime(), m.root.getTransform().getWorldPosition())) this.grab(m)
+      }
       const shellTarget = m.held ? HELD_SHELL : m.hovered ? this.hoverIntensity : this.shellIdle()
       const coreTarget = m.held ? HELD_CORE : m.hovered ? HOVER_CORE : CORE_BASE
       m.coreTouch = approach(m.coreTouch, coreTarget, HOVER_RATE_PER_S * dt)
@@ -551,6 +625,17 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       // core: max(touch, cue proximity) + ack
       this.updateCore(m, ack * ACK_CORE_GAIN)
 
+      // ripple time: 0..1, then off (-1 is idle)
+      let ripple = -1
+      if (m.rippleT >= 0) {
+        m.rippleT += dt
+        ripple = Math.min(1, m.rippleT / RIPPLE_DURATION_S)
+        if (ripple >= 1) m.rippleT = -1
+      }
+      m.swell = ripple >= 0 ? Math.sin(Math.PI * ripple) : approach(m.swell, 0, dt / SWELL_BACK_S)
+      this.setThickness(m, m.shell, 1 + ARRIVAL_SWELL * m.swell)
+      this.setThickness(m, m.glow1, 1 + ARRIVAL_SWELL * m.swell)
+
       // glow1
       if (m.glow1) {
         const g1 = GLOW1_GAIN * m.glowLevel + ACK_GLOW1_GAIN * ack
@@ -561,17 +646,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       if (m.glow2) {
         let g2 = GLOW2_GAIN * m.glowLevel
         let s = 1
-        if (m.rippleT >= 0) {
-          m.rippleT += dt
-          const p = Math.min(1, m.rippleT / RIPPLE_DURATION_S)
-          s = 1 + (RIPPLE_END_SCALE - 1) * p
-          g2 = Math.max(g2, RIPPLE_GAIN * (1 - p))
-          if (p >= 1) {
-            m.rippleT = -1
-            s = 1
-          }
+        if (ripple >= 0 && ripple < 1) {
+          s = 1 + (RIPPLE_END_SCALE - 1) * ripple
+          g2 = Math.max(g2, RIPPLE_GAIN * (1 - ripple))
         }
-        m.glow2.obj.getTransform().setLocalScale(m.upright ? new vec3(s, 1, s) : new vec3(s, s, 1))
+        this.setThickness(m, m.glow2, s)
         this.showLevel(m.glow2, g2)
       }
     }
@@ -602,6 +681,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       m.arrivalDone = true
       m.rippleT = 0
     }
+  }
+
+  /** Scales a layer across the bar, not along it. */
+  private setThickness(m: MarkState, layer: Layer | null | undefined, s: number): void {
+    if (layer) layer.obj.getTransform().setLocalScale(m.upright ? new vec3(s, 1, s) : new vec3(s, s, 1))
   }
 
   private showLevel(layer: Layer, level: number): void {
@@ -671,6 +755,13 @@ function halfHeightFor(upright: boolean, lenCm: number): number {
 
 function halfHeightOf(m: MarkState): number {
   return halfHeightFor(m.upright, m.lengthCm)
+}
+
+/** World centre of the mark; its start point while a pinch on it is not (yet) a grab. */
+function centreOf(m: MarkState): vec3 {
+  if (!m.guard.isPending()) return m.root.getTransform().getWorldPosition()
+  const h = m.guard.getHome()
+  return new vec3(h.x, h.y, h.z)
 }
 
 function clamp01(v: number): number {

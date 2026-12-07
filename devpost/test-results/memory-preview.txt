@@ -1,0 +1,28 @@
+# The Lens remembers the carer's setup: Lens log, Lens Studio preview, 2026-12-06 19:54 to 19:56
+# simulateDevice on (a start as on glasses). An agent drove the buttons with the preview's pointer input. No person, no glasses.
+# The preview has no spatial anchors, so a stand-in keeps the places (LeftmarkPreviewPlaces.ts). The anchor code for glasses has not run.
+# Order: first run, Add mark, Wait 15 s, Done, RESTART, mark and wait are back, mark moved, Done, mark removed, RESTART, still no mark.
+
+19:54:54.590  MarkController: no presets: device start (simulateDevice on), first-run setup places the marks
+19:54:55.360  memory: wait not saved, saved marks 0
+19:54:55.360  Main: started. N = 10 s (demo value).
+19:54:55.384  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+19:55:13.847  first-run setup: first mark M3 added, hint hidden, normal setup flow
+19:55:14.220  settle M3: stand-in list (coffeeTable), moves 48.4 cm
+19:55:28.264  wait set by the carer: 15 s
+19:55:30.497  marks saved: 1
+19:55:35.584  MarkController: no presets: device start (simulateDevice on), first-run setup places the marks
+19:55:36.364  memory: wait 15 s, saved marks 1
+19:55:36.364  Main: started. N = 15 s (demo value).
+19:55:36.374  saved mark is back: place1
+19:55:47.477  settle place1: stand-in list (coffeeTable), moves 2.7 cm
+19:55:55.004  settle place1: world hit test, moves 0.6 cm
+19:55:56.303  marks saved: 1
+19:56:07.089  settle place1: world hit test, moves 1.1 cm
+19:56:07.296  mark place1 removed by the carer, marks left: 0
+19:56:07.297  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level
+19:56:08.286  marks saved: 0
+19:56:11.958  MarkController: no presets: device start (simulateDevice on), first-run setup places the marks
+19:56:12.592  memory: wait 15 s, saved marks 0
+19:56:12.592  Main: started. N = 15 s (demo value).
+19:56:12.611  first-run setup: no marks, setup opened 70 cm ahead, 9 cm below eye level

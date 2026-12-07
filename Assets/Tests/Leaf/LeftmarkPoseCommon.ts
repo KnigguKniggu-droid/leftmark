@@ -1,7 +1,7 @@
 /**
  * Criteria 1-4 and 6. Driven by the HEAD POSE OVERRIDE in LeftmarkTestHooks (LEAF cannot turn
- * the head) with the labelled TEST SETTING N = 3 s (demo value is 10 s). Real-time clock
- * (stepped clock NOT used). No hand input. Assertions read global.leftmark.getState() and the
+ * the head) with the labelled TEST SETTING N = 3 s (demo value is 10 s). Real-time clock.
+ * No hand input. Assertions read global.leftmark.getState() and the
  * Mark_A child layers (Glow1/Glow2) every frame.
  */
 import {
@@ -29,7 +29,8 @@ export async function faceTaskRunning(): Promise<number> {
 /** Glance at mark A until the look latches (looked event), then return to the task. */
 export async function glanceAtA(holdS: number): Promise<void> {
   lookAt(SHELF_HEAD, markA())
-  await waitFor((s) => s.lookingAtMark === true, 1.0, "look latched on mark A")
+  // 3 s: a stalled PC once needed 1.0 s here. The 0.5 s clear rule is tested in c3, not here.
+  await waitFor((s) => s.lookingAtMark === true, 3.0, "look latched on mark A")
   await sleep(Math.max(0, holdS * 1000 - 300))
   lookAt(SHELF_HEAD, SHELF_TASK)
 }

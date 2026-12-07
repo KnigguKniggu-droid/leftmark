@@ -1,13 +1,14 @@
-// LeftmarkSetupUI.ts - carer setup controls (Add mark, Done) plus a small text-only
-// demo-value note. Passive view: no domain state. LeftmarkMain drives it through the
-// public API below and listens to onAddMark / onDone.
+// LeftmarkSetupUI.ts - carer setup controls: Add mark, Done, Wait ("Wait 10 s"; each pinch
+// asks for the next wait), Remove (the mark being set up; farthest from Done on purpose).
+// Passive view: no domain state. LeftmarkMain drives it through the public API below and
+// listens to onAddMark / onDone / onNextWait / onRemoveMark.
 //
 // Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
 // (its base). This module applies the offset itself: wearer-right `refRightCm`,
 // `refTowardCm` toward `faceTowardWorldPos` (the wearer's head), both scaled by
 // k = clamp(head-to-mark distance, 40..200 cm) / 100 (the panel scale is k too), and up
-// `panelUpCm` (NOT scaled: the middle of the mark),
-// and turns yaw-only so the content faces the head.
+// `panelUpCm` (NOT scaled: a little above the middle of the mark),
+// and turns (yaw and pitch, no roll) so the content faces the head.
 //
 // Structure: the script's own SceneObject (authored root "LeftmarkSetupUI") must stay
 // ENABLED. All visible content lives under one child "SetupContent", which hideSetup()
@@ -16,9 +17,9 @@
 //
 // First-run setup (no marks yet, e.g. a start on glasses): showFirstRun(panelCentre, head)
 // places the panel centre at a given point (no mark offsets), with the same distance scale
-// and yaw-only facing, and shows one hint line above the buttons (same text style as the
-// note): FIRST_RUN_HINT. The hint is the first item of the column; it is disabled (and
-// left out of the layout) at all other times, so the normal panel is unchanged. The hint
+// and the same facing, and shows one hint line above the buttons: FIRST_RUN_HINT. The hint
+// is the first item of the column; it is disabled (and left out of the layout) at all other
+// times. Wait and Remove are the reverse: off while the hint is on. The hint
 // turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
 // hideSetup().
 
@@ -39,27 +40,14 @@ export const FIRST_RUN_HINT = "Look at the left edge of the task, then Add mark.
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
-  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 12 cm apart.")
+  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 8.5 cm apart. The panel scale follows the distance.")
   @input
   @hint("Button width in cm (min 8)")
   buttonWidthCm: number = 16
 
   @input
   @hint("Button height in cm (min 6.5)")
-  buttonHeightCm: number = 7
-
-  @ui.label("Superseded by the distance-scaled placement below (kept so the saved scene still loads; not read).")
-  @input
-  @hint("NOT USED any more. See refRightCm.")
-  rightOffsetCm: number = 20
-
-  @input
-  @hint("NOT USED any more. See panelUpCm.")
-  upOffsetCm: number = 28
-
-  @input
-  @hint("NOT USED any more. See refTowardCm.")
-  towardOffsetCm: number = 4
+  buttonHeightCm: number = 6.5
 
   @ui.label("Placement relative to the active mark, defined at the reference distance (cm). Offsets and scale grow in proportion to the head-to-mark distance, so the panel keeps the same visual angle.")
   @input
@@ -68,11 +56,11 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   @input
   @hint("Offset to the wearer's right of the mark, at the reference distance. Panel centre; far edge = this + half the button width")
-  refRightCm: number = 12
+  refRightCm: number = 14
 
   @input
-  @hint("Height of the panel centre above the mark base. NOT scaled with distance: 15 = the middle of the 30 cm upright mark, so the panel stays centred on the head-to-mark line")
-  panelUpCm: number = 15
+  @hint("Height of the panel centre above the mark base. NOT scaled with distance. 24.5 keeps the lowest button above the table top")
+  panelUpCm: number = 24.5
 
   @input
   @hint("Offset from the mark toward the wearer, at the reference distance")
@@ -94,21 +82,27 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   // Fixed look constants (not builder-facing).
   private readonly textColor: vec4 = new vec4(0.92, 0.95, 0.98, 1)
   private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
-  private readonly buttonTextSize: number = 52
+  private readonly buttonTextSize: number = 62
+  private readonly buttonIconCm: number = 2
+  /** Largest tilt toward the head (rad, 45 degrees). */
+  private readonly maxPitchRad: number = Math.PI / 4
   private readonly hintTextSize: number = 48
-  private readonly noteTextSize: number = 44
   /** Button fill: dark slate, but not black (black is transparent on an additive display). */
   private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
-  private readonly noteHeightCm: number = 4.5
   /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
-  private readonly minCentreSpacingCm: number = 12
+  /** 2 cm between 6.5 cm buttons = 1.15 degrees at any distance (Snap asks for 1 degree). */
+  private readonly minCentreSpacingCm: number = 8.5
 
   // ---- Public events (ui_api) ----
   private readonly addMarkEvent: Event<void> = new Event<void>()
   private readonly doneEvent: Event<void> = new Event<void>()
   public readonly onAddMark: PublicApi<void> = this.addMarkEvent.publicApi()
   public readonly onDone: PublicApi<void> = this.doneEvent.publicApi()
+  private readonly nextWaitEvent: Event<void> = new Event<void>()
+  public readonly onNextWait: PublicApi<void> = this.nextWaitEvent.publicApi()
+  private readonly removeMarkEvent: Event<void> = new Event<void>()
+  public readonly onRemoveMark: PublicApi<void> = this.removeMarkEvent.publicApi()
 
   // ---- State ----
   private built: boolean = false
@@ -116,15 +110,18 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private contentRoot: SceneObject | null = null
   private addButton: Button | null = null
   private doneButton: Button | null = null
-  private noteContent: ElementContent | null = null
+  private waitButton: Button | null = null
+  private waitContent: ElementContent | null = null
+  private removeButton: Button | null = null
   private hintObject: SceneObject | null = null
   private hintWanted: boolean = false
   private column: FlexLayout | null = null
   private canvas: CanvasController | null = null
-  /** Column size without the hint (cm, before the distance scale). */
+  /** Column size with Add mark and Done only (cm, before the distance scale). */
   private panelWidthCm: number = 16
-  private panelHeightCm: number = 28.5
-  private columnGapCm: number = 5
+  private panelHeightCm: number = 15
+  private buttonRowCm: number = 6.5
+  private columnGapCm: number = 2
   private nSeconds: number = 10
   private nIsTest: boolean = false
 
@@ -161,22 +158,23 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     return this.visible
   }
 
+  /** The wait on the button: the carer's value, or the labelled test value. */
   public setNLabel(nSeconds: number, isTestSetting: boolean): void {
     this.nSeconds = nSeconds
     this.nIsTest = isTestSetting
-    this.applyNoteText()
+    this.applyWaitText()
   }
 
   // ===================== Added API (extension, not in ui_api) =====================
 
-  /** Current note text, for tests/logs. */
-  public getNoteText(): string {
-    return this.formatNote()
+  /** Current text of the Wait button, for tests/logs. */
+  public getWaitText(): string {
+    return this.formatWait()
   }
 
   /**
    * First-run setup: panel CENTRE at panelCentreWorldPos (no mark offsets), scaled by the
-   * head distance like the normal panel, yaw-only facing the head, hint line on.
+   * head distance like the normal panel, facing the head, hint line on.
    */
   public showFirstRun(panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
     if (!this.sceneObject.enabled) {
@@ -190,12 +188,23 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.applyVisibility()
   }
 
+  /** Add mark is greyed out while the most marks exist. */
+  public setAddEnabled(on: boolean): void {
+    if (this.addButton) this.addButton.inactive = !on
+  }
+
+  /** Remove works only while a mark is being set up. */
+  public setRemoveEnabled(on: boolean): void {
+    if (this.removeButton) this.removeButton.inactive = !on
+  }
+
   /** Shows or hides the first-run hint line; the column grows or shrinks to fit. */
   public setHintVisible(on: boolean): void {
     this.hintWanted = !!on
     if (!this.hintObject || isNull(this.hintObject)) return
     if (this.hintObject.enabled === this.hintWanted) return
     this.hintObject.enabled = this.hintWanted
+    this.applyHintToButtons()
     this.applyColumnSize()
   }
 
@@ -222,16 +231,16 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.built = true
 
     const bw = Math.max(8, this.num(this.buttonWidthCm, 16))
-    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 7))
+    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 6.5))
     // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
     const gap = Math.max(2, this.minCentreSpacingCm - bh)
-    const nh = this.noteHeightCm
-    const panelH = bh * 2 + nh + gap * 2
+    const panelH = bh * 2 + gap
 
     const content = createChildSceneObjectWithParentLayer("SetupContent", this.sceneObject)
     this.contentRoot = content
     this.panelWidthCm = bw
     this.panelHeightCm = panelH
+    this.buttonRowCm = bh
     this.columnGapCm = gap
 
     // Canvas on the screen root (rule 2). There is no backing surface, so no stacked
@@ -249,8 +258,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.column = col
 
     // First-run hint: FIRST child, so it sits above Add mark when on. Built enabled (so its
-    // ElementContent initialises like the note), then disabled BEFORE the column discovers
-    // its children: a disabled child is left out of the layout, so the normal panel is unchanged.
+    // ElementContent initialises), then disabled BEFORE the column discovers
+    // its children: a disabled child is left out of the layout.
     const hint = createChildSceneObjectWithParentLayer("FirstRunHint", content)
     const hintItem = hint.createComponent(FlexItem.getTypeName()) as FlexItem
     hintItem.flexShrink = 0
@@ -276,26 +285,31 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
       this.doneEvent.invoke()
     )
 
-    const note = createChildSceneObjectWithParentLayer("DemoValueNote", content)
-    const noteItem = note.createComponent(FlexItem.getTypeName()) as FlexItem
-    noteItem.flexShrink = 0
-    this.noteContent = addContentToElement(note, {
-      text: this.formatNote(),
-      textAlignment: TextAlignment.Center,
-      textSize: this.noteTextSize,
-      sizeOverride: new vec2(bw, nh)
-    })
-    this.noteContent.useTextColorOverride = true
-    this.noteContent.textColorOverride = this.textColor
+    this.waitButton = this.createButton(content, "WaitButton", this.formatWait(), this.loadIcon("timer"), bw, bh, () =>
+      this.nextWaitEvent.invoke()
+    )
+    this.waitContent = this.waitButton.getSceneObject().getComponent(ElementContent.getTypeName()) as ElementContent
+    this.removeButton = this.createButton(content, "RemoveButton", "Remove", this.loadIcon("remove"), bw, bh, () =>
+      this.removeMarkEvent.invoke()
+    )
+    this.applyHintToButtons()
 
-    if (this.hintWanted) this.applyColumnSize()
-    col.refreshChildren()
+    this.applyColumnSize()
   }
 
-  /** Column height (and canvas) = the normal panel, plus the hint line and one gap while it is on. */
+  /** Wait and Remove need a mark, so both are off while the first-run hint is on. */
+  private applyHintToButtons(): void {
+    if (this.waitButton) this.waitButton.getSceneObject().enabled = !this.hintWanted
+    if (this.removeButton) this.removeButton.getSceneObject().enabled = !this.hintWanted
+  }
+
+  /**
+   * Column height (and canvas) = Add mark and Done, plus the hint (first run) or Wait and
+   * Remove (all other times), each with its gap. The column is centred on the panel position.
+   */
   private applyColumnSize(): void {
     if (!this.column) return
-    const extra = this.hintObject && this.hintObject.enabled ? this.hintHeightCm + this.columnGapCm : 0
+    const extra = this.hintWanted ? this.columnGapCm + this.hintHeightCm : 2 * (this.columnGapCm + this.buttonRowCm)
     const h = this.panelHeightCm + extra
     this.column.height = h
     if (this.canvas) this.canvas.setSize(new vec2(this.panelWidthCm, h))
@@ -306,6 +320,12 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     try {
       if (name === "add_circle") {
         return requireAsset("../Icons/add_circle.png") as Texture
+      }
+      if (name === "timer") {
+        return requireAsset("../Icons/timer.png") as Texture
+      }
+      if (name === "remove") {
+        return requireAsset("../Icons/do_not_disturb_on.png") as Texture
       }
       return requireAsset("../Icons/check.png") as Texture
     } catch (e) {
@@ -335,6 +355,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const content = icon
       ? addContentToElement(obj, {text: label, leadingIcon: icon, textSize: this.buttonTextSize})
       : addContentToElement(obj, {text: label, textSize: this.buttonTextSize})
+    content.leadingIconSize = this.buttonIconCm
     content.useTextColorOverride = true
     content.textColorOverride = this.textColor
     button.onTriggerUp.add(() => {
@@ -379,17 +400,14 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     }
   }
 
-  private formatNote(): string {
+  private formatWait(): string {
     const n = Math.round(this.nSeconds * 10) / 10
-    if (this.nIsTest) {
-      return "TEST SETTING: N = " + n + " s"
-    }
-    return "Timer N = " + n + " s (demo value)"
+    return (this.nIsTest ? "TEST " : "Wait ") + n + " s"
   }
 
-  private applyNoteText(): void {
-    if (this.noteContent) {
-      this.noteContent.text = this.formatNote()
+  private applyWaitText(): void {
+    if (this.waitContent) {
+      this.waitContent.text = this.formatWait()
     }
   }
 
@@ -413,13 +431,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Distance-scaled placement. k = clamp(|head - mark|, min, max) / refDistance.
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
-    // fixed (the mark is a fixed-size object), which keeps the panel centred on the
-    // mark's middle: vertical extent is +-atan(14.25 k / d) = +-8.1 deg at any d.
+    // fixed (the mark is a fixed-size object): the panel centre stands high enough that the
+    // lowest button clears the table. Half height of four rows: atan(16 k / d) = 9.1 deg.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos
-      .add(right.uniformScale(this.num(this.refRightCm, 12) * k * side))
-      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 15)))
+      .add(right.uniformScale(this.num(this.refRightCm, 14) * k * side))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5)))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     this.applyPose(pos, faceTowardWorldPos, toWearer, k)
@@ -449,9 +467,12 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     t.setWorldPosition(pos)
     t.setWorldScale(new vec3(k, k, k))
 
-    // Yaw-only: rotate local +Z (UI front) toward the wearer.
+    // Turn local +Z (UI front) to the wearer: yaw, then pitch, so that a panel on a low table
+    // leans back and its lower buttons are not squashed. No roll.
     const face = new vec3(faceTowardWorldPos.x - pos.x, 0, faceTowardWorldPos.z - pos.z)
     const yaw = face.length < 0.001 ? Math.atan2(toWearer.x, toWearer.z) : Math.atan2(face.x, face.z)
-    t.setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+    const up = Math.atan2(faceTowardWorldPos.y - pos.y, Math.max(1, face.length))
+    const pitch = Math.max(-this.maxPitchRad, Math.min(this.maxPitchRad, up))
+    t.setWorldRotation(quat.fromEulerAngles(0, yaw, 0).multiply(quat.fromEulerAngles(-pitch, 0, 0)))
   }
 }

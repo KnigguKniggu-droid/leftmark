@@ -56,7 +56,7 @@
   InputLines:
     - // @input Asset.Material beadMaterial
     - // @input SceneObject cameraObject
-    - '// @input vec4 accentColor = {0.2,0.9,1,1} {"widget":"color"}'
-    - // @input float beadSizeCm = 2.5
+    - '// @input vec4 accentColor = {0,0.9,1,1} {"widget":"color"}'
+    - // @input float beadSizeCm = 3.5
     - // @input float beadTravelS = 0.8
     - // @input float beadEndAngleDeg = 12

@@ -19,7 +19,7 @@ import {findInteractableByName} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {findSceneObjectByName} from "Leaf.lspkg/Utils/common/Utils"
 import {
   SHELF_HEAD, V3,
-  log, api, state, fail, check, waitReady, waitFor, watch, markById, lookAt, sleep, nextFrame
+  log, api, state, fail, check, waitReady, waitFor, watch, markById, lookAt, sleep, nextFrame, teardown
 } from "./LeftmarkLeafHelpers"
 
 const HINT = "Look at the left edge of the task, then Add mark."
@@ -27,8 +27,8 @@ const HINT = "Look at the left edge of the task, then Add mark."
 const AHEAD_CM = 70
 const DROP_CM = 9
 const TOL_CM = 1.5
-/** Longer than the 10 s setup idle timeout. */
-const EMPTY_WAIT_S = 12
+/** Longer than the 20 s setup idle timeout. */
+const EMPTY_WAIT_S = 22
 
 function info(): any {
   const a = api()
@@ -121,7 +121,7 @@ export class LeftmarkC10DeviceStartScenario extends Scenario {
       if (s.marks.length !== 0) return "a mark appeared"
       if (!info().hintVisible) return "hint hidden"
       return null
-    }, "10c empty first-run setup stays open with the hint for " + EMPTY_WAIT_S + " s (idle timeout 10 s)")
+    }, "10c empty first-run setup stays open with the hint for " + EMPTY_WAIT_S + " s (idle timeout 20 s)")
 
     // ---- 10c: Done with zero marks keeps setup open (nothing to grab to reopen it) ----
     api().done()
@@ -172,7 +172,7 @@ export class LeftmarkC10DeviceStartScenario extends Scenario {
     api().done()
     check(info().visible === true && info().hintVisible === true && info().firstRun === true,
       "10f Done with zero marks and setup closed opens first-run setup (no empty Lens)")
-    api().clearPoseOverride()
+    teardown()
     log("C10 PASS")
   }
 }

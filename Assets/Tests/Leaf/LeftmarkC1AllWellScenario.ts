@@ -2,7 +2,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {TOL_S, markA, faceTaskRunning, glanceAtA, markIsLeftOfShelfPose, silentCase} from "./LeftmarkPoseCommon"
 
@@ -50,7 +50,7 @@ export class LeftmarkC1AllWellScenario extends Scenario {
     check(looks >= 3, "C1 at least 3 looks at mark A in " + durS + " s (" + looks + ")")
     check(runningFrames > 0 && maxSince > 1, "C1 timer really ran between looks (max seconds since look " + maxSince.toFixed(2) + ")")
     check(true, "C1 no cue, no chime, no bead, no glow for " + durS + " s (= 3 x test N)")
-    api().clearPoseOverride()
+    teardown()
     log("C1 PASS")
   }
 }

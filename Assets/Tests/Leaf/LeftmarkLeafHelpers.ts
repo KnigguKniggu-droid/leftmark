@@ -37,10 +37,20 @@ export function nowS(): number {
   return getTime()
 }
 
+/** Back to the demo setting: no head override, no test N, engine at its start state. */
+export function teardown(): void {
+  const a = api()
+  if (!a) return
+  a.clearPoseOverride()
+  a.setTestSetting(false)
+  a.resetEngine()
+}
+
 /** Fail with a full state dump. */
 export function fail(msg: string): never {
   dump("at failure")
   log("FAIL " + msg)
+  teardown()
   throw new Error(msg)
 }
 
