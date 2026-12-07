@@ -46,7 +46,7 @@ Second moment, same mechanism: seated at a table, the mark stands at the left ed
 - Timer N = 10 s at the start (placeholder, no published value). The carer can set 5 to 60 s; the Wait button shows the value. It runs only while all are true: the nearest mark is within 1.5 m; the wearer has been still for 1 s (moving slower than 30 cm/s); the head points inside the task zone (from 5 degrees left of the mark to 75 degrees right of it, within 35 degrees up or down; a level gaze from standing height is about 29 to 32 degrees above the marks). Outside the zone the timer pauses; after 10 s outside it starts again from zero. Walking more than 1.5 m away resets it. One mark is armed: the nearest one. Another mark takes over only when it is more than 10 cm nearer, or when the armed mark is removed or more than 1.5 m away.
 - Cue (timer reaches N): chime from the mark, bead from view centre toward the mark, mark glows with one ripple. A second ripple plays once per cue when the mark first comes within the smaller of 20 degrees (arrivalRippleDeg) and its start angle minus 5 degrees of the look direction, so the ripple is seen on arrival. With each ripple the mark itself swells once, up to 1.5 times as thick, and eases back. The chime repeats every 3 s, at most 3 times; then the Lens goes quiet and N starts again.
 - Clear: when the head reaches the mark (0.25 s look hold plus 0.15 s fade), bead, chime and glow are gone within 0.5 s (measured 0.425 s and 0.444 s) and N restarts.
-- Fading (lowest priority; cut first if time is short): after 3 looks in a row without a cue, N doubles (10, 20, 40 s cap; from another chosen wait the cap is four times that wait, never above 60 s). The first look after setup does not count. After a cue was needed, N halves (not below the chosen wait). Placeholder numbers.
+- Fading (lowest priority; cut first if time is short): after 3 looks in a row without a cue, N doubles (10, 20, 40 s cap; from another chosen wait the cap is four times that wait, never above 60 s). The first look after setup does not count. After a cue was needed, N halves (not below the chosen wait). Only the chosen wait is remembered, so the fading starts again at each start of the Lens. Placeholder numbers.
 - If something needs attention out of view: the chime from the mark's side plus the travelling bead; the bead is the visible partner of the chime for viewers with sound off.
 - Look: one accent colour, a cool cyan, bright enough for an additive display. No amber, no red. The bead uses the accent without its red part (0, 0.9, 1.0), so it stays cyan over a white plate.
 
@@ -94,7 +94,7 @@ Each one can be checked in Lens Studio's preview.
 This part is for you, after CLAD finishes.
 
 1. **Does it work?** Ask your agent which LEAF tests passed and which done criteria have no test.
-2. **Walk around it.** Open the preview in Interactive Preview. Use WASD to move, Q and E to go down and up, and right-drag (or hold Shift) to look around. Clicking acts as a pinch. Stand where a user would and look at the task.
+2. **Walk around it.** Open the preview in Interactive Preview. Hold the right mouse button, then use WASD to move, Q and E to go down and up, and drag to look around. Clicking acts as a pinch. Stand where a user would and look at the task.
 3. **Ask the three questions.**
    - Does it use what I'm looking at?
    - Does it put something in my space, where it belongs?

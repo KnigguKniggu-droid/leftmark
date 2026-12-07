@@ -29,7 +29,8 @@ export async function faceTaskRunning(): Promise<number> {
 /** Glance at mark A until the look latches (looked event), then return to the task. */
 export async function glanceAtA(holdS: number): Promise<void> {
   lookAt(SHELF_HEAD, markA())
-  await waitFor((s) => s.lookingAtMark === true, 1.0, "look latched on mark A")
+  // 3 s: a stalled PC once needed 1.0 s here. The 0.5 s clear rule is tested in c3, not here.
+  await waitFor((s) => s.lookingAtMark === true, 3.0, "look latched on mark A")
   await sleep(Math.max(0, holdS * 1000 - 300))
   lookAt(SHELF_HEAD, SHELF_TASK)
 }

@@ -364,15 +364,16 @@ export class LeftmarkMain extends BaseScriptComponent {
   }
 
   private addMark(): string {
-    this.audio.playClick()
     const h = this.lastHead
     const pos = h ? toVec3(h.pos) : this.head.getWorldPosition()
     const dir = h ? toVec3(h.dir) : this.head.getLookDirection()
     const id = this.markController.addMarkInFront(pos, dir)
     if (!id) {
+      // No sound: a click would say that something happened.
       print(LOG_TAG + " Add mark: limit of 4 marks reached, nothing added")
       return ""
     }
+    this.audio.playClick()
     this.audio.playPlaced()
     if (this.firstRun) {
       // First mark placed: the hint goes; from here the normal setup flow runs.
