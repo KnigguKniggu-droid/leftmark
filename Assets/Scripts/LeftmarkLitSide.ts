@@ -11,12 +11,11 @@ import {sidePoint, sideSheet} from "./LeftmarkGeometry"
 import type {SideSheet} from "./LeftmarkGeometry"
 import type {HeadSample} from "./LeftmarkCueLogic"
 
-/** Depth of the sheet, cm; its long edges are soft. It lies a little behind the mark's line. */
+/** Depth of the sheet, cm. The texture draws two lines on it that meet at the foot of the mark. */
 const DEPTH_CM = 46
-const DEPTH_SHIFT_CM = 4
 const LIFT_CM = 0.4
-/** Dimmer than the bead and the mark: things on the table stay visible in the light. */
-const BRIGHTNESS = 0.6
+/** Dimmer than the bead and the mark. Between the lines there is only a faint glow: the light should not cover things. */
+const BRIGHTNESS = 0.8
 /** The light runs from the gaze to the mark in this time, together with the first bead. */
 const SPREAD_S = 0.8
 
@@ -103,7 +102,7 @@ export class LitSide {
   /** World coordinates: the object stands at the origin. */
   private draw(s: SideSheet): void {
     for (let i = 0; i < 4; i++) {
-      const p = sidePoint(s, i < 2 ? s.from : this.end(), DEPTH_SHIFT_CM + (i % 2 ? 0.5 : -0.5) * DEPTH_CM)
+      const p = sidePoint(s, i < 2 ? s.from : this.end(), (i % 2 ? 0.5 : -0.5) * DEPTH_CM)
       this.mesh.setVertexInterleaved(i, [p.x, p.y + LIFT_CM, p.z, 0, 1, 0, i < 2 ? 0 : 1, i % 2])
     }
     this.mesh.updateMesh()
