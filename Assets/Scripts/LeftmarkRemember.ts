@@ -7,7 +7,7 @@
  * Glasses: written from the API reference. Not run on glasses.
  * Must not: open or close setup (LeftmarkMain does), or throw.
  */
-import {SetupMemory} from "./LeftmarkMemory"
+import {MAX_SAVED_MARKS, SetupMemory} from "./LeftmarkMemory"
 import {LensAnchorPort} from "./LeftmarkAnchorPort"
 import {MarkKeeper, SavedMark} from "./LeftmarkMarkKeeper"
 import {PreviewPlaces} from "./LeftmarkPreviewPlaces"
@@ -27,30 +27,29 @@ export class Remember {
   private keeper: MarkKeeper
   private anchors: LensAnchorPort | null = null
   private marks: LeftmarkMarkController
-  private unfound: Set<string>
   private searching: boolean
   private saveInS = -1
   private retriesLeft = 0
 
-  constructor(marks: LeftmarkMarkController, onFound: () => void, onNothingFound: () => void) {
+  /** isSetupOpen: while the carer works, an anchor correction must not move a mark. */
+  constructor(marks: LeftmarkMarkController, isSetupOpen: () => boolean, onFound: () => void, onNothingFound: () => void) {
     this.marks = marks
     const store = global.persistentStorageSystem.store
     this.memory = new SetupMemory(store, (m: string) => print(LOG_TAG + " " + m))
     const saved = this.memory.load()
     this.waitS = saved.waitS
-    this.unfound = new Set(saved.marks.map((m) => m.anchorId))
     this.searching = saved.marks.length > 0
     if (!global.deviceInfoSystem.isEditor()) this.anchors = new LensAnchorPort()
     this.keeper = new MarkKeeper(this.anchors ? this.anchors : new PreviewPlaces(store), {
       onFound: (m, pos) => {
         this.searching = false
-        this.unfound.delete(m.anchorId)
-        marks.restoreMark(m.anchorId, new vec3(pos.x, pos.y, pos.z), m.upright, m.lengthCm)
-        print(LOG_TAG + " saved mark is back: " + m.anchorId)
-        onFound()
+        const shown = marks.restoreMark(m.anchorId, new vec3(pos.x, pos.y, pos.z), m.upright, m.lengthCm)
+        print(LOG_TAG + (shown ? " saved mark is back: " : " four marks already, saved mark waits: ") + m.anchorId)
+        if (shown) onFound()
+        return shown
       },
       onMoved: (id, pos) => {
-        if (!marks.isDragging()) marks.setMarkBase(id, new vec3(pos.x, pos.y, pos.z))
+        if (!isSetupOpen() && this.saveInS < 0) marks.setMarkBase(id, new vec3(pos.x, pos.y, pos.z))
       },
       onNothingFound: () => {
         this.searching = false
@@ -58,7 +57,8 @@ export class Remember {
         onNothingFound()
       },
       onSaved: (list: SavedMark[]) => {
-        print(LOG_TAG + " marks saved: " + (this.memory.saveMarks(list) ? list.length : "failed"))
+        const ok = this.memory.saveMarks(list)
+        print(LOG_TAG + " marks saved: " + (ok ? Math.min(list.length, MAX_SAVED_MARKS) + " of " + list.length : "failed"))
       },
       onError: (e) => {
         print(LOG_TAG + " saved places: " + e)
@@ -76,9 +76,9 @@ export class Remember {
     return this.searching
   }
 
-  /** True when a saved mark stands somewhere else (another room). */
+  /** True when a saved mark can still appear by itself (another room). */
   hasMarksElsewhere(): boolean {
-    return this.unfound.size > 0
+    return this.keeper.isWaiting()
   }
 
   saveWait(n: number): void {

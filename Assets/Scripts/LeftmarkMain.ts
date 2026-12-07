@@ -1,7 +1,7 @@
 /**
  * LeftmarkMain.ts — entry script, on authored root "Leftmark".
  * Owns: the per-frame orchestration table only:
- *   clock dt (real, or stepped via TestHooks) -> HeadSource sample ->
+ *   frame time -> HeadSource sample ->
  *   MarkController mark samples -> CueEngine.update -> route events to
  *   CueView / Audio / MarkController; drives LeftmarkSetupUI; owns setup mode.
  * @inputs: cameraObject, markController, cueView, audio, setupUI, testHooks,
@@ -11,7 +11,8 @@
  *   MarkController.simulateDevice in Lens Studio), setup opens on the first frame:
  *   panel centre firstRunDistanceCm ahead of the head (horizontal look direction) and
  *   firstRunDropCm below eye level, facing the wearer, hint line on, Add mark active.
- *   The idle timeout never closes setup while there are zero marks. After the first
+ *   The idle timeout never closes setup while there are zero marks, unless saved marks stand
+ *   in another room (LeftmarkRemember): then the panel must not stay with the wearer. After the first
  *   Add mark the hint goes and the normal flow runs (panel follows the mark, Done, idle
  *   timeout). Done with zero marks keeps setup open with the hint (one log line): with no
  *   mark there is nothing to grab to reopen setup, so closing would leave an empty Lens.
@@ -220,8 +221,14 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.head.logBasisOnce()
     // MarkController made (or skipped) the preset marks in its onAwake.
     if (this.markController.isDeviceStart()) {
-      this.remember = new Remember(this.markController, () => this.onSavedMarkFound(), () => this.openFirstRunIfEmpty())
-      if (this.remember.waitS !== null) this.engine.setBaseN(this.remember.waitS)
+      try {
+        this.remember = new Remember(this.markController, () => this.setupActive, () => this.onSavedMarkFound(), () => this.openFirstRunIfEmpty())
+        if (this.remember.waitS !== null) this.engine.setBaseN(this.remember.waitS)
+      } catch (e) {
+        // Without a memory the Lens still works: the carer sets it up at this start.
+        this.remember = null
+        print(LOG_TAG + " no memory: " + e)
+      }
     }
     const searching = !!this.remember && this.remember.isSearching()
     this.firstRunPending = this.markController.getMarkIds().length === 0 && !searching

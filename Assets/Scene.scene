@@ -1481,9 +1481,6 @@
   ScriptAsset: !<reference> cd60f16c-95fc-4e6a-8350-fd77a70ce8d0
   ScriptInputsDefault:
     buttonWidthCm: true
-    rightOffsetCm: true
-    upOffsetCm: true
-    towardOffsetCm: true
     refDistanceCm: true
     refTowardCm: true
     minDistanceCm: true
@@ -1495,9 +1492,6 @@
     "":
       buttonWidthCm: !<float> 16.000000
       buttonHeightCm: 6.500000
-      rightOffsetCm: !<float> 20.000000
-      upOffsetCm: !<float> 28.000000
-      towardOffsetCm: !<float> 4.000000
       refDistanceCm: !<float> 100.000000
       refRightCm: !<float> 14.000000
       panelUpCm: 24.500000

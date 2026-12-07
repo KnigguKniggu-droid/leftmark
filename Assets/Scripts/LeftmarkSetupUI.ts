@@ -49,19 +49,6 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   @hint("Button height in cm (min 6.5)")
   buttonHeightCm: number = 6.5
 
-  @ui.label("Superseded by the distance-scaled placement below (kept so the saved scene still loads; not read).")
-  @input
-  @hint("NOT USED any more. See refRightCm.")
-  rightOffsetCm: number = 20
-
-  @input
-  @hint("NOT USED any more. See panelUpCm.")
-  upOffsetCm: number = 28
-
-  @input
-  @hint("NOT USED any more. See refTowardCm.")
-  towardOffsetCm: number = 4
-
   @ui.label("Placement relative to the active mark, defined at the reference distance (cm). Offsets and scale grow in proportion to the head-to-mark distance, so the panel keeps the same visual angle.")
   @input
   @hint("Head-to-mark distance at which the offsets below apply (scale = distance / this)")

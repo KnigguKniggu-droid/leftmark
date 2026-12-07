@@ -55,7 +55,10 @@ function rig(overrides = {}) {
   r.nothing = 0
   r.lists = []
   r.keeper = new MarkKeeper(r.port, {
-    onFound: (s, pos) => r.found.push([s.anchorId, pos.x]),
+    onFound: (s, pos) => {
+      r.found.push([s.anchorId, pos.x])
+      return !r.full
+    },
     onMoved: (id, pos) => r.moved.push([id, pos.x]),
     onNothingFound: () => r.nothing++,
     onSaved: (list) => r.lists.push(list.map((s) => s.anchorId))
@@ -130,6 +133,32 @@ test("every restore fails: tried again every 5 s, onNothingFound only at the lim
     late.keeper.update(1)
   }
   assert.deepEqual([tries, late.found, late.nothing], [3, [["a", 7]], 0])
+})
+
+test("no room for a found mark: it is not deleted, and it is offered again", async () => {
+  const r = rig()
+  r.full = true
+  await startFound(r, "a")
+  r.keeper.sync([mark("m1", 50)])
+  await flush()
+  assert.deepEqual(r.log, ["save 50", "done new1"], "no forget")
+  assert.deepEqual(r.lists, [["new1", "a"]], "marks of this session come first")
+  r.full = false
+  r.places.a(at(1))
+  assert.deepEqual(r.found, [["a", 0], ["a", 1]])
+})
+
+test("isWaiting: only for an anchor that the service knows and that has no place yet", async () => {
+  const gone = rig({restore: async () => false})
+  gone.keeper.start([saved("a")])
+  const closed = rig({open: async () => false})
+  closed.keeper.start([saved("a")])
+  const away = rig()
+  away.keeper.start([saved("a")])
+  await flush()
+  assert.deepEqual([gone, closed, away].map((r) => r.keeper.isWaiting()), [false, false, true])
+  away.places.a(at(0))
+  assert.equal(away.keeper.isWaiting(), false)
 })
 
 test("the new list is stored before the old anchor is deleted", async () => {
@@ -242,11 +271,11 @@ test("sync before a saved mark is found: not deleted, still listed, also when fo
   await flush()
   r.places.a(at(70))
   await r.finishSave()
-  assert.deepEqual([r.log, r.lists], [["save 1", "done new1"], [["a", "b", "new1"]]])
+  assert.deepEqual([r.log, r.lists], [["save 1", "done new1"], [["a", "new1", "b"]]])
   assert.deepEqual(r.found, [["a", 70]])
   r.keeper.sync([mark("m", 1)])
   await flush()
-  assert.deepEqual([r.log.slice(2), r.lists[1]], [["forget a"], ["b", "new1"]], "a was found, so now it counts as removed")
+  assert.deepEqual([r.log.slice(2), r.lists[1]], [["forget a"], ["new1", "b"]], "a was found, so now it counts as removed")
 })
 
 test("handlers that throw do not stop the keeper; sync before start does nothing", async () => {

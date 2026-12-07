@@ -33,7 +33,7 @@ export interface SavedSetup {
 
 const KEY = "leftmark.setup.v1"
 /** Same limit as MAX_MARKS in LeftmarkMarkController. */
-const MAX_SAVED_MARKS = 4
+export const MAX_SAVED_MARKS = 4
 const MIN_LENGTH_CM = 5
 const MAX_LENGTH_CM = 60
 

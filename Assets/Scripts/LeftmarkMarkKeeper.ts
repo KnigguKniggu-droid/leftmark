@@ -3,8 +3,8 @@
  * Owns: which mark belongs to which saved anchor, the 30 s search limit, the order of saves.
  * Inputs: an AnchorPort; start(saved) once; update(dtS) each frame; sync(marks) at setup end.
  * Mark ids: a restored mark uses its saved anchorId as its id in sync() for the whole session.
- *   Any other id is a new mark. The caller must show every mark that onFound reports: a found
- *   mark that is missing from the next sync() counts as removed.
+ *   Any other id is a new mark. A found mark that is missing from the next sync() counts as
+ *   removed, so the caller answers false in onFound when it cannot show the mark.
  * Must not: run two saves at once; delete an old anchor before the new one is saved; delete a
  *   saved mark that was not found yet; throw to the caller.
  * Pure (no Lens Studio type), Node-tested in tests/LeftmarkMarkKeeper.test.mjs.
@@ -21,7 +21,8 @@ export interface AnchorPort {
 export interface SavedMark {anchorId: string; lengthCm: number; upright: boolean}
 export interface PlacedMark {id: string; pos: Place; lengthCm: number; upright: boolean}
 export interface KeeperEvents {
-  onFound(saved: SavedMark, pos: Place): void
+  /** False: no room for this mark now. It stays saved and is offered again at its next report. */
+  onFound(saved: SavedMark, pos: Place): boolean
   onMoved(anchorId: string, pos: Place): void
   onNothingFound(): void
   onSaved(list: SavedMark[]): void
@@ -35,8 +36,9 @@ const MOVED_CM = 1
 const RETRY_S = 5
 
 /** pos: last known place of the anchor, null until it is found in this session.
- *  held: the carer's place wins over the anchor's place, so no more onMoved. */
-interface Entry extends SavedMark {markId: string; pos: Place | null; held: boolean}
+ *  held: the carer's place wins over the anchor's place, so no more onMoved.
+ *  known: the place service knows this anchor, so it can still come into view. */
+interface Entry extends SavedMark {markId: string; pos: Place | null; held: boolean; known?: boolean}
 /** unseen: the entries with no place yet when sync() was called. That sync must not delete them. */
 interface Request {marks: PlacedMark[]; unseen: Set<Entry>}
 
@@ -73,6 +75,11 @@ export class MarkKeeper {
     if (this.retryInS < 0) return
     this.retryInS -= dtS
     if (this.retryInS < 0) this.restoreAll(this.entries.filter((e) => !e.pos)).catch(() => this.endSearch())
+  }
+
+  /** True when a saved mark can still appear by itself (for example in another room). */
+  isWaiting(): boolean {
+    return this.entries.some((e) => !!e.known && !e.pos)
   }
 
   /** Does nothing before start(): without the saved list, onSaved would overwrite it. */
@@ -117,7 +124,9 @@ export class MarkKeeper {
     for (const e of this.entries) if (!keep(e)) old.push(e.anchorId)
     this.entries = this.entries.filter(keep)
     // The new list is stored before the first delete: a Lens that closes here loses no mark.
-    this.emit(() => this.events.onSaved(this.entries.map(toSaved)))
+    // Marks of this session come first: the store has a limit.
+    const list = this.entries.filter((e) => e.pos).concat(this.entries.filter((e) => !e.pos))
+    this.emit(() => this.events.onSaved(list.map(toSaved)))
     for (const id of old) await this.attempt(() => this.port.forget(id), undefined)
   }
 
@@ -125,7 +134,7 @@ export class MarkKeeper {
     const restore = (e: Entry, id: string) =>
       this.attempt(() => this.port.restore(id, (pos) => this.onPlace(e, id, pos)), false)
     if (!(await this.open())) return this.endSearch()
-    const results = await Promise.all(entries.map((e) => restore(e, e.anchorId)))
+    const results = await Promise.all(entries.map(async (e) => (e.known = await restore(e, e.anchorId))))
     // The glasses may not know the room yet, so a failed restore is tried again.
     if (!results.includes(true)) this.retryInS = RETRY_S
   }
@@ -147,7 +156,7 @@ export class MarkKeeper {
     const first = e.pos === null
     e.pos = {...pos}
     if (first) this.searching = false
-    if (first) this.emit(() => this.events.onFound(toSaved(e), {...pos}))
+    if (first) this.emit(() => (this.events.onFound(toSaved(e), {...pos}) === false ? (e.pos = null) : null))
     else if (!e.held) this.emit(() => this.events.onMoved(e.markId, {...pos}))
   }
 

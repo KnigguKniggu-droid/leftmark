@@ -1,7 +1,7 @@
 /**
  * Criteria 1-4 and 6. Driven by the HEAD POSE OVERRIDE in LeftmarkTestHooks (LEAF cannot turn
- * the head) with the labelled TEST SETTING N = 3 s (demo value is 10 s). Real-time clock
- * (stepped clock NOT used). No hand input. Assertions read global.leftmark.getState() and the
+ * the head) with the labelled TEST SETTING N = 3 s (demo value is 10 s). Real-time clock.
+ * No hand input. Assertions read global.leftmark.getState() and the
  * Mark_A child layers (Glow1/Glow2) every frame.
  */
 import {
