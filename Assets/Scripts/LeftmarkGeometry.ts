@@ -124,6 +124,16 @@ export function pitchDeltaDeg(lookDir: Vec3, toTarget: Vec3): number {
   return elevationDeg(lookDir) - elevationDeg(toTarget)
 }
 
+/**
+ * A free place for a new mark: `at`, or the first point `stepCm` farther along `left` that has no
+ * other mark within `minGapCm` (horizontal). Two marks on one spot would look like one.
+ */
+export function freeSpot(at: Vec3, left: Vec3, taken: Vec3[], minGapCm: number, stepCm: number): Vec3 {
+  let p = at
+  for (let i = 0; i < taken.length && taken.some((t) => horizontalDistance(p, t) < minGapCm); i++) p = add(p, scale(left, stepCm))
+  return p
+}
+
 export interface IdPoint {
   id: string
   pos: Vec3

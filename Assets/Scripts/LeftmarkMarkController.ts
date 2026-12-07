@@ -40,6 +40,7 @@ import type {PlacedMark} from "./LeftmarkMarkKeeper"
 import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG, SCENE_NAMES} from "./LeftmarkSceneContracts"
 import {MarkSettler} from "./LeftmarkMarkSettler"
 import {GrabGuard} from "./LeftmarkGrabGuard"
+import {freeSpot} from "./LeftmarkGeometry"
 
 const UPRIGHT_LEN_CM = 30
 const LYING_LEN_CM = 24
@@ -116,7 +117,10 @@ interface MarkState {
 }
 
 /** Most marks a carer can place (default two + two added). */
-const MAX_MARKS = 4
+export const MAX_MARKS = 4
+/** Add mark: a spot within NEW_MARK_GAP_CM of another mark is taken; the new one goes NEW_MARK_STEP_CM to the left. */
+const NEW_MARK_GAP_CM = 12
+const NEW_MARK_STEP_CM = 14
 
 @component
 export class LeftmarkMarkController extends BaseScriptComponent {
@@ -272,11 +276,9 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       dx /= len
       dz /= len
     }
-    const centre = new vec3(
-      headPos.x + dx * this.spawnDistanceCm,
-      headPos.y - SPAWN_DROP_CM,
-      headPos.z + dz * this.spawnDistanceCm
-    )
+    const ahead = {x: headPos.x + dx * this.spawnDistanceCm, y: headPos.y - SPAWN_DROP_CM, z: headPos.z + dz * this.spawnDistanceCm}
+    const taken = this.marks.map((m) => m.root.getTransform().getWorldPosition())
+    const centre = freeSpot(ahead, {x: dz, y: 0, z: -dx}, taken, NEW_MARK_GAP_CM, NEW_MARK_STEP_CM)
     const base = new vec3(centre.x, centre.y - halfHeightFor(true, UPRIGHT_LEN_CM), centre.z)
     const id = "M" + this.nextIndex
     this.nextIndex++

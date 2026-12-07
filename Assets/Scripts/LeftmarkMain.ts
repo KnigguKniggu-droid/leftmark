@@ -30,7 +30,7 @@ import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer, nextWait} from "./Leftmar
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
 import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
-import {LeftmarkMarkController} from "./LeftmarkMarkController"
+import {LeftmarkMarkController, MAX_MARKS} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
 import {LeftmarkAudioController} from "./LeftmarkAudioController"
 import {LeftmarkSetupUI} from "./LeftmarkSetupUI"
@@ -329,6 +329,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos(), side)
     else this.setupUI.showSetup(base, this.headWorldPos(), side)
     this.setupUI.setRemoveEnabled(true)
+    this.setupUI.setAddEnabled(this.markController.getMarkIds().length < MAX_MARKS)
     this.showWait()
   }
 
@@ -398,6 +399,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.setupIdle.touch()
     this.activeMarkId = null
     this.setupUI.setRemoveEnabled(false)
+    this.setupUI.setAddEnabled(true)
     print(LOG_TAG + " mark " + id + " removed by the carer, marks left: " + this.markController.getMarkIds().length)
     if (this.markController.getMarkIds().length === 0) {
       if (this.remember) this.remember.saveMarksSoon()

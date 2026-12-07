@@ -188,6 +188,11 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.applyVisibility()
   }
 
+  /** Add mark is greyed out while the most marks exist. */
+  public setAddEnabled(on: boolean): void {
+    if (this.addButton) this.addButton.inactive = !on
+  }
+
   /** Remove works only while a mark is being set up. */
   public setRemoveEnabled(on: boolean): void {
     if (this.removeButton) this.removeButton.inactive = !on

@@ -125,3 +125,39 @@ Driven by an agent's scripted mouse and key input, after two unrecorded rehearsa
 19:31:23.427 event chime:B
 19:31:26.446 event chime:B
 19:31:29.429 event cueEnd:B:quiet
+
+# Night takes: Lens log, 2026-12-07 00:32 to 00:42, build cecf938, same room, same PC clock
+Four buttons in the setup panel. Driven by scripted mouse and key input. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override.
+
+Take 1, sideboard (mark A)
+00:32:21.721 event armedChanged:A
+00:32:33.374 event cueStart:A, chime
+00:32:36.383 event chime:A
+00:32:36.791 event looked:A, cueEnd:A:look
+00:32:49.499 event looked:A (own look, no cue)
+00:33:16.964 event armedChanged:B (walked away from mark A)
+00:33:21.311 event armedChanged:A
+00:33:32.996 event cueStart:A, chime
+00:33:36.016 event chime:A
+00:33:36.449 event looked:A, cueEnd:A:look
+
+Take 2, table (mark B)
+00:35:04.588 event looked:B
+00:35:17.729 event cueStart:B, chime
+00:35:20.739 event chime:B
+00:35:21.193 event looked:B, cueEnd:B:look
+
+Take 3, setup at the table (mark B)
+00:39:28.571 to 00:39:36.956 wait set by the carer: 15, 20, 30, 45, 60, 5, 10 s
+00:39:52.870 event cueStart:B, chime
+00:39:55.882 event chime:B
+00:39:56.488 event looked:B, cueEnd:B:look
+
+Take 4, Add mark and Remove
+00:42:04.746 settle M3: world hit test, moves 48.5 cm
+00:42:07.171 mark M3 removed by the carer, marks left: 2
+
+Film annotation values (computed from the camera pose and the mark positions)
+Mark A is 46 degrees left of the laptop gaze (yaw, camera at z -97; 37 degrees as a 3D angle), 120 cm away.
+Mark B is 30 degrees left of the plate gaze (yaw; 25 degrees as a 3D angle), 110 cm away.
+Walk-away: 130 cm back from that place is 232 cm from mark A (range limit 150 cm).

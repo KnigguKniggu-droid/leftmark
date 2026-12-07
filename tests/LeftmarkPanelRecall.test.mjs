@@ -10,7 +10,7 @@ import {fileURLToPath} from "node:url"
 const here = dirname(fileURLToPath(import.meta.url))
 const src = process.env.LEFTMARK_GEOMETRY || join(here, "..", "Assets", "Scripts", "LeftmarkGeometry.ts")
 const js = stripTypeScriptTypes(readFileSync(src, "utf8"), {mode: "strip"})
-const {PanelRecall, panelIsOut, setupPanelSide} = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"))
+const {PanelRecall, panelIsOut, setupPanelSide, freeSpot, horizontalDistance} = await import("data:text/javascript;base64," + Buffer.from(js).toString("base64"))
 
 const HEAD = {x: 14, y: -21, z: -90}
 const dir = (yawDeg, pitchDeg = 0) => {
@@ -120,4 +120,21 @@ test("setup panel: both edges stay inside the 18.5 degree half-view for every ma
 
 test("setup panel: always on the right (the old rule) left the view from a mark 8 degrees right of centre", () => {
   assert.ok(panelEdgeDeg(8, 145, 34, 1) > 18.5)
+})
+
+test("Add mark pressed again with a still head: every new mark stands clear of the others, to the wearer's left", () => {
+  const at = {x: 10, y: -40, z: -70}
+  for (let yaw = 0; yaw < 360; yaw += 15) {
+    const d = dir(yaw)
+    const left = {x: d.z, y: 0, z: -d.x} // up x forward
+    assert.deepEqual(freeSpot(at, left, [], 12, 14), at, "first mark: straight ahead")
+    const marks = [at]
+    for (let i = 1; i < 4; i++) {
+      const p = freeSpot(at, left, marks, 12, 14)
+      assert.ok(marks.every((m) => horizontalDistance(m, p) >= 12), `yaw ${yaw}, mark ${i + 1}`)
+      assert.ok((p.x - at.x) * left.x + (p.z - at.z) * left.z > 12, "to the left")
+      assert.equal(p.y, at.y)
+      marks.push(p)
+    }
+  }
 })
