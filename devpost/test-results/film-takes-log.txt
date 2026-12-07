@@ -126,10 +126,10 @@ Driven by an agent's scripted mouse and key input, after two unrecorded rehearsa
 19:31:26.446 event chime:B
 19:31:29.429 event cueEnd:B:quiet
 
-# Night takes: Lens log, 2026-12-07 00:32 to 00:42, build cecf938, same room, same PC clock
+# Night takes: Lens log, 2026-12-07 00:32 to 01:02, build cecf938 (take 1 again: a559721), same room, same PC clock
 Four buttons in the setup panel. Driven by scripted mouse and key input. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override.
 
-Take 1, sideboard (mark A)
+Take 1, sideboard (mark A), first recording, not in the film (the right turn showed a blank wall)
 00:32:21.721 event armedChanged:A
 00:32:33.374 event cueStart:A, chime
 00:32:36.383 event chime:A
@@ -157,7 +157,21 @@ Take 4, Add mark and Remove
 00:42:04.746 settle M3: world hit test, moves 48.5 cm
 00:42:07.171 mark M3 removed by the carer, marks left: 2
 
+Take 1 again, the recording in the film, 01:00 to 01:02, build a559721 (same Lens behaviour in this take; only Add mark changed)
+01:00:36.011 event armedChanged:A
+01:00:47.675 event cueStart:A, chime
+01:00:50.680 event chime:A
+01:00:51.074 event looked:A, cueEnd:A:look
+01:01:03.670 event looked:A (own look, no cue)
+(right turn of 50 degrees at eye level, held 13 s by the script: no cue, no event)
+01:01:30.738 event armedChanged:B (walked away from mark A)
+01:01:35.092 event armedChanged:A
+01:01:46.775 event cueStart:A, chime
+01:01:49.798 event chime:A
+01:01:50.100 event looked:A, cueEnd:A:look
+
 Film annotation values (computed from the camera pose and the mark positions)
 Mark A is 46 degrees left of the laptop gaze (yaw, camera at z -97; 37 degrees as a 3D angle), 120 cm away.
 Mark B is 30 degrees left of the plate gaze (yaw; 25 degrees as a 3D angle), 110 cm away.
+Right turn: 50 degrees right of the laptop gaze is 96 degrees from mark A (the quiet side starts at 75).
 Walk-away: 130 cm back from that place is 232 cm from mark A (range limit 150 cm).
