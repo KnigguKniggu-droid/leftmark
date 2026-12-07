@@ -1,13 +1,15 @@
-// LeftmarkSetupUI.ts - carer setup controls: Add mark, Done, Wait ("Wait 10 s"; each pinch
-// asks for the next wait), Remove (the mark being set up; farthest from Done on purpose).
+// LeftmarkSetupUI.ts - carer setup controls: Show me (the labelled demonstration), Add mark,
+// Done, Wait ("Wait 10 s"; each pinch asks for the next wait), Remove (the mark being set up;
+// not beside Done on purpose).
 // Passive view: no domain state. LeftmarkMain drives it through the public API below and
-// listens to onAddMark / onDone / onNextWait / onRemoveMark.
+// listens to onShowMe / onAddMark / onDone / onNextWait / onRemoveMark.
 //
 // Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
 // (its base). This module applies the offset itself: wearer-right `refRightCm`,
 // `refTowardCm` toward `faceTowardWorldPos` (the wearer's head), both scaled by
 // k = clamp(head-to-mark distance, 40..200 cm) / 100 (the panel scale is k too), and up
-// `panelUpCm` (NOT scaled: a little above the middle of the mark),
+// `panelUpCm` (NOT scaled: a little above the middle of the mark) plus the extra height of a
+// column taller than four buttons, so that the lowest button keeps its place,
 // and turns (yaw and pitch, no roll) so the content faces the head.
 //
 // Structure: the script's own SceneObject (authored root "LeftmarkSetupUI") must stay
@@ -22,6 +24,9 @@
 // times. Wait and Remove are the reverse: off while the hint is on. The hint
 // turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
 // hideSetup().
+//
+// Start card (Lens Studio preview): showStart(panelCentre, head) is the same panel with the
+// line START_HINT and only Show me and Done. It is not setup: LeftmarkMain owns that flag.
 
 import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import {Button} from "UIKit.lspkg/Scripts/Components/Button/Button"
@@ -37,6 +42,13 @@ import {createChildSceneObjectWithParentLayer} from "UIKit.lspkg/Scripts/Utility
 
 /** First-run hint text (plain words; shown only while no mark exists). */
 export const FIRST_RUN_HINT = "Look at the left edge of the task, then Add mark."
+/** Start card text (preview only). */
+export const START_HINT = "Leftmark: a cue to look left. Press Show me."
+
+/** Which rows the panel shows: all five buttons; hint, Show me, Add mark, Done; hint, Show me, Done. */
+type PanelMode = "normal" | "firstRun" | "start"
+/** panelUpCm was set for a column of this many buttons. */
+const BASE_ROWS = 4
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
@@ -103,23 +115,27 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   public readonly onNextWait: PublicApi<void> = this.nextWaitEvent.publicApi()
   private readonly removeMarkEvent: Event<void> = new Event<void>()
   public readonly onRemoveMark: PublicApi<void> = this.removeMarkEvent.publicApi()
+  private readonly showMeEvent: Event<void> = new Event<void>()
+  public readonly onShowMe: PublicApi<void> = this.showMeEvent.publicApi()
 
   // ---- State ----
   private built: boolean = false
   private visible: boolean = false
   private contentRoot: SceneObject | null = null
+  private showMeButton: Button | null = null
   private addButton: Button | null = null
   private doneButton: Button | null = null
   private waitButton: Button | null = null
   private waitContent: ElementContent | null = null
   private removeButton: Button | null = null
   private hintObject: SceneObject | null = null
-  private hintWanted: boolean = false
+  private hintContent: ElementContent | null = null
+  private mode: PanelMode = "normal"
   private column: FlexLayout | null = null
   private canvas: CanvasController | null = null
-  /** Column size with Add mark and Done only (cm, before the distance scale). */
+  /** Column size in the present mode (cm, before the distance scale). */
   private panelWidthCm: number = 16
-  private panelHeightCm: number = 15
+  private columnHeightCm: number = 40.5
   private buttonRowCm: number = 6.5
   private columnGapCm: number = 2
   private nSeconds: number = 10
@@ -177,12 +193,21 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
    * head distance like the normal panel, facing the head, hint line on.
    */
   public showFirstRun(panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    this.showCentred("firstRun", panelCentreWorldPos, faceTowardWorldPos)
+  }
+
+  /** Start card: placed like the first-run panel, with START_HINT, Show me and Done. */
+  public showStart(panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
+    this.showCentred("start", panelCentreWorldPos, faceTowardWorldPos)
+  }
+
+  private showCentred(mode: PanelMode, panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
     if (!this.sceneObject.enabled) {
       print("LeftmarkSetupUI: root was disabled; enabling it (author the root enabled).")
       this.sceneObject.enabled = true
     }
     this.build()
-    this.setHintVisible(true)
+    this.setMode(mode)
     this.placeCentre(panelCentreWorldPos, faceTowardWorldPos)
     this.visible = true
     this.applyVisibility()
@@ -200,17 +225,27 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   /** Shows or hides the first-run hint line; the column grows or shrinks to fit. */
   public setHintVisible(on: boolean): void {
-    this.hintWanted = !!on
-    if (!this.hintObject || isNull(this.hintObject)) return
-    if (this.hintObject.enabled === this.hintWanted) return
-    this.hintObject.enabled = this.hintWanted
+    this.setMode(on ? "firstRun" : "normal")
+  }
+
+  private setMode(mode: PanelMode): void {
+    if (mode === this.mode) return
+    this.mode = mode
+    if (this.hintObject && !isNull(this.hintObject)) {
+      this.hintObject.enabled = mode !== "normal"
+      if (this.hintContent && mode !== "normal") this.hintContent.text = this.hintTextFor(mode)
+    }
     this.applyHintToButtons()
     this.applyColumnSize()
   }
 
+  private hintTextFor(mode: PanelMode): string {
+    return mode === "start" ? START_HINT : FIRST_RUN_HINT
+  }
+
   /** True while the panel is shown with the first-run hint. */
   public isHintVisible(): boolean {
-    return this.visible && this.hintWanted && !!this.hintObject && this.hintObject.enabled
+    return this.visible && this.mode === "firstRun" && !!this.hintObject && this.hintObject.enabled
   }
 
   /** The first-run hint text, for tests/logs. */
@@ -234,37 +269,36 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const bh = Math.max(6.5, this.num(this.buttonHeightCm, 6.5))
     // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
     const gap = Math.max(2, this.minCentreSpacingCm - bh)
-    const panelH = bh * 2 + gap
 
     const content = createChildSceneObjectWithParentLayer("SetupContent", this.sceneObject)
     this.contentRoot = content
     this.panelWidthCm = bw
-    this.panelHeightCm = panelH
     this.buttonRowCm = bh
     this.columnGapCm = gap
+    this.columnHeightCm = this.heightFor(this.mode)
 
     // Canvas on the screen root (rule 2). There is no backing surface, so no stacked
     // coplanar layer needs an extra +Z offset; each Button manages its own content depth.
     this.canvas = new CanvasController(content)
-    this.canvas.ensure(new vec2(bw, panelH))
+    this.canvas.ensure(new vec2(bw, this.columnHeightCm))
 
     const col = content.createComponent(FlexLayout.getTypeName()) as FlexLayout
     col.direction = FlexDirection.Column
     col.width = bw
-    col.height = panelH
+    col.height = this.columnHeightCm
     col.justifyContent = FlexJustify.Start
     col.alignItems = FlexAlign.Center
     col.rowGap = gap
     this.column = col
 
-    // First-run hint: FIRST child, so it sits above Add mark when on. Built enabled (so its
+    // Hint line: FIRST child, so it sits above Show me when on. Built enabled (so its
     // ElementContent initialises), then disabled BEFORE the column discovers
     // its children: a disabled child is left out of the layout.
     const hint = createChildSceneObjectWithParentLayer("FirstRunHint", content)
     const hintItem = hint.createComponent(FlexItem.getTypeName()) as FlexItem
     hintItem.flexShrink = 0
     const hintContent = addContentToElement(hint, {
-      text: FIRST_RUN_HINT,
+      text: this.hintTextFor(this.mode),
       textAlignment: TextAlignment.Center,
       textSize: this.hintTextSize,
       sizeOverride: new vec2(bw, this.hintHeightCm)
@@ -272,7 +306,12 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     hintContent.useTextColorOverride = true
     hintContent.textColorOverride = this.textColor
     this.hintObject = hint
-    hint.enabled = this.hintWanted
+    this.hintContent = hintContent
+    hint.enabled = this.mode !== "normal"
+
+    this.showMeButton = this.createButton(content, "ShowMeButton", "Show me", null, bw, bh, () =>
+      this.showMeEvent.invoke()
+    )
 
     // Icons are loaded inside a lifecycle call, never at module top level.
     const addIcon = this.loadIcon("add_circle")
@@ -297,20 +336,25 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.applyColumnSize()
   }
 
-  /** Wait and Remove need a mark, so both are off while the first-run hint is on. */
+  /** Wait and Remove need a mark: normal panel only. The start card has no Add mark. Show me and Done always stay. */
   private applyHintToButtons(): void {
-    if (this.waitButton) this.waitButton.getSceneObject().enabled = !this.hintWanted
-    if (this.removeButton) this.removeButton.getSceneObject().enabled = !this.hintWanted
+    if (this.waitButton) this.waitButton.getSceneObject().enabled = this.mode === "normal"
+    if (this.removeButton) this.removeButton.getSceneObject().enabled = this.mode === "normal"
+    if (this.addButton) this.addButton.getSceneObject().enabled = this.mode !== "start"
   }
 
-  /**
-   * Column height (and canvas) = Add mark and Done, plus the hint (first run) or Wait and
-   * Remove (all other times), each with its gap. The column is centred on the panel position.
-   */
+  /** 5 rows (normal), hint + 3 rows (first run), hint + 2 rows (start card): 40.5, 32 and 23.5 cm. */
+  private heightFor(mode: PanelMode): number {
+    const rows = mode === "normal" ? 5 : mode === "firstRun" ? 3 : 2
+    const hint = mode === "normal" ? 0 : this.columnGapCm + this.hintHeightCm
+    return rows * this.buttonRowCm + (rows - 1) * this.columnGapCm + hint
+  }
+
+  /** Column height (and canvas) for the present mode. The column is centred on the panel position. */
   private applyColumnSize(): void {
     if (!this.column) return
-    const extra = this.hintWanted ? this.columnGapCm + this.hintHeightCm : 2 * (this.columnGapCm + this.buttonRowCm)
-    const h = this.panelHeightCm + extra
+    const h = this.heightFor(this.mode)
+    this.columnHeightCm = h
     this.column.height = h
     if (this.canvas) this.canvas.setSize(new vec2(this.panelWidthCm, h))
     this.column.refreshChildren()
@@ -432,12 +476,14 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
     // fixed (the mark is a fixed-size object): the panel centre stands high enough that the
-    // lowest button clears the table. Half height of four rows: atan(16 k / d) = 9.1 deg.
+    // lowest button clears the table. A fifth row grows upward only (the second term).
+    // Half height of five rows: atan(20.25 k / d) = 11.4 deg.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
+    const baseColumnCm = BASE_ROWS * this.buttonRowCm + (BASE_ROWS - 1) * this.columnGapCm
 
     const pos = markWorldPos
       .add(right.uniformScale(this.num(this.refRightCm, 14) * k * side))
-      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5)))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5) + ((this.columnHeightCm - baseColumnCm) / 2) * k))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     this.applyPose(pos, faceTowardWorldPos, toWearer, k)

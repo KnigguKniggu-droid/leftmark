@@ -16,9 +16,15 @@
  *   Add mark the hint goes and the normal flow runs (panel follows the mark, Done, idle
  *   timeout). Done with zero marks keeps setup open with the hint (one log line): with no
  *   mark there is nothing to grab to reopen setup, so closing would leave an empty Lens.
+ * Show me (LeftmarkShowMe): a labelled demonstration with a 1 s wait in a second CueEngine.
+ *   Its events go through the same route(), tagged "demo:". The wearer's engine is paused
+ *   meanwhile, as in setup: wait and history stay, the count of seconds starts again. Target:
+ *   the mark being set up, or a stand-in bar (DEMO_ID) from the start card and the first-run panel.
+ * Start card (preview with preset marks only): its own flag (startCardAt), NOT setupActive.
+ *   It closes by itself like setup, because no cue runs while it shows.
  * LEAF hooks (test only): LeftmarkTestHooks owns global.leftmark and its LeftmarkActions;
- *   this script adds three extra functions to that object in onStart (only when it
- *   exists): removeAllMarks(): number, openFirstRunSetup(): boolean (the SAME path as the
+ *   this script adds extra functions to that object in onStart (only when it
+ *   exists): showMe(): boolean, getDemoInfo(), removeAllMarks(): number, openFirstRunSetup(): boolean (the SAME path as the
  *   device start, refused while a mark exists), getSetupInfo(). A LEAF scenario cannot
  *   change MarkController.simulateDevice (read once in onAwake), so c10 reaches the
  *   device-start state with removeAllMarks() + openFirstRunSetup().
@@ -31,6 +37,8 @@ import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
 import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
 import {LitSide} from "./LeftmarkLitSide"
+import {DemoCaption, DemoMark, FootLight} from "./LeftmarkFootLight"
+import {DEMO_HALF_CM, DEMO_ID, ShowMe, standInCentre, startCardLeft} from "./LeftmarkShowMe"
 import {LeftmarkMarkController, MAX_MARKS} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
 import {LeftmarkAudioController} from "./LeftmarkAudioController"
@@ -45,6 +53,8 @@ import {LOG_TAG} from "./LeftmarkSceneContracts"
 const MAX_FRAME_S = 0.1
 /** Setup ends by itself this long after the last drop / button press while no mark is held. */
 const SETUP_IDLE_TIMEOUT_S = 20
+/** Centre of the start card below eye level, cm. Higher than the first-run panel: clear of the task. */
+const START_CARD_DROP_CM = 3
 
 @component
 export class LeftmarkMain extends BaseScriptComponent {
@@ -128,6 +138,10 @@ export class LeftmarkMain extends BaseScriptComponent {
   @hint("First-run setup: panel centre below eye level, cm")
   firstRunDropCm: number = 9
 
+  @input
+  @hint("Lens Studio only: a card with Show me at the start")
+  showStartCard: boolean = true
+
   private engine!: CueEngine
   private head!: HeadSource
   private started = false
@@ -152,6 +166,19 @@ export class LeftmarkMain extends BaseScriptComponent {
   private remember: Remember | null = null
   /** During a cue: the part of the surface that the wearer has not looked at. */
   private litSide: LitSide | null = null
+  /** During a cue: a small light at the foot of the mark; its ring closes as the head comes near. */
+  private footLight: FootLight | null = null
+  /** The wearer's settings at start; the demonstration uses them with a short wait. */
+  private cfg: Partial<CueConfig> = {}
+  private demo: ShowMe | null = null
+  private demoMark: DemoMark | null = null
+  private caption: DemoCaption | null = null
+  /** Centre of the stand-in bar while the demonstration has no real mark. */
+  private standIn: vec3 | null = null
+  private startCardPending = false
+  /** Where the head was when the start card opened; null = no card. */
+  private startCardAt: vec3 | null = null
+  private startCardIdle = new SetupIdleTimer(SETUP_IDLE_TIMEOUT_S)
 
   onAwake(): void {
     if (
@@ -188,6 +215,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       nCapSeconds: this.nCapSeconds,
       unpromptedLooksToDouble: this.unpromptedLooksToDouble
     }
+    this.cfg = cfg
     this.engine = new CueEngine(cfg)
     this.head = new HeadSource(this.cameraObject)
     this.ready = true
@@ -211,6 +239,23 @@ export class LeftmarkMain extends BaseScriptComponent {
       // The cue works without it.
       print(LOG_TAG + " no lit side: " + e)
     }
+    // Each part alone: the cue works without all three, Show me works without the foot light.
+    try {
+      this.footLight = new FootLight(this.cueView.accentColor)
+    } catch (e) {
+      print(LOG_TAG + " no foot light: " + e)
+    }
+    try {
+      this.demoMark = new DemoMark()
+    } catch (e) {
+      print(LOG_TAG + " no stand-in bar: " + e)
+    }
+    try {
+      this.caption = new DemoCaption(this.cameraObject)
+    } catch (e) {
+      print(LOG_TAG + " no demonstration caption: " + e)
+    }
+    this.setupUI.onShowMe.add(() => this.startDemo())
     this.setupUI.onAddMark.add(() => this.addMark())
     this.setupUI.onDone.add(() => this.endSetup())
     this.setupUI.onNextWait.add(() => this.nextWait())
@@ -221,6 +266,7 @@ export class LeftmarkMain extends BaseScriptComponent {
         this.markController.setMarkBase(id, new vec3(x, y, z)),
       done: () => this.endSetup(),
       resetEngine: () => {
+        this.stopDemo()
         const evs = this.engine.reset()
         for (let i = 0; i < evs.length; i++) this.route(evs[i])
       }
@@ -232,7 +278,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     // MarkController made (or skipped) the preset marks in its onAwake.
     if (this.markController.isDeviceStart()) {
       try {
-        this.remember = new Remember(this.markController, () => this.setupActive, () => this.onSavedMarkFound(), () => this.openFirstRunIfEmpty())
+        this.remember = new Remember(this.markController, () => this.setupActive || this.demo !== null, () => this.onSavedMarkFound(), () => this.openFirstRunIfEmpty())
         if (this.remember.waitS !== null) this.engine.setBaseN(this.remember.waitS)
       } catch (e) {
         // Without a memory the Lens still works: the carer sets it up at this start.
@@ -242,6 +288,12 @@ export class LeftmarkMain extends BaseScriptComponent {
     }
     const searching = !!this.remember && this.remember.isSearching()
     this.firstRunPending = this.markController.getMarkIds().length === 0 && !searching
+    this.startCardPending =
+      this.showStartCard &&
+      this.demoMark !== null &&
+      this.caption !== null &&
+      !this.markController.isDeviceStart() &&
+      this.markController.getMarkIds().length > 0
     this.showWait()
     print(LOG_TAG + " Main: started. N = " + this.engine.getEffectiveN() + " s (demo value).")
     this.started = true
@@ -259,39 +311,63 @@ export class LeftmarkMain extends BaseScriptComponent {
     } else if (this.firstRun && this.setupActive && this.panelRecall.update(getDeltaTime(), head.pos, head.dir, this.firstRunCentre)) {
       this.openFirstRunSetup()
     }
+    // A LEAF pose or a test wait means a test runs: no card in its way.
+    const testing = this.testHooks.getPoseOverride() !== null || this.testHooks.getTestN() !== null
+    if (this.startCardPending) {
+      this.startCardPending = false
+      if (!testing && !this.setupActive && !this.demo) this.openStartCard()
+    } else if (this.startCardAt) {
+      const idle = this.startCardIdle.update(Math.min(getDeltaTime(), MAX_FRAME_S), false)
+      if (idle || testing || startCardLeft(this.startCardAt, head.pos)) this.closeStartCard()
+    }
     if (this.remember) this.remember.update(getDeltaTime())
     const marks = this.markController.getMarkSamples()
     const held = this.markController.isDragging()
     // An empty setup never closes by itself: with no mark there is nothing to grab to reopen it.
     const holdOpen = held || (marks.length === 0 && !this.hasMarksElsewhere())
     if (this.setupActive && this.setupIdle.update(getDeltaTime(), holdOpen)) this.endSetup(true)
-    const paused = this.setupActive || held
-    this.pointerGuard.update(paused)
+    const buttonsOrDrag = this.setupActive || held || this.startCardAt !== null
+    const paused = buttonsOrDrag || this.demo !== null
+    this.pointerGuard.update(buttonsOrDrag)
     this.lastEvents = []
     // One update per head sample. Cut into pieces, a slow frame made a walking wearer look still.
     const events = this.engine.update(Math.min(getDeltaTime(), MAX_FRAME_S), head, marks, paused)
     for (let i = 0; i < events.length; i++) this.route(events[i])
-    if (this.litSide) this.litSide.update(Math.min(getDeltaTime(), MAX_FRAME_S))
-    // During an active cue ONLY: the mark core brightens as the head turns toward it.
+    // Head-to-mark angle during an active cue ONLY (the demonstration's or the real one).
+    let cueAngle: number | null = this.updateDemo(head)
+    // The mark core brightens as the head turns toward it.
     const st = this.engine.getState()
-    if (st.cueActive && st.armedMarkId) this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)
+    if (st.cueActive && st.armedMarkId) {
+      this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)
+      cueAngle = st.lookAngleDeg
+    }
+    const frameS = Math.min(getDeltaTime(), MAX_FRAME_S)
+    if (this.litSide) this.litSide.update(frameS)
+    if (this.footLight) this.footLight.update(frameS, cueAngle)
+    if (this.demoMark) this.demoMark.update(frameS)
     this.publish()
   }
 
-  private route(e: CueEvent): void {
+  /** fromDemo: the event of a demonstration, which may use a REAL mark id. Its tag must not count as a real cue. */
+  private route(e: CueEvent, fromDemo: boolean = false): void {
     const id = e.markId
-    const tag = e.type + (id ? ":" + id : "") + (e.reason ? ":" + e.reason : "") + (e.n !== undefined ? ":" + e.n : "")
+    const tag = (fromDemo ? "demo:" : "") + e.type + (id ? ":" + id : "") + (e.reason ? ":" + e.reason : "") + (e.n !== undefined ? ":" + e.n : "")
     this.lastEvents.push(tag)
     if (this.logEvents && e.type !== "beadPulse") print(LOG_TAG + " event " + tag)
-    const centre = id ? this.markController.getMarkCentre(id) : null
+    // MarkController ignores an unknown id, so DEMO_ID is safe in its cue calls.
+    const centre = id === DEMO_ID ? this.standIn : id ? this.markController.getMarkCentre(id) : null
     switch (e.type) {
       case "cueStart":
         this.cueOn = true
         if (id) {
           this.markController.setCueGlow(id, true, 0)
           this.markController.playRipple(id)
-          const base = this.markController.getMarkBase(id)
-          if (this.litSide && this.lastHead && base) this.litSide.show(this.lastHead, base)
+          const base = this.cueBase(id)
+          // No table belongs to the stand-in, so no guiding light there.
+          if (this.litSide && this.lastHead && base && id !== DEMO_ID) this.litSide.show(this.lastHead, base)
+          const stands = id === DEMO_ID || this.markController.isUpright(id)
+          if (this.footLight && this.lastHead && base && stands) this.footLight.show(base, this.lastHead.right)
+          if (id === DEMO_ID && this.demoMark) this.demoMark.setGlow(true)
         }
         break
       case "chime":
@@ -312,6 +388,8 @@ export class LeftmarkMain extends BaseScriptComponent {
         }
         this.cueView.stop(this.clearFadeS)
         if (this.litSide) this.litSide.hide(this.clearFadeS)
+        if (this.footLight) this.footLight.hide(this.clearFadeS)
+        if (id === DEMO_ID && this.demoMark) this.demoMark.hide(this.clearFadeS)
         this.audio.stopChime()
         break
       case "nChanged":
@@ -320,6 +398,86 @@ export class LeftmarkMain extends BaseScriptComponent {
       default:
         break
     }
+  }
+
+  /** Foot of the mark that a cue belongs to (the stand-in bar has its own). */
+  private cueBase(id: string): vec3 | null {
+    if (id !== DEMO_ID) return this.markController.getMarkBase(id)
+    return this.standIn ? new vec3(this.standIn.x, this.standIn.y - DEMO_HALF_CM, this.standIn.z) : null
+  }
+
+  // ---- Show me: the labelled demonstration, and the start card of the preview. ----
+  private openStartCard(): void {
+    this.startCardAt = this.headWorldPos()
+    this.startCardIdle.touch()
+    this.setupUI.showStart(this.panelCentreAhead(START_CARD_DROP_CM), this.startCardAt)
+    print(LOG_TAG + " start card opened (Lens Studio only)")
+  }
+
+  private closeStartCard(): void {
+    if (!this.startCardAt) return
+    this.startCardAt = null
+    this.setupUI.hideSetup()
+  }
+
+  /** Show me button or LEAF showMe(). False when it runs already or could not be built. */
+  private startDemo(): boolean {
+    if (this.demo || !this.lastHead || !this.demoMark || !this.caption) {
+      const why = this.demo ? "it runs already" : !this.lastHead ? "no head pose yet" : "its parts could not be built"
+      print(LOG_TAG + " Show me refused: " + why)
+      return false
+    }
+    this.audio.playClick()
+    const id = this.startCardAt || this.firstRun || !this.activeMarkId ? DEMO_ID : this.activeMarkId
+    this.closeStartCard()
+    if (this.setupActive && this.markController.getMarkIds().length > 0) {
+      this.endSetup(true, "by Show me")
+    } else if (this.setupActive) {
+      // First-run panel: finishDemo() brings it back.
+      this.setupIdle.stop()
+      this.setupUI.hideSetup()
+      this.setupActive = false
+      this.firstRun = false
+    }
+    this.standIn = id === DEMO_ID ? toVec3(standInCentre(this.lastHead)) : null
+    if (this.standIn) this.demoMark.show(this.standIn)
+    this.demo = new ShowMe(this.cfg, id)
+    print(LOG_TAG + " DEMONSTRATION started, short wait, target " + id)
+    return true
+  }
+
+  /** Returns the head-to-target angle while the demonstration's cue is on, otherwise null. */
+  private updateDemo(head: HeadSample): number | null {
+    const d = this.demo
+    if (!d) return null
+    const id = d.getTargetId()
+    const pos = id === DEMO_ID ? this.standIn : this.markController.getMarkCentre(id)
+    if (!pos) {
+      this.finishDemo()
+      return null
+    }
+    const s = d.update(Math.min(getDeltaTime(), MAX_FRAME_S), head, pos)
+    for (let i = 0; i < s.events.length; i++) this.route(s.events[i], true)
+    if (this.caption) this.caption.setText(s.text)
+    if (s.lookAngleDeg !== null) this.markController.setCueProximity(id, s.lookAngleDeg)
+    if (s.done) this.finishDemo()
+    return s.lookAngleDeg
+  }
+
+  private stopDemo(): void {
+    const d = this.demo
+    if (!d) return
+    this.demo = null
+    const evs = d.stop()
+    for (let i = 0; i < evs.length; i++) this.route(evs[i], true)
+    if (this.caption) this.caption.setText("")
+    if (this.demoMark) this.demoMark.hide(this.clearFadeS)
+    print(LOG_TAG + " DEMONSTRATION ended")
+  }
+
+  private finishDemo(): void {
+    this.stopDemo()
+    if (this.markController.getMarkIds().length === 0 && !this.hasMarksElsewhere()) this.openFirstRunSetup()
   }
 
   // ---- Setup mode (carer): grab a mark, Add mark, Done. ------------------
@@ -357,6 +515,8 @@ export class LeftmarkMain extends BaseScriptComponent {
   }
 
   private enterSetup(id: string): void {
+    this.stopDemo()
+    this.closeStartCard()
     this.setupActive = true
     this.setupIdle.touch()
     this.showSetupFor(id)
@@ -380,6 +540,8 @@ export class LeftmarkMain extends BaseScriptComponent {
       print(LOG_TAG + " Add mark: limit of 4 marks reached, nothing added")
       return ""
     }
+    this.stopDemo()
+    this.closeStartCard()
     this.audio.playClick()
     this.audio.playPlaced()
     if (this.firstRun) {
@@ -426,8 +588,14 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.firstRunPending = this.markController.getMarkIds().length === 0
   }
 
-  /** Done button, LEAF done(), or the idle timeout (auto = true, no click sound). Same path. */
-  private endSetup(auto: boolean = false): void {
+  /** Done button, LEAF done(), the idle timeout or Show me (auto = true, no click sound). Same path. */
+  private endSetup(auto: boolean = false, why: string = "by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle"): void {
+    if (this.startCardAt) {
+      // Done on the start card: no setup was open.
+      if (!auto) this.audio.playClick()
+      this.closeStartCard()
+      return
+    }
     if (this.markController.getMarkIds().length === 0 && !this.hasMarksElsewhere()) {
       // With no mark no cue can run and nothing exists to grab to reopen setup, so setup
       // stays open with the hint (closing it would leave an empty Lens until a restart).
@@ -438,7 +606,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       return
     }
     if (!auto) this.audio.playClick()
-    else print(LOG_TAG + " setup ended by itself after " + SETUP_IDLE_TIMEOUT_S + " s idle")
+    else print(LOG_TAG + " setup ended " + why)
     this.firstRun = false
     if (this.remember) this.remember.saveMarksSoon()
     this.setupIdle.stop()
@@ -447,15 +615,8 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.activeMarkId = null
   }
 
-  /**
-   * First-run setup: opens setup with no mark (device start). The SAME path serves the
-   * start (first frame) and the LEAF hook. Refused (false, one log line) while a mark exists.
-   */
-  private openFirstRunSetup(): boolean {
-    if (this.markController.getMarkIds().length > 0) {
-      print(LOG_TAG + " first-run setup not opened: marks exist")
-      return false
-    }
+  /** Panel centre ahead of the head (horizontal look direction) and a little below eye level. */
+  private panelCentreAhead(dropCm: number = finiteOr(this.firstRunDropCm, 9)): vec3 {
     const headPos = this.headWorldPos()
     const look = this.lastHead ? toVec3(this.lastHead.dir) : this.head.getLookDirection()
     let fx = look.x
@@ -469,17 +630,30 @@ export class LeftmarkMain extends BaseScriptComponent {
       fz /= len
     }
     const ahead = positiveOr(this.firstRunDistanceCm, 70)
-    const drop = finiteOr(this.firstRunDropCm, 9)
-    const centre = new vec3(headPos.x + fx * ahead, headPos.y - drop, headPos.z + fz * ahead)
+    return new vec3(headPos.x + fx * ahead, headPos.y - dropCm, headPos.z + fz * ahead)
+  }
+
+  /**
+   * First-run setup: opens setup with no mark (device start). The SAME path serves the
+   * start (first frame) and the LEAF hook. Refused (false, one log line) while a mark exists.
+   */
+  private openFirstRunSetup(): boolean {
+    if (this.markController.getMarkIds().length > 0) {
+      print(LOG_TAG + " first-run setup not opened: marks exist")
+      return false
+    }
+    this.stopDemo()
+    this.closeStartCard()
+    const centre = this.panelCentreAhead()
     this.firstRunCentre = centre
     this.panelRecall.reset()
     this.setupActive = true
     this.firstRun = true
     this.activeMarkId = null
     this.setupIdle.touch()
-    this.setupUI.showFirstRun(centre, headPos)
+    this.setupUI.showFirstRun(centre, this.headWorldPos())
     this.showWait()
-    print(LOG_TAG + " first-run setup: no marks, setup opened " + ahead + " cm ahead, " + drop + " cm below eye level")
+    print(LOG_TAG + " first-run setup: no marks, setup opened " + positiveOr(this.firstRunDistanceCm, 70) + " cm ahead, " + finiteOr(this.firstRunDropCm, 9) + " cm below eye level")
     return true
   }
 
@@ -487,7 +661,17 @@ export class LeftmarkMain extends BaseScriptComponent {
   private registerFirstRunHooks(): void {
     const g = (global as any).leftmark
     if (!g) return
+    g.showMe = (): boolean => this.startDemo()
+    g.getDemoInfo = () => ({
+      phase: this.demo ? this.demo.getPhase() : null,
+      startCard: this.startCardAt !== null,
+      ringVisible: !!this.footLight && this.footLight.isVisible(),
+      ringFraction: this.footLight ? this.footLight.fraction() : 0,
+      standInVisible: !!this.demoMark && this.demoMark.isVisible(),
+      caption: this.caption ? this.caption.getText() : ""
+    })
     g.removeAllMarks = (): number => {
+      this.stopDemo()
       const n = this.markController.removeAllMarks()
       this.activeMarkId = null
       const evs = this.engine.reset()
