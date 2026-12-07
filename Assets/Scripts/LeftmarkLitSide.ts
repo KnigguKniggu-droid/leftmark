@@ -1,5 +1,5 @@
 /**
- * LeftmarkLitSide.ts: the side that goes missing, drawn on the real surface.
+ * LeftmarkLitSide.ts: a cue to look left, drawn on the real surface.
  * During a cue the part of the table or shelf between the wearer's gaze and the mark lights up.
  * It stays in place while the head turns, and fades as a whole with the cue.
  * Owns: one SceneObject "LeftmarkLitSide" with one flat sheet (two triangles) and one material clone.
