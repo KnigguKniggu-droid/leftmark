@@ -56,6 +56,8 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is too far above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
 
 ## Run it
+**What to expect:** when the project opens you see only a room. That is right: no cue can start from the start position. Go to the sideboard (step 4), look down at the laptop and stay still. After 10 seconds without a look to the left, the chime, the bead and the guiding light lead to the mark.
+
 1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark` (on Windows keep the folder path under 60 characters).** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
 2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue. Refresh the preview before you try the Lens by hand, above all after a LEAF run: it starts again at 10 s.
 3. Controls: hold the right mouse button, then WASD to move and Q and E to go down and up; drag with it held to look around. A left click is a pinch. (Keys without the right button did not move the preview in our check on Dec 6.)
