@@ -1,6 +1,7 @@
 Lens log of the three film takes, 2026-12-06, build 600a338, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
 Driven by an agent's scripted key and mouse input (right button + W/S walks, right-drag turns, left-drag and click pinch). The start pose of each take was set with the Lens Studio MCP.
 Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
+These takes show the afternoon build: bead 2.5 cm, the block mug, the lighter plate and the two-button setup panel. The evening build looks different.
 
 == Take 1 (second recording, the one used), sideboard: cue and look; one look without a cue; turned right, silent; walked away and back; cue and look
 16:03:11.410 Main: started. N = 10 s (demo value).

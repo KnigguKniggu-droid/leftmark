@@ -24,6 +24,7 @@
  * Must not: do timer math (CueLogic owns it), build UI, touch siblings in onAwake.
  */
 
+import {CursorControllerProvider} from "InteractionKit.lspkg/Providers/CursorControllerProvider/CursorControllerProvider"
 import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer, nextWait} from "./LeftmarkCueLogic"
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
 import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
@@ -32,6 +33,7 @@ import {LeftmarkMarkController} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
 import {LeftmarkAudioController} from "./LeftmarkAudioController"
 import {LeftmarkSetupUI} from "./LeftmarkSetupUI"
+import {PointerGuard} from "./LeftmarkPointerGuard"
 import {LeftmarkTestHooks} from "./LeftmarkTestHooks"
 import type {LeftmarkReadout} from "./LeftmarkTestHooks"
 import {LOG_TAG} from "./LeftmarkSceneContracts"
@@ -127,6 +129,7 @@ export class LeftmarkMain extends BaseScriptComponent {
   private started = false
   private ready = false
   private setupActive = false
+  private pointerGuard = new PointerGuard(() => CursorControllerProvider.getInstance().getAllCursors())
   private activeMarkId: string | null = null
   private lastHead: HeadSample | null = null
   private frame = 0
@@ -237,8 +240,9 @@ export class LeftmarkMain extends BaseScriptComponent {
     const holdOpen = held || marks.length === 0
     if (this.setupActive && this.setupIdle.update(getDeltaTime(), holdOpen)) this.endSetup(true)
     const paused = this.setupActive || held
+    this.pointerGuard.update(paused)
     this.lastEvents = []
-    // Sub-step so a stepped clock never feeds one large dt into the engine.
+    // Sub-step, so one slow frame never feeds one large dt into the engine.
     let guard = 0
     do {
       const sub = dt > SUB_STEP_S ? SUB_STEP_S : dt
