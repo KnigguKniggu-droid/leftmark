@@ -4,7 +4,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {findInteractableByName} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {LeafHandInteractor} from "Leaf.lspkg/Interactors/interactor/LeafTwoHandInteractor"
-import {SHELF_HEAD, SHELF_TASK, log, api, state, nowS, fail, check, freshStart, waitFor, lookAt, sleep, nextFrame} from "./LeftmarkLeafHelpers"
+import {SHELF_HEAD, SHELF_TASK, log, api, state, nowS, fail, check, freshStart, waitFor, lookAt, sleep, nextFrame, teardown} from "./LeftmarkLeafHelpers"
 import {TOL_S} from "./LeftmarkPoseCommon"
 
 const STEPS = [15, 20, 30, 45, 60, 5]
@@ -40,7 +40,7 @@ export class LeftmarkC7WaitScenario extends Scenario {
     await waitFor((s) => s.cueActive === true, 8, "cue at the chosen wait")
     const t = nowS() - t0
     check(state().testNActive === false && Math.abs(t - 5) <= TOL_S, "C7 real clock: cue at " + t.toFixed(2) + " s = chosen wait 5 +/- " + TOL_S + " s")
-    api().clearPoseOverride()
+    teardown()
     log("C7 PASS")
   }
 }

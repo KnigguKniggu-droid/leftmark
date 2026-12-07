@@ -344,6 +344,15 @@ test("C7 an Inspector wait above the Inspector cap: fading still works after the
   assert.deepEqual([d.getConfig().baseNSeconds, d.getConfig().nFloorSeconds, d.getConfig().nCapSeconds], [10, 10, 40])
 })
 
+test("C7 the faded wait is never above 60 s, and reset() goes back to the wait at start", () => {
+  const eng = new CueEngine()
+  const caps = WAIT_STEPS_S.map((n) => (eng.setBaseN(n), eng.getConfig().nCapSeconds))
+  assert.deepEqual(caps, [20, 40, 60, 60, 60, 60, 60])
+  eng.reset()
+  const c = eng.getConfig()
+  assert.deepEqual([c.baseNSeconds, c.nFloorSeconds, c.nCapSeconds, eng.getState().fadedN], [10, 10, 40, 10])
+})
+
 test("C7 a new wait starts over: learned wait, look streak and count; a bad value changes nothing", () => {
   const {eng, clock} = fresh()
   for (let i = 0; i < 5; i++) {

@@ -2,7 +2,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {TOL_S, markA, faceTaskRunning, glanceAtA, markIsLeftOfShelfPose, silentCase} from "./LeftmarkPoseCommon"
 
@@ -45,7 +45,7 @@ export class LeftmarkC2CueScenario extends Scenario {
     log("C2 chime times (s after cue start, frame-sampled): " + chimeTimes.map((t) => t.toFixed(2)).join(", ") + "; cue ended after " + (nowS() - tCue).toFixed(2) + " s")
     check(chimeTimes.length === 3 && !sEnd.cueActive, "C2 three chimes then quiet")
     log("C2 NOTE: chime is positioned at the mark centre and the listener is the real preview camera (LeftmarkAudioController); the bead is head-locked to the real camera. LEAF proves the cue fired for the left-side mark; it does not prove audible left placement or bead direction relative to the override pose.")
-    api().clearPoseOverride()
+    teardown()
     log("C2 PASS")
   }
 }

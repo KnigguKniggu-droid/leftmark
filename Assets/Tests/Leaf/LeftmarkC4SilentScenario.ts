@@ -2,7 +2,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {TOL_S, markA, faceTaskRunning, glanceAtA, markIsLeftOfShelfPose, silentCase} from "./LeftmarkPoseCommon"
 
@@ -22,7 +22,7 @@ export class LeftmarkC4SilentScenario extends Scenario {
       const p: V3 = {x: SHELF_HEAD.x + 20 * Math.sin(2 * Math.PI * t), y: SHELF_HEAD.y, z: SHELF_HEAD.z}
       lookAt(p, SHELF_TASK)
     })
-    api().clearPoseOverride()
+    teardown()
     log("C4 PASS")
   }
 }

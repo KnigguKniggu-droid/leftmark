@@ -38,7 +38,7 @@ import {LOG_TAG} from "./LeftmarkSceneContracts"
 
 const SUB_STEP_S = 1 / 30
 /** Setup ends by itself this long after the last drop / button press while no mark is held. */
-const SETUP_IDLE_TIMEOUT_S = 10
+const SETUP_IDLE_TIMEOUT_S = 20
 
 @component
 export class LeftmarkMain extends BaseScriptComponent {
@@ -221,7 +221,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.frame++
     this.engine.setTestN(this.testHooks.getTestN())
     // Clamp a stalled frame to 0.1 s BEFORE sub-stepping: a stall cannot fire a whole cue in one frame.
-    let dt = this.testHooks.consumeDt(Math.min(getDeltaTime(), 0.1))
+    let dt = Math.min(getDeltaTime(), 0.1)
     const head = this.head.sample(this.testHooks.getPoseOverride())
     this.lastHead = head
     if (this.firstRunPending) {

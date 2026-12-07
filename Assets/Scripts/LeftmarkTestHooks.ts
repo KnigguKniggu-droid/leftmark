@@ -1,10 +1,11 @@
 /**
- * LeftmarkTestHooks.ts — test-only surface for LEAF. Never active by default.
+ * LeftmarkTestHooks.ts — test-only surface for LEAF. The test N and the pose override are off by default;
+ *   global.leftmark is published by default because LEAF reads the Lens through it.
  *
  * Contract:
  *  - Holds no game logic. Main publishes a readout each frame (publish), reads the
- *    test N (getTestN), the head pose override (getPoseOverride) and the clock
- *    (consumeDt), and registers action passthroughs (registerActions).
+ *    test N (getTestN) and the head pose override (getPoseOverride), and registers
+ *    action passthroughs (registerActions). There is no fast-forward: tests use the real clock.
  *  - When publishGlobal, exposes `global.leftmark` with arrow functions for LEAF.
  *  - onAwake touches only own fields. Prints one status line at start.
  *  - No Lens scene changes.
@@ -49,8 +50,6 @@ export class LeftmarkTestHooks extends BaseScriptComponent {
   publishGlobal: boolean = true;
 
   private pose: HeadSample | null = null;
-  private stepped: boolean = false;
-  private pendingDt: number = 0;
   private actions: LeftmarkActions | null = null;
   private last: LeftmarkReadout | null = null;
 
@@ -64,8 +63,6 @@ export class LeftmarkTestHooks extends BaseScriptComponent {
         setPoseOverrideLookAt: (px: number, py: number, pz: number, tx: number, ty: number, tz: number) =>
           this.setPoseOverrideLookAt(px, py, pz, tx, ty, tz),
         clearPoseOverride: () => this.clearPoseOverride(),
-        setSteppedClock: (on: boolean) => this.setSteppedClock(on),
-        step: (seconds: number) => this.step(seconds),
         setTestSetting: (enabled: boolean, seconds?: number) => this.setTestSetting(enabled, seconds),
         addMark: (): string => (this.need("addMark") ? this.actions!.addMark() : ""),
         moveMark: (id: string, x: number, y: number, z: number): boolean =>
@@ -126,27 +123,6 @@ export class LeftmarkTestHooks extends BaseScriptComponent {
       dir: { x: p.dir.x, y: p.dir.y, z: p.dir.z },
       right: { x: p.right.x, y: p.right.y, z: p.right.z },
     };
-  }
-
-  setSteppedClock(on: boolean): void {
-    this.stepped = !!on;
-    this.pendingDt = 0;
-  }
-
-  isSteppedClock(): boolean {
-    return this.stepped;
-  }
-
-  step(seconds: number): void {
-    if (typeof seconds !== "number" || !isFinite(seconds) || seconds <= 0) return;
-    this.pendingDt += seconds;
-  }
-
-  consumeDt(realDt: number): number {
-    if (!this.stepped) return realDt;
-    const dt = this.pendingDt;
-    this.pendingDt = 0;
-    return dt;
   }
 
   registerActions(actions: LeftmarkActions): void {

@@ -219,6 +219,8 @@ export class CueEngine {
   private setupLook = false
   /** Longest faded wait / base wait, fixed at start so that repeated presses cannot change it. */
   private readonly capRatio: number
+  /** The wait settings at start: reset() goes back to them. */
+  private readonly startWait: {baseNSeconds: number; nFloorSeconds: number; nCapSeconds: number}
 
   private secondsSinceLook = 0
   private pauseS = 0
@@ -243,6 +245,7 @@ export class CueEngine {
   constructor(cfg?: Partial<CueConfig>) {
     this.cfg = Object.assign({}, DEFAULT_CUE_CONFIG, cfg || {})
     this.capRatio = this.cfg.nCapSeconds >= this.cfg.baseNSeconds ? this.cfg.nCapSeconds / this.cfg.baseNSeconds : DEFAULT_CAP_RATIO
+    this.startWait = {baseNSeconds: this.cfg.baseNSeconds, nFloorSeconds: this.cfg.nFloorSeconds, nCapSeconds: this.cfg.nCapSeconds}
     this.reset()
   }
 
@@ -250,11 +253,12 @@ export class CueEngine {
     return Object.assign({}, this.cfg)
   }
 
-  /** Back to first-run state (N = base, no cue, no history). */
+  /** Back to first-run state (N = the wait at start, no cue, no history). */
   reset(): CueEvent[] {
     const events: CueEvent[] = []
     // A reset during a cue ends it, so the caller stops glow, bead and chime.
     if (this.cueActive) this.endCue("reset", events)
+    Object.assign(this.cfg, this.startWait)
     this.fadedN = this.cfg.baseNSeconds
     this.armedId = null
     this.lastPos = null
@@ -292,8 +296,8 @@ export class CueEngine {
 
   /**
    * The carer's wait (base N). Fading keeps its steps relative to it: the floor is the new
-   * wait, the cap keeps its ratio (10 -> 40 s, 15 -> 60 s). The learned wait, the look streak
-   * and the running count start again. Out-of-range or invalid values change nothing.
+   * wait, the cap keeps its ratio (10 -> 40 s) but is never above 60 s, the longest wait the
+   * carer can choose. The learned wait, the look streak and the running count start again. Out-of-range or invalid values change nothing.
    */
   setBaseN(n: number): CueEvent[] {
     const events: CueEvent[] = []
@@ -301,7 +305,7 @@ export class CueEngine {
     if (this.cueActive) this.endCue("reset", events)
     this.cfg.baseNSeconds = n
     this.cfg.nFloorSeconds = n
-    this.cfg.nCapSeconds = n * this.capRatio
+    this.cfg.nCapSeconds = Math.max(n, Math.min(WAIT_STEPS_S[WAIT_STEPS_S.length - 1], n * this.capRatio))
     this.fadedN = n
     this.lookStreak = 0
     this.neededSinceLook = false

@@ -2,7 +2,7 @@
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {
   TEST_N_S, SHELF_HEAD, SHELF_TASK, V3,
-  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled
+  log, api, state, dump, nowS, fail, check, freshStart, waitFor, watch, markById, lookAt, sleep, nextFrame, markChildEnabled, teardown
 } from "./LeftmarkLeafHelpers"
 import {TOL_S, markA, faceTaskRunning, glanceAtA, markIsLeftOfShelfPose, silentCase} from "./LeftmarkPoseCommon"
 
@@ -32,7 +32,7 @@ export class LeftmarkC3ClearScenario extends Scenario {
     const since1 = state().secondsSinceLastLook
     check(since0 < 0.3 && since1 > 0.7 && since1 < 1.5 && !state().cueActive,
       "C3 count restarted from 0 (" + since0.toFixed(2) + " s -> " + since1.toFixed(2) + " s after 1 s)")
-    api().clearPoseOverride()
+    teardown()
     log("C3 PASS")
   }
 }
