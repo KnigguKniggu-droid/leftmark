@@ -209,6 +209,7 @@ export class DemoMark {
   private gain = 0
   private glow = 0
   private glowOn = false
+  private glowS = RISE_S
   /** More than 0 while the bar fades out. */
   private fadeS = 0
 
@@ -230,8 +231,10 @@ export class DemoMark {
     this.root.enabled = true
   }
 
-  setGlow(on: boolean): void {
+  /** Full change of the glow in overS seconds. */
+  setGlow(on: boolean, overS: number = RISE_S): void {
     this.glowOn = on
+    this.glowS = Math.max(0.01, overS)
   }
 
   /** Gone after fadeS. */
@@ -251,7 +254,7 @@ export class DemoMark {
     }
     const target = this.glowOn ? 1 : 0
     if (this.glow === target) return
-    this.glow = limit(this.glow + (this.glowOn ? dt : -dt) / RISE_S, 0, 1)
+    this.glow = limit(this.glow + (this.glowOn ? dt : -dt) / this.glowS, 0, 1)
     this.paint()
   }
 
@@ -333,11 +336,11 @@ export class DemoCaption {
   private label: Text
   private shown = ""
 
-  /** The caption stays in the view, above the centre, so that it does not cover the foot of the mark. */
+  /** Fixed in the view, 11.6 degrees up: its three lines stay above the bar when the head points at the middle of the bar. */
   constructor(camera: SceneObject) {
     this.obj = global.scene.createSceneObject("LeftmarkDemoCaption")
     this.obj.setParent(camera)
-    this.obj.getTransform().setLocalPosition(new vec3(0, 13.5, -100))
+    this.obj.getTransform().setLocalPosition(new vec3(0, 20.5, -100))
     const t = this.obj.createComponent("Component.Text") as Text
     t.size = CAPTION_SIZE
     t.horizontalAlignment = HorizontalAlignment.Center

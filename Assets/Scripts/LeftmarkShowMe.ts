@@ -121,7 +121,7 @@ export class ShowMe {
     if (this.phase === "aim" || this.phase === "cue") {
       const toTarget = sub(targetPos, head.pos)
       angle = angleBetweenDeg(head.dir, toTarget)
-      const ready = angle >= SHOW_ME.aimDeg && signedYawRightDeg(head.dir, toTarget, head.right) > 0
+      const ready = angle >= SHOW_ME.aimDeg && signedYawRightDeg(head.dir, toTarget, head.right) >= SHOW_ME.aimDeg
       const hold = this.phase === "aim" && !ready
       events = this.engine.update(dtS, head, [{id: this.targetId, pos: targetPos}], hold).filter((e) => ROUTED.indexOf(e.type) >= 0)
       if (ready && !this.wasReady) {

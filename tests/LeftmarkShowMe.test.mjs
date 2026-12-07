@@ -165,6 +165,14 @@ for (const [what, id, target, headOf] of [
   })
 }
 
+test("real mark: a look down under the mark is not a turn to the task", () => {
+  for (const yaw of [1, 10]) {
+    const r = run(new ShowMe(CFG, "A"), MARK, () => headAt(yaw, -45), 5)
+    assert.equal(r.of("cueStart").length, 0, "yaw " + yaw)
+  }
+  assert.equal(run(new ShowMe(CFG, "A"), MARK, () => headAt(25, -45), 5).of("cueStart").length, 1)
+})
+
 test("real mark, turn to the task only after 14.5 s: the cue still comes", () => {
   const elev = Math.atan2(-20, 100) / RAD
   const r = run(new ShowMe(CFG, "A"), MARK, (t) => headAt(t < 14.5 ? 9 : 30, elev), 18)

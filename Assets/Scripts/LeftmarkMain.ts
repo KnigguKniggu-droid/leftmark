@@ -389,7 +389,8 @@ export class LeftmarkMain extends BaseScriptComponent {
         this.cueView.stop(this.clearFadeS)
         if (this.litSide) this.litSide.hide(this.clearFadeS)
         if (this.footLight) this.footLight.hide(this.clearFadeS)
-        if (id === DEMO_ID && this.demoMark) this.demoMark.hide(this.clearFadeS)
+        // Like a real mark: the cue goes, the mark stays. stopDemo() hides the stand-in.
+        if (id === DEMO_ID && this.demoMark) this.demoMark.setGlow(false, this.clearFadeS)
         this.audio.stopChime()
         break
       case "nChanged":
