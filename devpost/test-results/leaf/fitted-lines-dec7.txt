@@ -1,3 +1,5 @@
+09:50:33.767 C3 all cue output gone 0.418 s after the head turned to the mark (frame-sampled)   [two lines, before the wall fix]
+09:50:34.804 C3 PASS
 09:55:36.115 C2 START cue (driven by: head pose override; TEST N = 3 s)
 09:55:39.586 OK C2 lines of light on the surface left of the gaze 0.45 s after the cue start
 09:55:48.145 C2 chime times (s after cue start, frame-sampled): 0.00, 3.01, 6.00; cue ended after 9.01 s

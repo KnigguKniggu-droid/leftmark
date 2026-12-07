@@ -205,3 +205,59 @@ Take 3, setup at the table (mark B)
 08:44:54.007 event looked:B, cueEnd:B:look
 
 Count replay of take 1 through the cue code: all seven logged events within 0.13 s.
+
+# Takes with the two fitted lines: Lens log, 2026-12-07 10:12 to 10:32, build 8115fd8, same room, same PC clock
+
+Take 1, sideboard (mark A)
+10:12:47.047 event armedChanged:A
+10:12:58.701 event cueStart:A
+10:12:58.702 event chime:A
+10:12:59.120 LitSide: room near 4 cm, far 22 cm (null = not measured)
+10:13:01.714 event chime:A
+10:13:02.095 event looked:A
+10:13:02.095 event cueEnd:A:look
+10:13:14.822 event looked:A
+10:13:41.576 event armedChanged:B
+10:13:45.917 event armedChanged:A
+10:13:57.615 event cueStart:A
+10:13:57.615 event chime:A
+10:13:58.022 LitSide: room near 4 cm, far 22 cm (null = not measured)
+10:14:00.625 event chime:A
+10:14:01.026 event looked:A
+10:14:01.026 event cueEnd:A:look
+
+Take 2, table (mark B)
+10:21:45.572 event looked:B
+10:21:58.583 event cueStart:B
+10:21:58.583 event chime:B
+10:21:58.997 LitSide: room near 22 cm, far 22 cm (null = not measured)
+10:22:01.603 event chime:B
+10:22:03.430 event looked:B
+10:22:03.431 event cueEnd:B:look
+10:22:08.965 event looked:B
+
+Take 3, setup at the table (mark B)
+10:31:10.657 settle B: world hit test, moves 0.5 cm
+10:31:12.661 event nChanged:B:15
+10:31:12.662 wait set by the carer: 15 s
+10:31:14.061 event nChanged:B:20
+10:31:14.061 wait set by the carer: 20 s
+10:31:15.482 event nChanged:B:30
+10:31:15.482 wait set by the carer: 30 s
+10:31:16.936 event nChanged:B:45
+10:31:16.936 wait set by the carer: 45 s
+10:31:18.381 event nChanged:B:60
+10:31:18.381 wait set by the carer: 60 s
+10:31:19.839 event nChanged:B:5
+10:31:19.839 wait set by the carer: 5 s
+10:31:21.245 event nChanged:B:10
+10:31:21.245 wait set by the carer: 10 s
+10:31:25.112 event looked:B
+10:31:37.235 event cueStart:B
+10:31:37.235 event chime:B
+10:31:37.647 LitSide: room near 22 cm, far 22 cm (null = not measured)
+10:31:40.248 event chime:B
+10:31:40.740 event looked:B
+10:31:40.740 event cueEnd:B:look
+
+Count replay of take 1 through the cue code: all eight logged events within 0.17 s (walk times fitted to the log).
