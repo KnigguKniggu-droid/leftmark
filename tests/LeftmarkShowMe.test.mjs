@@ -1,5 +1,5 @@
 // Node unit tests of the demonstration (LeftmarkShowMe.ts) through the REAL CueEngine, and of the
-// pure functions of LeftmarkFootLight.ts.
+// pure parts of LeftmarkCueRing.ts.
 // Staged: node --test .local-notes/v8/LeftmarkShowMe.test.mjs   After the copy to tests/: npm test
 // Node only. Types are stripped in memory (data: URLs); no temp files.
 import {test} from "node:test"
@@ -241,8 +241,8 @@ test("the start card closes after a walk of more than 50 cm; height does not cou
   assert.equal(startCardLeft(EYE, {x: EYE.x, y: EYE.y, z: EYE.z - 51}), true)
 })
 
-test("foot light: loads under Node, the ring closes as the angle falls, and it faces up", async () => {
-  const {ringFraction, ringPoint} = await load("LeftmarkFootLight", own("LeftmarkFootLight"))
+test("cue ring: loads under Node, the ring closes as the angle falls, and it faces up", async () => {
+  const {ringFraction, ringPoint} = await load("LeftmarkCueRing", own("LeftmarkCueRing"))
   for (const [deg, f] of [[90, 0.25], [40, 0.25], [25, 0.625], [10, 1], [0, 1], [NaN, 0.25]]) near(ringFraction(deg), f, 1e-9, deg + " degrees")
   for (let d = 90; d > 0; d--) assert.ok(ringFraction(d - 1) >= ringFraction(d))
   for (let i = 0; i < 12; i++) {
@@ -252,4 +252,33 @@ test("foot light: loads under Node, the ring closes as the angle falls, and it f
     const c = ringPoint(2, th + 0.13)
     assert.ok(cross({x: b.x - a.x, y: 0, z: b.z - a.z}, {x: c.x - a.x, y: 0, z: c.z - a.z}).y > 0, "faces up at " + th)
   }
+})
+
+test("the ring stays 3 s after a cued look, less when the head leaves, and ends once", async () => {
+  const {StayTimer, STAY} = await load("LeftmarkCueRing", own("LeftmarkCueRing"))
+  /** Time at which the timer ends (s), or null. Fails when it ends twice. */
+  const endOf = (angleOf, hz, seconds = 6) => {
+    const timer = new StayTimer()
+    timer.start()
+    let end = null
+    for (let i = 1; i <= seconds * hz; i++) {
+      if (!timer.update(1 / hz, angleOf(i / hz))) continue
+      assert.equal(end, null, "ends once")
+      end = i / hz
+    }
+    return end
+  }
+  for (const hz of [10, 30, 60]) {
+    near(endOf(() => 2, hz), STAY.maxS, 1.01 / hz, "head on the mark, " + hz + " Hz")
+    near(endOf((t) => (t > 1 ? 21 : 2), hz), 1 + STAY.awayS, 1.01 / hz, "head leaves, " + hz + " Hz")
+  }
+  near(endOf((t) => (t > 1 && t < 1.2 ? 25 : 2), 60), STAY.maxS, 0.02, "a short glance away does not end it")
+  near(endOf(() => NaN, 60), STAY.awayS, 0.02, "an unusable angle counts as away")
+  const timer = new StayTimer()
+  assert.equal(timer.update(1, 0), false, "off until started")
+  timer.start()
+  assert.equal(timer.update(-5, 0), false)
+  assert.equal(timer.update(5, 0), true)
+  timer.start()
+  assert.equal(timer.isOn(), true, "can start again")
 })

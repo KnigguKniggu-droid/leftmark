@@ -1,13 +1,15 @@
 /**
- * LeftmarkFootLight.ts: the light at the foot of the mark, and the parts of the demonstration.
- * FootLight: during a cue a faint pool of light lies around the foot of the mark, with a ring in it.
+ * LeftmarkCueRing.ts: the ring of light at the foot of the mark, and the parts of the demonstration.
+ * CueRing: during a cue a faint pool of light lies around the foot of the mark, with a ring in it.
  *   The ring is open on the wearer's left and closes while the head turns to the mark.
+ *   With the option keepRing it stays for up to 3 s after a cued look (StayTimer). It gives time to
+ *   look; it says nothing about what the eyes did.
  * DemoMark: a stand-in bar for the demonstration. It is never a real mark: no id, no pinch, not saved.
  * DemoCaption: the label that says that a demonstration is running.
- * Owns: SceneObjects "LeftmarkFootLight", "LeftmarkDemoMark" (three layers), "LeftmarkDemoCaption".
- * Must not: decide when to cue, read the head, show anything outside a cue or a demonstration.
+ * Owns: SceneObjects "LeftmarkCueRing", "LeftmarkDemoMark" (three layers), "LeftmarkDemoCaption".
+ * Must not: decide when to cue, read the head, show anything outside a cue, the short stay after it, or a demonstration.
  * Additive display: brightness is colour, alpha stays 1. World units are cm.
- * No imports and no Lens value at the top level, so the two pure functions also load under Node.
+ * No imports and no Lens value at the top level, so the pure parts also load under Node.
  */
 
 export interface P3 {
@@ -77,7 +79,42 @@ function newMesh(): MeshBuilder {
   return mesh
 }
 
-export class FootLight {
+/** Design choices, no published values. */
+export const STAY = {maxS: 3, awayDeg: 20, awayS: 0.3, fadeS: 0.3}
+
+/** Pure. How long the ring stays after a cued look: 3 s, or until the head has been away for 0.3 s. */
+export class StayTimer {
+  private on = false
+  private totalS = 0
+  private awayS = 0
+
+  start(): void {
+    this.on = true
+    this.totalS = 0
+    this.awayS = 0
+  }
+
+  stop(): void {
+    this.on = false
+  }
+
+  isOn(): boolean {
+    return this.on
+  }
+
+  /** True once, in the frame in which the ring must go. An unusable angle counts as head away. */
+  update(dt: number, angleDeg: number): boolean {
+    if (!this.on) return false
+    const s = isFinite(dt) && dt > 0 ? dt : 0
+    this.totalS += s
+    this.awayS = angleDeg <= STAY.awayDeg ? 0 : this.awayS + s
+    if (this.totalS < STAY.maxS - 1e-9 && this.awayS < STAY.awayS - 1e-9) return false
+    this.on = false
+    return true
+  }
+}
+
+export class CueRing {
   private colour: vec4
   private obj: SceneObject
   private mat: Material
@@ -91,7 +128,7 @@ export class FootLight {
 
   constructor(colour: vec4) {
     this.colour = colour
-    this.obj = global.scene.createSceneObject("LeftmarkFootLight")
+    this.obj = global.scene.createSceneObject("LeftmarkCueRing")
     const visual = this.obj.createComponent("Component.RenderMeshVisual") as RenderMeshVisual
     this.mat = (requireAsset("../Materials/LeftmarkSideLight.mat") as Material).clone()
     visual.mainMaterial = this.mat

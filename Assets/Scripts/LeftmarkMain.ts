@@ -34,10 +34,10 @@
 import {CursorControllerProvider} from "InteractionKit.lspkg/Providers/CursorControllerProvider/CursorControllerProvider"
 import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer, nextWait} from "./LeftmarkCueLogic"
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
-import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
+import {PanelRecall, angleBetweenDeg, setupPanelSide, sub} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
 import {LitSide} from "./LeftmarkLitSide"
-import {DemoCaption, DemoMark, FootLight} from "./LeftmarkFootLight"
+import {CueRing, DemoCaption, DemoMark, STAY, StayTimer} from "./LeftmarkCueRing"
 import {DEMO_HALF_CM, DEMO_ID, ShowMe, standInCentre, startCardLeft} from "./LeftmarkShowMe"
 import {LeftmarkMarkController, MAX_MARKS} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
@@ -142,6 +142,10 @@ export class LeftmarkMain extends BaseScriptComponent {
   @hint("Lens Studio only: a card with Show me at the start")
   showStartCard: boolean = true
 
+  @input
+  @hint("After a look that a cue prompted, the ring at the foot of the mark stays for up to 3 s")
+  keepRing: boolean = false
+
   private engine!: CueEngine
   private head!: HeadSource
   private started = false
@@ -167,7 +171,12 @@ export class LeftmarkMain extends BaseScriptComponent {
   /** During a cue: the part of the surface that the wearer has not looked at. */
   private litSide: LitSide | null = null
   /** During a cue: a small light at the foot of the mark; its ring closes as the head comes near. */
-  private footLight: FootLight | null = null
+  private cueRing: CueRing | null = null
+  private readonly stay = new StayTimer()
+  /** The mark whose ring stays for a moment after a cued look. */
+  private stayId: string | null = null
+  /** Show me was pressed in the setup of this mark: its setup opens again afterwards. */
+  private reopenSetupFor: string | null = null
   /** The wearer's settings at start; the demonstration uses them with a short wait. */
   private cfg: Partial<CueConfig> = {}
   private demo: ShowMe | null = null
@@ -239,11 +248,11 @@ export class LeftmarkMain extends BaseScriptComponent {
       // The cue works without it.
       print(LOG_TAG + " no lit side: " + e)
     }
-    // Each part alone: the cue works without all three, Show me works without the foot light.
+    // Each part alone: the cue works without all three, Show me works without the ring.
     try {
-      this.footLight = new FootLight(this.cueView.accentColor)
+      this.cueRing = new CueRing(this.cueView.accentColor)
     } catch (e) {
-      print(LOG_TAG + " no foot light: " + e)
+      print(LOG_TAG + " no cue ring: " + e)
     }
     try {
       this.demoMark = new DemoMark()
@@ -343,7 +352,8 @@ export class LeftmarkMain extends BaseScriptComponent {
     }
     const frameS = Math.min(getDeltaTime(), MAX_FRAME_S)
     if (this.litSide) this.litSide.update(frameS)
-    if (this.footLight) this.footLight.update(frameS, cueAngle)
+    this.updateStay(frameS, head)
+    if (this.cueRing) this.cueRing.update(frameS, cueAngle)
     if (this.demoMark) this.demoMark.update(frameS)
     this.publish()
   }
@@ -359,6 +369,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     switch (e.type) {
       case "cueStart":
         this.cueOn = true
+        this.endStay(0)
         if (id) {
           this.markController.setCueGlow(id, true, 0)
           this.markController.playRipple(id)
@@ -366,7 +377,7 @@ export class LeftmarkMain extends BaseScriptComponent {
           // No table belongs to the stand-in, so no guiding light there.
           if (this.litSide && this.lastHead && base && id !== DEMO_ID) this.litSide.show(this.lastHead, base)
           const stands = id === DEMO_ID || this.markController.isUpright(id)
-          if (this.footLight && this.lastHead && base && stands) this.footLight.show(base, this.lastHead.right)
+          if (this.cueRing && this.lastHead && base && stands) this.cueRing.show(base, this.lastHead.right)
           if (id === DEMO_ID && this.demoMark) this.demoMark.setGlow(true)
         }
         break
@@ -388,7 +399,10 @@ export class LeftmarkMain extends BaseScriptComponent {
         }
         this.cueView.stop(this.clearFadeS)
         if (this.litSide) this.litSide.hide(this.clearFadeS)
-        if (this.footLight) this.footLight.hide(this.clearFadeS)
+        if (this.keepRing === true && e.reason === "look" && !fromDemo && id && this.cueRing && this.cueRing.isVisible()) {
+          this.stayId = id
+          this.stay.start()
+        } else if (this.cueRing) this.cueRing.hide(this.clearFadeS)
         // Like a real mark: the cue goes, the mark stays. stopDemo() hides the stand-in.
         if (id === DEMO_ID && this.demoMark) this.demoMark.setGlow(false, this.clearFadeS)
         this.audio.stopChime()
@@ -399,6 +413,22 @@ export class LeftmarkMain extends BaseScriptComponent {
       default:
         break
     }
+  }
+
+  /** keepRing: the ring goes after 3 s, when the head leaves, or at once when setup or a demonstration opens or the mark goes. */
+  private updateStay(dt: number, head: HeadSample): void {
+    const id = this.stayId
+    if (!id) return
+    const c = this.markController.getMarkCentre(id)
+    if (!c || this.setupActive || this.demo || this.keepRing !== true) this.endStay(this.clearFadeS)
+    else if (this.stay.update(dt, angleBetweenDeg(head.dir, sub(c, head.pos)))) this.endStay(STAY.fadeS)
+  }
+
+  private endStay(fadeS: number): void {
+    if (!this.stayId) return
+    this.stayId = null
+    this.stay.stop()
+    if (this.cueRing) this.cueRing.hide(fadeS)
   }
 
   /** Foot of the mark that a cue belongs to (the stand-in bar has its own). */
@@ -432,7 +462,9 @@ export class LeftmarkMain extends BaseScriptComponent {
     const id = this.startCardAt || this.firstRun || !this.activeMarkId ? DEMO_ID : this.activeMarkId
     this.closeStartCard()
     if (this.setupActive && this.markController.getMarkIds().length > 0) {
+      const id0 = this.activeMarkId
       this.endSetup(true, "by Show me")
+      this.reopenSetupFor = id0
     } else if (this.setupActive) {
       // First-run panel: finishDemo() brings it back.
       this.setupIdle.stop()
@@ -469,6 +501,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     const d = this.demo
     if (!d) return
     this.demo = null
+    this.reopenSetupFor = null
     const evs = d.stop()
     for (let i = 0; i < evs.length; i++) this.route(evs[i], true)
     if (this.caption) this.caption.setText("")
@@ -477,8 +510,10 @@ export class LeftmarkMain extends BaseScriptComponent {
   }
 
   private finishDemo(): void {
+    const back = this.reopenSetupFor
     this.stopDemo()
-    if (this.markController.getMarkIds().length === 0 && !this.hasMarksElsewhere()) this.openFirstRunSetup()
+    if (back && this.markController.getMarkBase(back)) this.enterSetup(back)
+    else if (this.markController.getMarkIds().length === 0 && !this.hasMarksElsewhere()) this.openFirstRunSetup()
   }
 
   // ---- Setup mode (carer): grab a mark, Add mark, Done. ------------------
@@ -666,11 +701,15 @@ export class LeftmarkMain extends BaseScriptComponent {
     g.getDemoInfo = () => ({
       phase: this.demo ? this.demo.getPhase() : null,
       startCard: this.startCardAt !== null,
-      ringVisible: !!this.footLight && this.footLight.isVisible(),
-      ringFraction: this.footLight ? this.footLight.fraction() : 0,
+      ringVisible: !!this.cueRing && this.cueRing.isVisible(),
+      ringStays: this.stayId !== null,
+      ringFraction: this.cueRing ? this.cueRing.fraction() : 0,
       standInVisible: !!this.demoMark && this.demoMark.isVisible(),
       caption: this.caption ? this.caption.getText() : ""
     })
+    g.setKeepRing = (on: boolean): void => {
+      this.keepRing = on === true
+    }
     g.removeAllMarks = (): number => {
       this.stopDemo()
       const n = this.markController.removeAllMarks()

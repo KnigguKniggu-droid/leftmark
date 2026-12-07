@@ -47,19 +47,19 @@ export const START_HINT = "Leftmark: a cue to look left. Press Show me."
 
 /** Which rows the panel shows: all five buttons; hint, Show me, Add mark, Done; hint, Show me, Done. */
 type PanelMode = "normal" | "firstRun" | "start"
-/** panelUpCm was set for a column of this many buttons. */
-const BASE_ROWS = 4
+/** panelUpCm was set for a column of this height (cm). Another height moves the top edge, not the bottom edge. */
+const BASE_COLUMN_CM = 32
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
-  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 8.5 cm apart. The panel scale follows the distance.")
+  @ui.label("Targets (cm). Minimums are enforced: 8 x 5.5 cm, centres 7.5 cm apart. The panel scale follows the distance.")
   @input
   @hint("Button width in cm (min 8)")
   buttonWidthCm: number = 16
 
   @input
-  @hint("Button height in cm (min 6.5)")
-  buttonHeightCm: number = 6.5
+  @hint("Button height in cm (min 5.5 = 3.1 degrees)")
+  rowHeightCm: number = 5.5
 
   @ui.label("Placement relative to the active mark, defined at the reference distance (cm). Offsets and scale grow in proportion to the head-to-mark distance, so the panel keeps the same visual angle.")
   @input
@@ -98,13 +98,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly buttonIconCm: number = 2
   /** Largest tilt toward the head (rad, 45 degrees). */
   private readonly maxPitchRad: number = Math.PI / 4
-  private readonly hintTextSize: number = 48
-  /** Button fill: dark slate, but not black (black is transparent on an additive display). */
-  private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
+  private readonly hintTextSize: number = 62
+  /** Button fill: slate, light enough to show on an additive display (black is transparent there). */
+  private readonly buttonFillColor: vec4 = new vec4(0.2, 0.28, 0.32, 1)
   /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
-  /** 2 cm between 6.5 cm buttons = 1.15 degrees at any distance (Snap asks for 1 degree). */
-  private readonly minCentreSpacingCm: number = 8.5
+  /** 2 cm between 5.5 cm buttons = 1.15 degrees at any distance (Snap asks for 1 degree). */
+  private readonly minCentreSpacingCm: number = 7.5
 
   // ---- Public events (ui_api) ----
   private readonly addMarkEvent: Event<void> = new Event<void>()
@@ -136,7 +136,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   /** Column size in the present mode (cm, before the distance scale). */
   private panelWidthCm: number = 16
   private columnHeightCm: number = 40.5
-  private buttonRowCm: number = 6.5
+  private buttonRowCm: number = 5.5
   private columnGapCm: number = 2
   private nSeconds: number = 10
   private nIsTest: boolean = false
@@ -266,7 +266,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.built = true
 
     const bw = Math.max(8, this.num(this.buttonWidthCm, 16))
-    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 6.5))
+    const bh = Math.max(5.5, this.num(this.rowHeightCm, 5.5))
     // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
     const gap = Math.max(2, this.minCentreSpacingCm - bh)
 
@@ -343,7 +343,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     if (this.addButton) this.addButton.getSceneObject().enabled = this.mode !== "start"
   }
 
-  /** 5 rows (normal), hint + 3 rows (first run), hint + 2 rows (start card): 40.5, 32 and 23.5 cm. */
+  /** 5 rows (normal), hint + 3 rows (first run), hint + 2 rows (start card): 35.5, 29 and 21.5 cm. */
   private heightFor(mode: PanelMode): number {
     const rows = mode === "normal" ? 5 : mode === "firstRun" ? 3 : 2
     const hint = mode === "normal" ? 0 : this.columnGapCm + this.hintHeightCm
@@ -476,14 +476,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
     // fixed (the mark is a fixed-size object): the panel centre stands high enough that the
-    // lowest button clears the table. A fifth row grows upward only (the second term).
-    // Half height of five rows: atan(20.25 k / d) = 11.4 deg.
+    // lowest button clears the table. Extra height grows upward only (the second term).
+    // Half height of five rows: atan(17.75 k / d) = 10.1 deg.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
-    const baseColumnCm = BASE_ROWS * this.buttonRowCm + (BASE_ROWS - 1) * this.columnGapCm
 
     const pos = markWorldPos
       .add(right.uniformScale(this.num(this.refRightCm, 14) * k * side))
-      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5) + ((this.columnHeightCm - baseColumnCm) / 2) * k))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5) + ((this.columnHeightCm - BASE_COLUMN_CM) / 2) * k))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     this.applyPose(pos, faceTowardWorldPos, toWearer, k)
