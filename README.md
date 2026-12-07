@@ -2,7 +2,7 @@
 
 **A look-left reminder for SPECS.** For a person with left-sided spatial neglect after a stroke (they can see, but do not notice things on their left): a thin mark of light stands on the left edge of the task, and the glasses stay silent until the wearer has gone too long without turning their head to it. The mark is the fixed reference. The cue only reminds them to look there.
 
-Film (under 3 minutes): link follows.
+Film (2:45): https://youtu.be/n5YyRSltePs
 Design brief (written before the build, updated to match it): [`devpost/design-brief.md`](devpost/design-brief.md)
 Built with: the `plan-lens` skill (the brief), Claude Code with Snap's CLAD plugin and the Lens Studio MCP (scene and scripts), and LEAF (tests in the preview). See [How it was built](#how-it-was-built).
 Try it: see [Run it](#run-it).
