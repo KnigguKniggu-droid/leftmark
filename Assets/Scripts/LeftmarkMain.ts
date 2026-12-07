@@ -40,7 +40,8 @@ import {LeftmarkTestHooks} from "./LeftmarkTestHooks"
 import type {LeftmarkReadout} from "./LeftmarkTestHooks"
 import {LOG_TAG} from "./LeftmarkSceneContracts"
 
-const SUB_STEP_S = 1 / 30
+/** A stalled frame counts as this long at most, so it cannot fire a whole cue at once. */
+const MAX_FRAME_S = 0.1
 /** Setup ends by itself this long after the last drop / button press while no mark is held. */
 const SETUP_IDLE_TIMEOUT_S = 20
 
@@ -241,8 +242,6 @@ export class LeftmarkMain extends BaseScriptComponent {
     if (!this.started) return
     this.frame++
     this.engine.setTestN(this.testHooks.getTestN())
-    // Clamp a stalled frame to 0.1 s BEFORE sub-stepping: a stall cannot fire a whole cue in one frame.
-    let dt = Math.min(getDeltaTime(), 0.1)
     const head = this.head.sample(this.testHooks.getPoseOverride())
     this.lastHead = head
     if (this.firstRunPending) {
@@ -260,15 +259,9 @@ export class LeftmarkMain extends BaseScriptComponent {
     const paused = this.setupActive || held
     this.pointerGuard.update(paused)
     this.lastEvents = []
-    // Sub-step, so one slow frame never feeds one large dt into the engine.
-    let guard = 0
-    do {
-      const sub = dt > SUB_STEP_S ? SUB_STEP_S : dt
-      dt -= sub
-      const events = this.engine.update(sub, head, marks, paused)
-      for (let i = 0; i < events.length; i++) this.route(events[i])
-      guard++
-    } while (dt > 1e-6 && guard < 20000)
+    // One update per head sample. Cut into pieces, a slow frame made a walking wearer look still.
+    const events = this.engine.update(Math.min(getDeltaTime(), MAX_FRAME_S), head, marks, paused)
+    for (let i = 0; i < events.length; i++) this.route(events[i])
     // During an active cue ONLY: the mark core brightens as the head turns toward it.
     const st = this.engine.getState()
     if (st.cueActive && st.armedMarkId) this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)

@@ -307,9 +307,8 @@ const firstCue = (head, fps = 60) => {
   const eng = new CueEngine()
   const evs = []
   for (let i = 1; i <= 14 * fps; i++) {
-    // As LeftmarkMain feeds it: one head sample per frame, sub-steps of at most 1/30 s.
-    for (let left = 1 / fps; left > 1e-9; left -= 1 / 30)
-      for (const e of eng.update(Math.min(left, 1 / 30), head(i / fps), MARKS_A)) evs.push({...e, t: i / fps})
+    // As LeftmarkMain feeds it: one head sample and one update per frame.
+    for (const e of eng.update(1 / fps, head(i / fps), MARKS_A)) evs.push({...e, t: i / fps})
   }
   return {cue: ofType(evs, "cueStart")[0]?.t ?? null, look: ofType(evs, "looked")[0] ?? null}
 }

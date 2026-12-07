@@ -614,3 +614,28 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 00:47:25.919  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
 00:47:25.924  [ 12.343s]PASSED: c6-fading
 00:47:42.342  [ 10.522s]PASSED: c1-all-well
+
+# Run 7, 2026-12-07 07:45 to 07:48: the rule engine gets one update per frame (before: pieces of 1/30 s; defect D2 below 30 frames per second).
+# In c2 the second chime came 0.24 s late (probably one stall of the PC); c2 ran again at 07:52 with 0.00, 2.99, 5.99 s.
+
+07:45:50.992  [  9.844s]PASSED: c1-all-well
+07:46:20.941  [ 28.137s]PASSED: c10-device-start
+07:46:38.399  [ 15.555s]PASSED: c8-remove
+07:46:43.320  OK 5a mark A moved by the hand drag (44.46 cm >= 2 cm)
+07:46:50.330  OK 5c look at the new spot of A cleared the cue after 0.26 s
+07:47:00.419  [ 19.954s]PASSED: c5-placing
+07:47:27.222  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+07:47:27.226  [ 24.936s]PASSED: c7-wait
+07:47:32.444  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+07:47:41.702  C2 chime times (s after cue start, frame-sampled): 0.00, 3.24, 6.24; cue ended after 9.24 s
+07:47:41.704  [ 12.563s]PASSED: c2-cue
+07:47:47.654  OK C3 cleared within 0.5 s (brief, no tolerance): 0.423 s
+07:47:48.700  [  5.083s]PASSED: c3-clear
+07:48:29.492  [ 38.748s]PASSED: c4-silent
+07:48:37.665  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+07:48:41.186  OK C6 no cue at the old N (3 s) + 0.5 s
+07:48:43.655  OK C6 next cue at 5.98 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+07:48:43.659  [ 12.353s]PASSED: c6-fading
+07:48:55.610  [  9.839s]PASSED: c1-all-well
+07:52:22.659  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 5.99; cue ended after 9.01 s
+07:52:22.661  [ 12.304s]PASSED: c2-cue

@@ -433,7 +433,7 @@ export class CueEngine {
     this.pitchDelta = pitchDeltaDeg(head.dir, toMark)
     const inRange = this.distanceCm <= cfg.armRangeCm
     // Smoothed speed of the turn; above 0 = toward the mark. A jump counts as a fast turn at most.
-    // Main feeds one head sample in several sub-steps, so the time runs until the angle changes.
+    // The same head sample can come twice, so the time runs until the angle changes.
     this.turnDt += dt
     if (this.turnFromDeg === null) this.turnFromDeg = this.lookAngle
     if (this.turnDt > 0 && (this.lookAngle !== this.turnFromDeg || this.turnDt > TURN_STOP_S)) {

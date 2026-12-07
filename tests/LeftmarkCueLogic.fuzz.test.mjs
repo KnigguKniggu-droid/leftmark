@@ -5,7 +5,7 @@
 //
 // Properties (brief quotes next to each check below):
 //  LIVENESS, SAFETY (a-e), LOOK-DWELL, CLEAR, PAUSE, FRAME-RATE, plus KNOWN (two near-equal marks).
-// Frames reach the engine the way LeftmarkMain.ts does: dt clamped to 0.1 s, then sub-steps of at most 1/30 s,
+// Frames reach the engine the way LeftmarkMain.ts does: dt clamped to 0.1 s, one update per frame,
 // with the config values Main passes (identical to DEFAULT_CUE_CONFIG).
 // The oracle recomputes angle, yaw and pitch from raw vectors with its own math; it never reads the engine's
 // geometry. It reads engine STATE only for currentN (fading) and for the pause reason.
@@ -29,10 +29,9 @@ for (const name of ["LeftmarkGeometry", "LeftmarkCueLogic"]) {
 const {CueEngine, DEFAULT_CUE_CONFIG: CFG} = await import(pathToFileURL(join(out, "LeftmarkCueLogic.mjs")).href)
 
 const KNOWN = process.env.FUZZ_KNOWN ? test : test.skip
-// How LeftmarkMain.ts hands a real frame to the engine. true: cut into 1/30 s pieces (Main today). false: ONE update per
-// frame (Main after the D2 change in the patch note). Keep it equal to Main; the D2 tests run by default once it is false.
-const MAIN_SUB_STEPS = process.env.FUZZ_MAIN_SUB_STEPS ? process.env.FUZZ_MAIN_SUB_STEPS !== "0" : true
-const D2 = MAIN_SUB_STEPS ? KNOWN : test
+// How LeftmarkMain.ts hands a real frame to the engine: ONE update per frame. Until Dec 7 Main cut a frame into 1/30 s
+// pieces (defect D2 below). FUZZ_MAIN_SUB_STEPS=1 feeds the engine that old way: the D2 tests then fail.
+const MAIN_SUB_STEPS = process.env.FUZZ_MAIN_SUB_STEPS === "1"
 const SESSIONS = Number(process.env.FUZZ_SESSIONS || 320)
 const BASE_SEED = Number(process.env.FUZZ_SEED || 1000)
 
@@ -371,8 +370,8 @@ function runSession(spec) {
       // brief: "the wearer has been still for 1 s (moving slower than 30 cm/s)"; walking is 60+ cm/s here
       if (pathOver(1.0) > 15) {
         const f = fail("SAFETY-walk", `cueStart after ${pathOver(1.0).toFixed(0)} cm in the last 1 s`)
-        // At <= 30 fps (no sub-steps) this is fatal. Below 30 fps it is the separate CONFIRMED defect D2 (soft).
-        if (baseDt <= 1 / 30 + 1e-9 || spec.noSubstep) return {fail: f, cues, frames}
+        // Fatal. Only the old feed (FUZZ_MAIN_SUB_STEPS=1) records it as defect D2 below 30 fps.
+        if (!MAIN_SUB_STEPS || baseDt <= 1 / 30 + 1e-9 || spec.noSubstep) return {fail: f, cues, frames}
         if (!soft.walk) soft.walk = f
       }
       // brief: "After 10 s without a head turn ..." and "N starts again" after a cue
@@ -523,10 +522,10 @@ function frameRateCheck(rates, noSubstep, sessions) {
 }
 
 test("fuzz: FRAME-RATE engine alone (one update per frame): 10, 30, 60 fps cue starts within one frame", () => frameRateCheck([10, 30, 60], true, 60))
-test("fuzz: FRAME-RATE as Main feeds it (sub-steps): 30 and 60 fps cue starts within one frame", () => frameRateCheck([30, 60], false, 60))
-// CONFIRMED defect D2: Main sub-steps one head sample into 1/30 s pieces; below 30 fps the whole displacement lands in the
-// first piece, so the smoothed speed reads low and a walking wearer counts as still.
-D2("D2: FRAME-RATE as Main feeds it: 10, 30, 60 fps cue starts within one frame", () => frameRateCheck([10, 30, 60], false, 60))
+test("fuzz: FRAME-RATE as Main feeds it: 30 and 60 fps cue starts within one frame", () => frameRateCheck([30, 60], false, 60))
+// Defect D2, fixed Dec 7: Main cut one head sample into 1/30 s pieces; below 30 fps the whole displacement landed in the
+// first piece, so the smoothed speed read low and a walking wearer counted as still.
+test("D2: FRAME-RATE as Main feeds it: 10, 30, 60 fps cue starts within one frame", () => frameRateCheck([10, 30, 60], false, 60))
 
 // DESIGN NOTE D1 (not treated as a defect): once the head is inside 10 deg, the hold time keeps counting out to the
 // 12 deg release angle (hysteresis, so a head resting at the 10 deg edge does not flicker). A strict reading of
@@ -545,14 +544,15 @@ KNOWN("DESIGN NOTE D1: strict LOOK-DWELL (angle <= 10 deg for the whole hold tim
 ` + reportFail(bad.spec, bad.res))
 })
 
-D2("D2: SAFETY-walk as Main feeds it, also below 30 fps: a cue never starts while the wearer walks", () => {
+test("D2: SAFETY-walk as Main feeds it, also below 30 fps: a cue never starts while the wearer walks", () => {
   let bad = null, n = 0
   for (let k = 0; k < SESSIONS; k++) {
     const spec = makeSpec(BASE_SEED + k)
-    runSession(spec)
-    if (soft.walk) {
+    const res = runSession(spec)
+    const walk = soft.walk || (res.fail && res.fail.prop === "SAFETY-walk" ? res.fail : null)
+    if (walk) {
       n++
-      if (!bad) bad = {spec, res: {fail: soft.walk}}
+      if (!bad) bad = {spec, res: {fail: walk}}
     }
   }
   if (bad) assert.fail(`${n} sessions started a cue while walking
