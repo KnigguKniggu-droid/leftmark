@@ -6,7 +6,7 @@
 
 *Lens Studio preview, seated at the table. Left: no cue. Right: the cue came while the wearer looked at the plate, and the head is now on its way to the mark. The magazine belongs to the preview room; the place setting is a stand-in.*
 
-Film (under 3 minutes): link follows.
+Film (2:45): https://youtu.be/n5YyRSltePs
 Design brief (written before the build, updated to match it): [`devpost/design-brief.md`](devpost/design-brief.md)
 Built with: the `plan-lens` skill (the brief), Claude Code with Snap's CLAD plugin and the Lens Studio MCP (scene and scripts), and LEAF (tests in the preview). See [How it was built](#how-it-was-built).
 Try it: see [Run it](#run-it).
