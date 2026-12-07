@@ -159,7 +159,7 @@ I9: the nearest mark swapped before N in 129 of 200 sessions
 ✔ a hand still 15 cm above the base at the drop does not lift the mark (review F3) (0.1525ms)
 ✔ hitTest throws: depth is stopped, nothing moves, and a later placing still works (review F5) (0.2644ms)
 ✔ an error in the settled handler does not switch the hit test off (review F5) (0.3329ms)
-✔ a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review 95a0747, finding 1) (0.1715ms)
+✔ a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review b0532e8, finding 1) (0.1715ms)
 (node:28920) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 ✔ every whole degree: the panel stays up to 24 degrees and is out from 26 degrees, left and right (2.1261ms)

@@ -207,7 +207,7 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 08:59:46.291  [ 38.719s]PASSED: c4-silent
 08:59:59.261  [ 11.144s]PASSED: c6-fading
 
-# Step 5 (W3 device start; settler seq fix 82c90c0; CueView default 12). Preview 1 camera unchanged.
+# Step 5 (W3 device start; settler seq fix 79e07bb; CueView default 12). Preview 1 camera unchanged.
 
 09:10:53.788  C10 START device start (driven by: first-run hooks removeAllMarks/openFirstRunSetup + addMark/done; head pose override)
 09:10:53.788  OK 10a Lens Studio start (simulateDevice off): preset marks A and B exist

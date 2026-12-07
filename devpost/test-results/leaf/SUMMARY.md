@@ -3,7 +3,7 @@
 Latest full run: 2026-12-06, 15:42 to 15:45 CST: c1 to c6 and c10 all PASSED, clear 0.398 s (`regression-dec6-sunlit-room.txt`, section "Step 13"; one c6 call timed out before the scenario started, the rerun passed). One c10 call at 14:54 gave no result: LEAF started it during a preview reset. The second run passed.
 
 The table below describes the run of 2026-12-06, 08:57 to 09:00 CST. Lens Studio 5.25.1, Leaf 4.0.1, panel "Preview 1", SPECS 27, Interactive scene **Sunlit Room**.
-Build: commit 95a0747 (Dec 6 wave: panned chime, grounded marks, surface settling, mark touch feedback, arrival ripple, upright 24 cm table mark, setup panel scaling).
+Build: commit b0532e8 (Dec 6 wave: panned chime, grounded marks, surface settling, mark touch feedback, arrival ripple, upright 24 cm table mark, setup panel scaling).
 Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sections in that file hold steps 1 to 3 of the same morning.
 
 - Each scenario ran through MCP `run_leaf_scenario`. LEAF resets the Lens before each run.

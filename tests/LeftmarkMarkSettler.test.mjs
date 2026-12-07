@@ -320,7 +320,7 @@ test("an error in the settled handler does not switch the hit test off (review F
   assert.ok(!mine.some((l) => l.includes("world hit test unavailable")))
 })
 
-test("a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review 95a0747, finding 1)", () => {
+test("a late answer to the timed-out FIRST query does not end the retry; the retry's own answer settles the mark (code review b0532e8, finding 1)", () => {
   const w = fakeWorld()
   const s = new MarkSettler(false, () => {})
   const m = mark(83, -55, -10) // base y = -70, the sideboard top is at -94 in this fake world

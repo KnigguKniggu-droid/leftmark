@@ -1,4 +1,4 @@
-Lens log of the three film takes, 2026-12-06, build 3db0311, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
+Lens log of the three film takes, 2026-12-06, build 600a338, Lens Studio 5.25.1 preview (Sunlit Room), PC clock.
 Driven by an agent's scripted key and mouse input (right button + W/S walks, right-drag turns, left-drag and click pinch). The start pose of each take was set with the Lens Studio MCP.
 Wait N = 10 s. No test setting and no head-pose override was used. No person walked the preview in these takes.
 
