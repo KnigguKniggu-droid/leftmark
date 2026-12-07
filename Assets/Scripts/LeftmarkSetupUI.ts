@@ -1,6 +1,7 @@
 // LeftmarkSetupUI.ts - carer setup controls: Add mark, Done, Wait ("Wait 10 s"; each pinch
-// asks for the next wait). Passive view: no domain state. LeftmarkMain drives it through the
-// public API below and listens to onAddMark / onDone / onNextWait.
+// asks for the next wait), Remove (the mark being set up; farthest from Done on purpose).
+// Passive view: no domain state. LeftmarkMain drives it through the public API below and
+// listens to onAddMark / onDone / onNextWait / onRemoveMark.
 //
 // Placement convention (ui_api): `anchorWorldPos` is the ACTIVE MARK's world position
 // (its base). This module applies the offset itself: wearer-right `refRightCm`,
@@ -18,7 +19,7 @@
 // places the panel centre at a given point (no mark offsets), with the same distance scale
 // and the same facing, and shows one hint line above the buttons: FIRST_RUN_HINT. The hint
 // is the first item of the column; it is disabled (and left out of the layout) at all other
-// times. The Wait button is the reverse: off while the hint is on. The hint
+// times. Wait and Remove are the reverse: off while the hint is on. The hint
 // turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
 // hideSetup().
 
@@ -39,14 +40,14 @@ export const FIRST_RUN_HINT = "Look at the left edge of the task, then Add mark.
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
-  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 9.5 cm apart. The panel scale follows the distance.")
+  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 8.5 cm apart. The panel scale follows the distance.")
   @input
   @hint("Button width in cm (min 8)")
   buttonWidthCm: number = 16
 
   @input
   @hint("Button height in cm (min 6.5)")
-  buttonHeightCm: number = 7
+  buttonHeightCm: number = 6.5
 
   @ui.label("Superseded by the distance-scaled placement below (kept so the saved scene still loads; not read).")
   @input
@@ -71,8 +72,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   refRightCm: number = 14
 
   @input
-  @hint("Height of the panel centre above the mark base. NOT scaled with distance. 21 keeps the lowest button above the table top")
-  panelUpCm: number = 21
+  @hint("Height of the panel centre above the mark base. NOT scaled with distance. 24.5 keeps the lowest button above the table top")
+  panelUpCm: number = 24.5
 
   @input
   @hint("Offset from the mark toward the wearer, at the reference distance")
@@ -103,8 +104,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
   /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
-  /** 2.5 cm between 7 cm buttons = 1.4 degrees at any distance (Snap asks for 1 degree). */
-  private readonly minCentreSpacingCm: number = 9.5
+  /** 2 cm between 6.5 cm buttons = 1.15 degrees at any distance (Snap asks for 1 degree). */
+  private readonly minCentreSpacingCm: number = 8.5
 
   // ---- Public events (ui_api) ----
   private readonly addMarkEvent: Event<void> = new Event<void>()
@@ -113,6 +114,8 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   public readonly onDone: PublicApi<void> = this.doneEvent.publicApi()
   private readonly nextWaitEvent: Event<void> = new Event<void>()
   public readonly onNextWait: PublicApi<void> = this.nextWaitEvent.publicApi()
+  private readonly removeMarkEvent: Event<void> = new Event<void>()
+  public readonly onRemoveMark: PublicApi<void> = this.removeMarkEvent.publicApi()
 
   // ---- State ----
   private built: boolean = false
@@ -122,15 +125,16 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   private doneButton: Button | null = null
   private waitButton: Button | null = null
   private waitContent: ElementContent | null = null
+  private removeButton: Button | null = null
   private hintObject: SceneObject | null = null
   private hintWanted: boolean = false
   private column: FlexLayout | null = null
   private canvas: CanvasController | null = null
   /** Column size with Add mark and Done only (cm, before the distance scale). */
   private panelWidthCm: number = 16
-  private panelHeightCm: number = 19
-  private buttonRowCm: number = 7
-  private columnGapCm: number = 5
+  private panelHeightCm: number = 15
+  private buttonRowCm: number = 6.5
+  private columnGapCm: number = 2
   private nSeconds: number = 10
   private nIsTest: boolean = false
 
@@ -197,13 +201,18 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.applyVisibility()
   }
 
+  /** Remove works only while a mark is being set up. */
+  public setRemoveEnabled(on: boolean): void {
+    if (this.removeButton) this.removeButton.inactive = !on
+  }
+
   /** Shows or hides the first-run hint line; the column grows or shrinks to fit. */
   public setHintVisible(on: boolean): void {
     this.hintWanted = !!on
     if (!this.hintObject || isNull(this.hintObject)) return
     if (this.hintObject.enabled === this.hintWanted) return
     this.hintObject.enabled = this.hintWanted
-    if (this.waitButton) this.waitButton.getSceneObject().enabled = !this.hintWanted
+    this.applyHintToButtons()
     this.applyColumnSize()
   }
 
@@ -230,7 +239,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     this.built = true
 
     const bw = Math.max(8, this.num(this.buttonWidthCm, 16))
-    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 7))
+    const bh = Math.max(6.5, this.num(this.buttonHeightCm, 6.5))
     // Button centres at least minCentreSpacingCm apart (gap = spacing - height).
     const gap = Math.max(2, this.minCentreSpacingCm - bh)
     const panelH = bh * 2 + gap
@@ -288,19 +297,28 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
       this.nextWaitEvent.invoke()
     )
     this.waitContent = this.waitButton.getSceneObject().getComponent(ElementContent.getTypeName()) as ElementContent
-    this.waitButton.getSceneObject().enabled = !this.hintWanted
+    this.removeButton = this.createButton(content, "RemoveButton", "Remove", this.loadIcon("remove"), bw, bh, () =>
+      this.removeMarkEvent.invoke()
+    )
+    this.applyHintToButtons()
 
     this.applyColumnSize()
   }
 
+  /** Wait and Remove need a mark, so both are off while the first-run hint is on. */
+  private applyHintToButtons(): void {
+    if (this.waitButton) this.waitButton.getSceneObject().enabled = !this.hintWanted
+    if (this.removeButton) this.removeButton.getSceneObject().enabled = !this.hintWanted
+  }
+
   /**
-   * Column height (and canvas) = Add mark and Done, plus one gap and the hint (first run) or
-   * the Wait button (all other times). The column is centred on the panel position.
+   * Column height (and canvas) = Add mark and Done, plus the hint (first run) or Wait and
+   * Remove (all other times), each with its gap. The column is centred on the panel position.
    */
   private applyColumnSize(): void {
     if (!this.column) return
-    const extra = this.hintWanted ? this.hintHeightCm : this.buttonRowCm
-    const h = this.panelHeightCm + this.columnGapCm + extra
+    const extra = this.hintWanted ? this.columnGapCm + this.hintHeightCm : 2 * (this.columnGapCm + this.buttonRowCm)
+    const h = this.panelHeightCm + extra
     this.column.height = h
     if (this.canvas) this.canvas.setSize(new vec2(this.panelWidthCm, h))
     this.column.refreshChildren()
@@ -313,6 +331,9 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
       }
       if (name === "timer") {
         return requireAsset("../Icons/timer.png") as Texture
+      }
+      if (name === "remove") {
+        return requireAsset("../Icons/do_not_disturb_on.png") as Texture
       }
       return requireAsset("../Icons/check.png") as Texture
     } catch (e) {
@@ -418,13 +439,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Distance-scaled placement. k = clamp(|head - mark|, min, max) / refDistance.
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
-    // fixed (the mark is a fixed-size object): the panel centre is 6 cm above the middle of the
-    // 30 cm mark, so the lowest button clears the table. Half height: atan(13 k / d) = 7.4 deg.
+    // fixed (the mark is a fixed-size object): the panel centre stands high enough that the
+    // lowest button clears the table. Half height of four rows: atan(16 k / d) = 9.1 deg.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos
       .add(right.uniformScale(this.num(this.refRightCm, 14) * k * side))
-      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 21)))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 24.5)))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     this.applyPose(pos, faceTowardWorldPos, toWearer, k)

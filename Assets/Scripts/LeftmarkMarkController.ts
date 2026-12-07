@@ -337,6 +337,17 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     return this.activeId
   }
 
+  /** Carer's Remove button. False when there is no such mark or a hand still holds it. */
+  removeMark(id: string): boolean {
+    const m = this.find(id)
+    if (!m || m.held) return false
+    if (this.settler) this.settler.cancel(id)
+    this.marks = this.marks.filter((x) => x !== m)
+    if (this.activeId === id) this.activeId = null
+    if (m.root && !isNull(m.root)) m.root.destroy()
+    return true
+  }
+
   /**
    * LEAF / reset path only: destroys every mark (presets included), so a test can start
    * from the device-start state. Ids keep counting (the next added mark is not "A").

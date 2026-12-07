@@ -10,7 +10,7 @@ Someone stands at a sideboard and looks for their mug. Their head stays on the r
 
 ## What it does
 - **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
-- **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task. Looking away from the task pauses the count; after 10 s away it starts again from zero.
+- **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task. Looking away from the task pauses the count; after 10 s away it starts again from zero. Leaving the 1.5 m range sets it to zero at once.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
 - **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.398 to 0.444 s in sixteen runs).
 - **Silent on purpose.** Turn far right to talk to someone (more than 75 degrees right of the mark), leave the task, or keep moving: no cue.

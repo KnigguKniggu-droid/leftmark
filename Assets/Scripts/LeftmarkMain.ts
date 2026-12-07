@@ -200,6 +200,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.setupUI.onAddMark.add(() => this.addMark())
     this.setupUI.onDone.add(() => this.endSetup())
     this.setupUI.onNextWait.add(() => this.nextWait())
+    this.setupUI.onRemoveMark.add(() => this.removeActiveMark())
     this.testHooks.registerActions({
       addMark: () => this.addMark(),
       moveMark: (id: string, x: number, y: number, z: number) =>
@@ -310,6 +311,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     const side = this.lastHead ? setupPanelSide(this.lastHead.pos, this.lastHead.right, base) : 1
     if (this.setupUI.isSetupVisible()) this.setupUI.moveTo(base, this.headWorldPos(), side)
     else this.setupUI.showSetup(base, this.headWorldPos(), side)
+    this.setupUI.setRemoveEnabled(true)
     this.showWait()
   }
 
@@ -364,6 +366,21 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.setupIdle.touch()
     this.showSetupFor(id)
     return id
+  }
+
+  /**
+   * Remove button: the mark that is being set up goes away. The panel stays where it is, so a
+   * slip of the hand is seen at once; Add mark brings a new one. No mark left: first-run setup.
+   */
+  private removeActiveMark(): void {
+    const id = this.activeMarkId
+    if (!id || !this.markController.removeMark(id)) return
+    this.audio.playClick()
+    this.setupIdle.touch()
+    this.activeMarkId = null
+    this.setupUI.setRemoveEnabled(false)
+    print(LOG_TAG + " mark " + id + " removed by the carer, marks left: " + this.markController.getMarkIds().length)
+    if (this.markController.getMarkIds().length === 0) this.openFirstRunSetup()
   }
 
   /** Done button, LEAF done(), or the idle timeout (auto = true, no click sound). Same path. */
