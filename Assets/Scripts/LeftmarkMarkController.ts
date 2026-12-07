@@ -14,7 +14,9 @@
  * Public: onMarkGrabbed, onMarkDropped, getMarkSamples, getMarkIds, getMarkCentre,
  *   getMarkBase, isUpright, addMarkInFront, setMarkBase, setCueGlow, playRipple,
  *   setCueProximity, playAckPulse, isDragging, getActiveMarkId, onMarkSettled,
- *   removeAllMarks (LEAF / reset path only).
+ *   isSetupOpen (set by Main), removeAllMarks (LEAF / reset path only).
+ *   Accidental pinch: while setup is closed, LeftmarkGrabGuard decides when a pinch is a grab.
+ *   Until then the mark follows the hand, but the rest of the Lens sees it at its start point.
  *   After a drop or an add, LeftmarkMarkSettler stands the mark on the surface under it.
  * Preset marks A and B: their positions are preview-room (Sunlit Room) world values. On
  *   glasses the world origin is the device start pose, so they would float at meaningless
@@ -36,6 +38,7 @@ import Event, {PublicApi} from "InteractionKit.lspkg/Utils/Event"
 import type {MarkSample} from "./LeftmarkCueLogic"
 import {MARK_UPRIGHT_COLLIDER_CM, MARK_LYING_COLLIDER_CM, LOG_TAG, SCENE_NAMES} from "./LeftmarkSceneContracts"
 import {MarkSettler} from "./LeftmarkMarkSettler"
+import {GrabGuard} from "./LeftmarkGrabGuard"
 
 const UPRIGHT_LEN_CM = 30
 const LYING_LEN_CM = 24
@@ -89,6 +92,10 @@ interface MarkState {
   hovered: boolean
   /** Between onManipulationStart and onManipulationEnd. */
   held: boolean
+  /** Tells a grab from an accidental pinch; one per mark. */
+  guard: GrabGuard
+  /** The pinch interrupted a settle: an accidental pinch must start it again. */
+  settleOwed: boolean
   /** Arrival ripple already played in this cue. */
   arrivalDone: boolean
   /** Arrival angle for this cue, fixed at its first proximity sample; null = not yet. */
@@ -144,6 +151,9 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   /** Fires when a dropped or added mark starts its short move onto a surface. */
   private settledEvent = new Event<string>()
   onMarkSettled: PublicApi<string> = this.settledEvent.publicApi()
+
+  /** Set by Main. Setup open: a pinch on a mark is a grab at once. */
+  isSetupOpen: () => boolean = () => false
 
   private marks: MarkState[] = []
   private nextIndex = 3
@@ -206,7 +216,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
   getMarkSamples(): MarkSample[] {
     const out: MarkSample[] = []
     for (const m of this.marks) {
-      const p = m.root.getTransform().getWorldPosition()
+      const p = centreOf(m)
       out.push({id: m.id, pos: {x: p.x, y: p.y, z: p.z}})
     }
     return out
@@ -218,7 +228,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
 
   getMarkCentre(id: string): vec3 | null {
     const m = this.find(id)
-    return m ? m.root.getTransform().getWorldPosition() : null
+    return m ? centreOf(m) : null
   }
 
   getMarkBase(id: string): vec3 | null {
@@ -226,7 +236,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     if (!m) return null
     // While a mark moves to its surface, report where it WILL stand.
     const pending = this.settler ? this.settler.pendingCentre(id) : null
-    const c = pending ? pending : m.root.getTransform().getWorldPosition()
+    const c = pending ? pending : centreOf(m)
     return new vec3(c.x, c.y - halfHeightOf(m), c.z)
   }
 
@@ -315,9 +325,10 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     m.ackT = 0
   }
 
+  /** True while a mark is grabbed; a pinch that is not (yet) a grab does not count. */
   isDragging(): boolean {
     for (const m of this.marks) {
-      if (m.manip && m.manip.isManipulating()) return true
+      if (m.guard.isGrabbed() && m.manip && m.manip.isManipulating()) return true
     }
     return false
   }
@@ -397,6 +408,8 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       coreTouch: CORE_BASE,
       hovered: false,
       held: false,
+      guard: new GrabGuard(),
+      settleOwed: false,
       arrivalDone: false,
       arrivalDeg: null,
       glowLevel: 0,
@@ -419,19 +432,35 @@ export class LeftmarkMarkController extends BaseScriptComponent {
     })
     manip.onManipulationStart.add(() => {
       state.held = true
-      this.activeId = state.id
-      if (this.settler) {
-        this.settler.cancel(state.id)
-        this.settler.noteGrab()
-      }
-      this.grabbedEvent.invoke(state.id)
+      state.settleOwed = !!this.settler && this.settler.isBusy(state.id)
+      if (state.guard.start(getTime(), root.getTransform().getWorldPosition(), this.isSetupOpen())) this.grab(state)
     })
-    manip.onManipulationEnd.add(() => {
-      state.held = false
-      root.getTransform().setWorldRotation(quat.quatIdentity())
-      this.requestSettle(state.id)
-      this.droppedEvent.invoke(state.id)
-    })
+    manip.onManipulationEnd.add(() => this.endPinch(state))
+  }
+
+  /** The pinch is a grab: from here the rest of the Lens knows about it. */
+  private grab(m: MarkState): void {
+    this.activeId = m.id
+    if (this.settler) {
+      this.settler.cancel(m.id)
+      this.settler.noteGrab()
+    }
+    this.grabbedEvent.invoke(m.id)
+  }
+
+  /** End of a pinch: a grabbed mark is dropped; after an accidental pinch the mark goes back, no event. */
+  private endPinch(m: MarkState): void {
+    m.held = false
+    const end = m.guard.end()
+    if (end === "back") {
+      const h = m.guard.getHome()
+      m.root.getTransform().setWorldPosition(new vec3(h.x, h.y, h.z))
+      if (m.settleOwed) this.requestSettle(m.id)
+    } else if (end === "drop") {
+      m.root.getTransform().setWorldRotation(quat.quatIdentity())
+      this.requestSettle(m.id)
+      this.droppedEvent.invoke(m.id)
+    }
   }
 
   private makeLayer(root: SceneObject, name: string, diameter: number, length: number, upright: boolean): Layer | null {
@@ -538,6 +567,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       // Held comes from the live manipulation state, so a missed onManipulationEnd
       // (interactable disabled or interaction cancelled while held) cannot leave it bright.
       m.held = !!m.manip && m.manip.isManipulating()
+      if (m.guard.isPending()) {
+        // Not (yet) a grab. A pinch lost without an end event counts as a release.
+        if (!m.held) this.endPinch(m)
+        else if (m.guard.update(getTime(), m.root.getTransform().getWorldPosition())) this.grab(m)
+      }
       const shellTarget = m.held ? HELD_SHELL : m.hovered ? this.hoverIntensity : this.shellIdle()
       const coreTarget = m.held ? HELD_CORE : m.hovered ? HOVER_CORE : CORE_BASE
       m.coreTouch = approach(m.coreTouch, coreTarget, HOVER_RATE_PER_S * dt)
@@ -671,6 +705,13 @@ function halfHeightFor(upright: boolean, lenCm: number): number {
 
 function halfHeightOf(m: MarkState): number {
   return halfHeightFor(m.upright, m.lengthCm)
+}
+
+/** World centre of the mark; its start point while a pinch on it is not (yet) a grab. */
+function centreOf(m: MarkState): vec3 {
+  if (!m.guard.isPending()) return m.root.getTransform().getWorldPosition()
+  const h = m.guard.getHome()
+  return new vec3(h.x, h.y, h.z)
 }
 
 function clamp01(v: number): number {

@@ -137,7 +137,7 @@ export class LeftmarkC5PlacingScenario extends Scenario {
     await sleep(200)
     // Re-enter setup with a short real drag (setup UI exists only while setup is active).
     const markA2 = findInteractableByName("Mark_A")
-    await hand.drag(markA2, new vec3(0, 0, -0.2), 300)
+    await hand.drag(markA2, new vec3(0, 0, -0.2), 800)
     await sleep(100)
     check(state().setupActive === true, "5d setup re-entered by a second hand drag")
     const countBefore = state().marks.length

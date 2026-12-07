@@ -1,10 +1,11 @@
 // Criterion 7 - the carer sets the wait. LEAF right hand: real pinches on the setup buttons.
+// First a short pinch on a mark, which must not open setup.
 // The cue is timed on the real clock at the shortest wait (5 s) with the TEST SETTING OFF.
 // The head pose override aims the head only.
 import {Scenario} from "Leaf.lspkg/Scenarios/scenario/Scenario"
 import {findInteractableByName} from "Leaf.lspkg/Interactors/InteractableUtils"
 import {LeafHandInteractor} from "Leaf.lspkg/Interactors/interactor/LeafTwoHandInteractor"
-import {SHELF_HEAD, SHELF_TASK, log, api, state, nowS, fail, check, freshStart, waitFor, lookAt, sleep, nextFrame, teardown} from "./LeftmarkLeafHelpers"
+import {SHELF_HEAD, SHELF_TASK, log, api, state, nowS, fail, check, freshStart, waitFor, lookAt, sleep, nextFrame, teardown, markById} from "./LeftmarkLeafHelpers"
 import {TOL_S} from "./LeftmarkPoseCommon"
 
 const STEPS = [15, 20, 30, 45, 60, 5]
@@ -20,7 +21,21 @@ export class LeftmarkC7WaitScenario extends Scenario {
     lookAt(SHELF_HEAD, SHELF_TASK)
     await sleep(300)
     const hand = LeafHandInteractor.get("right")
-    await hand.drag(findInteractableByName("Mark_A"), new vec3(0, 0, -0.2), 300)
+    const markA = findInteractableByName("Mark_A")
+    if (!markA) fail("Interactable on Mark_A not found")
+    // A short pinch that hardly moves is accidental: no setup, the mark goes back.
+    const home = JSON.stringify(markById(state(), "A"))
+    let pinched = false
+    let setupSeen = false
+    const unsubStart = markA.onTriggerStart.add(() => { pinched = true })
+    const unsubDrag = markA.onDragUpdate.add(() => { if (state().setupActive) setupSeen = true })
+    await hand.drag(markA, new vec3(0, 0, -0.1), 150)
+    unsubStart()
+    unsubDrag()
+    await sleep(200)
+    check(pinched && !setupSeen && state().setupActive === false && JSON.stringify(markById(state(), "A")) === home,
+      "C7 short pinch on mark A: setup stays closed, mark back at its start point")
+    await hand.drag(markA, new vec3(0, 0, -0.2), 800)
     await sleep(100)
     check(state().setupActive === true && api().getSetupInfo().waitText === "Wait 10 s", "C7 setup open, button reads Wait 10 s")
     for (const n of STEPS) {
