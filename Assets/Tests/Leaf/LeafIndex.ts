@@ -9,6 +9,7 @@ import {LeftmarkC6FadingScenario} from "./LeftmarkC6FadingScenario"
 import {LeftmarkC7WaitScenario} from "./LeftmarkC7WaitScenario"
 import {LeftmarkC8RemoveScenario} from "./LeftmarkC8RemoveScenario"
 import {LeftmarkC10DeviceStartScenario} from "./LeftmarkC10DeviceStartScenario"
+import {LeftmarkC11StayRingScenario} from "./LeftmarkC11StayRingScenario"
 
 @component
 export class LeafIndex extends BaseScriptComponent {
@@ -23,5 +24,6 @@ export class LeafIndex extends BaseScriptComponent {
     {id: "c7-wait", typename: LeftmarkC7WaitScenario.getTypeName()},
     {id: "c8-remove", typename: LeftmarkC8RemoveScenario.getTypeName()},
     {id: "c10-device-start", typename: LeftmarkC10DeviceStartScenario.getTypeName()},
+    {id: "c11-stay-ring", typename: LeftmarkC11StayRingScenario.getTypeName()},
   ]
 }
