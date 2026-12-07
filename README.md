@@ -3,7 +3,7 @@
 **A look-left reminder for SPECS.** For a person with left-sided spatial neglect after a stroke: a thin mark of light stands on the left edge of the task, and the glasses stay silent until the wearer has gone too long without turning their head to it.
 
 Film (under 3 minutes): link follows.
-Design brief (written before the build): [`devpost/design-brief.md`](devpost/design-brief.md)
+Design brief (written before the build, updated to match it): [`devpost/design-brief.md`](devpost/design-brief.md)
 
 ## The moment it is for
 Someone stands at a sideboard and looks for their mug. Their head stays on the right half. The mug is at the left end. After 10 seconds without a head turn to the left edge, a soft chime sounds on the left, a small bead of light slides from the centre of their view toward the left, and the mark at the left end glows. They turn their head, find the mark and the mug beside it, and everything fades.
@@ -13,12 +13,12 @@ Someone stands at a sideboard and looks for their mug. Their head stays on the r
 - **One rule.** Has the head pointed within 10 degrees of the mark in the last N seconds? The count runs only while the wearer is within 1.5 m of the mark, standing or sitting still, and facing the task. Looking away from the task pauses the count; after 10 s away it starts again from zero.
 - **One cue.** A chime panned to the mark's side, a bead that leads from the view centre toward the mark, and a glow on the mark. The chime plays at most three times (at 0, 3 and 6 s), then the Lens goes quiet.
 - **Clears by itself.** When the head reaches the mark, bead, chime and glow are gone within half a second (LEAF runs in the preview: 0.398 to 0.444 s in sixteen runs).
-- **Silent on purpose.** Turn right to talk to someone, walk away, or keep moving: no cue.
+- **Silent on purpose.** Turn right to talk to someone, leave the task, or keep moving: no cue.
 - **Set up by a carer.** Pinch and drag a mark to the left edge of a task. "Add mark" makes another one (four at most). "Wait 10 s" sets how long the glasses wait before a cue: each pinch picks the next of 5, 10, 15, 20, 30, 45 and 60 s, then 5 s again. It is one wait for the wearer, not one per mark. "Done" ends setup; it also ends by itself after 20 s without a touch. A short accidental pinch on a mark (under half a second and under 3 cm) does nothing. Two marks are placed by default in the preview room, so the first run there needs no setup. In a real home a carer places them; with no marks yet, the first-run panel shows one hint line, and the Wait button appears after the first mark.
 - **Backs off.** After three looks in a row that needed no cue, the wait doubles (10, 20, 40 s; from another chosen wait up to four times that wait, never above 60 s); the first look after setup is the carer's and does not count. Refresh the preview to start again at 10 s. After a cue was needed, it halves, but never below the wait the carer chose.
 
 ## Why glasses
-The only input the cue needs is where the head points, and the glasses already know it. The mark stands on the real left edge of the task. Both hands stay free to reach and eat. A phone cannot know where the head points. Tape on the table cannot tell when the person stopped looking.
+The only input the cue needs is where the head points, and the glasses already know it. The mark stands on the real left edge of the task. The cue starts in the centre of the view and leads to that edge. Both hands stay free to reach and eat.
 
 ## Where the idea comes from
 Leftmark borrows the idea of two published rehabilitation practices. It is not a therapy.

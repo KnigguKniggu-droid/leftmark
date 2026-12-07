@@ -4,9 +4,7 @@ status: approved
 
 # Design brief: Leftmark
 
-<!-- Filled in by plan-lens from the learner's interview. Use the learner's words. Mark any value they didn't choose as (default). -->
-
-Working name: Leftmark. For a person with mild to moderate left-sided spatial neglect after a stroke, at home, who has been taught the lighthouse strategy (turn the head fully to the left). A carer sets it up. Today a therapist or carer says "look left", or sticks bright tape on the left edge of a task. Tape cannot tell when the person has stopped looking, and the carer cannot stand there all day. The Lens gives that reminder only when it is needed.
+Working name: Leftmark. For a person with mild to moderate left-sided spatial neglect after a stroke, at home, who has been taught the lighthouse strategy (turn the head fully to the left). A carer sets it up. Today a therapist or carer says "look left", or sticks bright tape on the left edge of a task. The Lens adds a reminder that comes only when the head has not turned to the mark within the wait that the carer chose.
 
 ## The one spatial moment
 The wearer stands still about 1 m from a shelf, looking for a belonging. Their head stays on the right part of the shelf; the belonging sits at the left end. After 10 s without a head turn to the left edge, a soft chime sounds from the left, a small bead of light leaves the centre of their view and slides left, and a thin mark at the left end of the shelf glows. They turn their head, see the mark and the belonging next to it, and everything fades.
@@ -15,7 +13,7 @@ Second moment, same mechanism: seated at a table, the mark stands at the left ed
 
 ## Why it belongs on glasses
 - Uses: shares your view (head direction is the only input the cue needs); draws in the world (the mark stands on the real left edge of the task); leaves your body free (both hands stay free to reach and eat).
-- Why it's better than the phone or laptop version: a phone cannot know where the head points, and cannot start a cue in the centre of the wearer's view and lead it to the exact spot that was ignored. Tape cannot appear only when needed.
+- Why it's better than the phone or laptop version: the glasses know where the head points, so a cue can start in the centre of the wearer's view and lead to the real left edge of the task.
 
 ## Product or overlay
 - Type: overlay: it responds to the wearer's head direction in a real room.
@@ -72,7 +70,7 @@ Each one can be checked in Lens Studio's preview.
 - The preview camera's horizontal field of view measured about 37 degrees (panel capture only); the nominal 32 x 37 was too narrow. The 20-degree rule holds: mark A is about 40 degrees off the task; mark B (upright, centre 12 cm above the table) is about 25 degrees off the gaze from the seated pose (24, -66, -190) facing the place setting, outside the 18.5-degree half-view (a preview capture shows it out of view). Over 405 seated head positions (40 cm each way, 20 cm up and down) mark B is inside the half-view at 2 % and at 20 degrees or more at 87 %; the shelf mark is never inside it (`tests/LeftmarkAngleSweep.test.mjs`).
 - The chime's side in a recording: measured (see Chime). The built-in spatial path carried no side in the preview.
 - LEAF cannot turn the head: the Lens publishes a labelled test-hook object, always present for LEAF; its pose override and shortened test N are off by default.
-- N, the 10-degree look rule, the task zone and the fading steps are placeholders with no published value.
+- N, the 10-degree look rule, the task zone and the wait changes are placeholders with no published value.
 - Fit: mild to moderate, viewer-centred neglect of near space, in a person taught the lighthouse strategy. It cannot help neglect of the body's own left side, object-centred neglect, or severe neglect with unawareness.
 - Limits to state on the page and in the film: built from the published lighthouse and anchoring strategies; not tested with patients; claims no benefit; not a medical device; a Cochrane review rates neglect-rehabilitation evidence as very low certainty; reads head direction only; marks last one session in the preview; the room is a stand-in for a home. Do not say it treats, reduces or diagnoses neglect, or prevents falls.
 - Feel unproven: comfort over time, whether cues lose effect when repeated.
