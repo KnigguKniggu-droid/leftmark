@@ -1,5 +1,5 @@
 // Node unit tests of CueEngine (Assets/Scripts/LeftmarkCueLogic.ts) with a simulated clock.
-// Run: node --test tests/
+// Run from the project root: npm test
 // No npm dependencies: the two pure .ts files are type-stripped with node:module
 // stripTypeScriptTypes (Node >= 22.13 / 23.2) into the OS temp dir and imported.
 // Covers done criteria 1-4 and 6 of devpost/design-brief.md plus the orchestrator's
@@ -716,4 +716,40 @@ test("walking between two tasks 2 m apart: one switch, in the first update past 
   }
   assert.deepEqual(switches, ["L@1", "R@" + firstOver])
   assert.ok(firstOver !== null && 40 + firstOver - 100 < 7, "switch " + (40 + firstOver - 100) + " cm past the bisector")
+})
+
+test("one cue from 40 s halves to 20 s, not lower", () => {
+  const {eng, clock} = fresh()
+  for (let i = 0; i < 12; i++) {
+    run(eng, clock, 2, taskA, MARKS_A)
+    run(eng, clock, 0.5, markA, MARKS_A)
+  }
+  assert.equal(eng.getState().fadedN, 40)
+  run(eng, clock, 41, taskA, MARKS_A)
+  assert.equal(eng.getState().fadedN, 20)
+})
+
+test("after walking, the timer starts only once still for 1 s", () => {
+  const {eng, clock} = fresh()
+  const moving = (t) => lookAt({x: A_HEAD.x, y: A_HEAD.y + 5 * Math.sin(t * 2 * Math.PI * 5), z: A_HEAD.z}, A_GAZE)
+  run(eng, clock, 2, moving, MARKS_A)
+  assert.equal(eng.getState().reasonPaused, "moving")
+  run(eng, clock, 1.2, taskA, MARKS_A)
+  const mid = eng.getState()
+  assert.equal(mid.timerRunning, false, "1.2 s after stopping: stillSeconds " + mid.stillSeconds)
+  run(eng, clock, 0.2, taskA, MARKS_A)
+  const late = eng.getState()
+  assert.equal(late.timerRunning, true, "1.4 s after stopping: stillSeconds " + late.stillSeconds)
+})
+
+test("setBaseN during a running cue ends it with reason reset; the next look is unprompted", () => {
+  const {eng, clock} = fresh()
+  run(eng, clock, 10.5, taskA, MARKS_A)
+  assert.equal(eng.getState().cueActive, true)
+  const evs = eng.setBaseN(15)
+  assert.deepEqual(ofType(evs, "cueEnd").map((e) => e.reason), ["reset"])
+  assert.equal(eng.getState().cueActive, false)
+  const looks = ofType(run(eng, clock, 1, markA, MARKS_A), "looked")
+  assert.deepEqual(looks.map((e) => e.prompted), [false])
+  assert.equal(eng.getState().lookStreak, 1)
 })
