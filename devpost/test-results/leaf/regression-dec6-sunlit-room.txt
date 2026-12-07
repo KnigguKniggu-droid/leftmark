@@ -639,3 +639,28 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 07:48:55.610  [  9.839s]PASSED: c1-all-well
 07:52:22.659  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 5.99; cue ended after 9.01 s
 07:52:22.661  [ 12.304s]PASSED: c2-cue
+
+# Run 8, 2026-12-07 08:18 to 08:22: first version of the lit side (the light went out where the head passed). All nine passed, clear 0.424 s.
+# Run 9, 2026-12-07 08:31 to 08:35: the lit side as shipped (it stays whole and fades with the cue). c1 to c4 also check the lit side.
+# The first call after each refresh timed out on the caller side (c3, then c1); the reruns passed.
+
+08:31:14.441  OK C3 cue fully on (bead, glow, lit side 54 cm) before the head turn
+08:31:14.866  OK C3 cleared within 0.5 s (brief, no tolerance): 0.424 s
+08:31:15.906  [  5.071s]PASSED: c3-clear
+08:31:21.184  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+08:31:21.497  OK C2 the surface left of the gaze is lit (55 cm and growing)
+08:31:30.190  C2 chime times (s after cue start, frame-sampled): 0.00, 3.00, 5.99; cue ended after 8.99 s
+08:31:30.322  [ 12.446s]PASSED: c2-cue
+08:32:11.790  [ 38.714s]PASSED: c4-silent
+08:32:16.526  OK 5a mark A moved by the hand drag (44.58 cm >= 2 cm)
+08:32:23.369  OK 5c look at the new spot of A cleared the cue after 0.26 s
+08:32:32.793  [ 19.140s]PASSED: c5-placing
+08:32:40.812  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+08:32:44.322  OK C6 no cue at the old N (3 s) + 0.5 s
+08:32:46.815  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+08:32:46.817  [ 12.300s]PASSED: c6-fading
+08:33:13.443  OK C7 real clock: cue at 5.02 s = chosen wait 5 +/- 0.5 s
+08:33:13.448  [ 24.901s]PASSED: c7-wait
+08:33:30.770  [ 15.561s]PASSED: c8-remove
+08:34:00.703  [ 28.008s]PASSED: c10-device-start
+08:34:20.912  [  9.812s]PASSED: c1-all-well

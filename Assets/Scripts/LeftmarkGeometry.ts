@@ -251,3 +251,44 @@ export function panelIsOut(head: Vec3, look: Vec3, panel: Vec3): boolean {
   if (!isFinite(l) || l < 0.1) return false
   return px * look.x + pz * look.z < d * l * Math.cos(PANEL_RECALL_DEG / RAD2DEG)
 }
+
+/** The lit side: a sheet of light on the surface that carries the mark, between the wearer's gaze and the mark. */
+export const SIDE_SHEET = {
+  startDeg: 6, // left of the gaze, so what the wearer looks at stays free
+  maxLengthCm: 80,
+  pastMarkCm: 4,
+  minDropCm: 25, // a surface nearer to eye level is seen edge-on
+  maxYawDeg: 55 // beyond this the wearer does not face the surface
+}
+
+/**
+ * A line through the mark, across the wearer's line of sight, at the height of the mark's base.
+ * Places on it are cm to the left of `foot`, the point straight ahead of the wearer.
+ */
+export interface SideSheet {
+  foot: Vec3
+  left: Vec3
+  ahead: Vec3
+  from: number
+  to: number
+}
+
+/** Null when the wearer does not face the surface, sees it edge-on, or the mark is not to the left. */
+export function sideSheet(head: Vec3, look: Vec3, right: Vec3, markBase: Vec3): SideSheet | null {
+  const c = SIDE_SHEET
+  const ahead = normalize(horizontal(look))
+  const left = scale(normalize(horizontal(right)), -1)
+  if (length(ahead) < 0.5 || length(left) < 0.5 || head.y - markBase.y < c.minDropCm) return null
+  const to = horizontal(sub(markBase, head))
+  const depth = dot(to, ahead)
+  const side = dot(to, left)
+  if (depth <= 0 || side > depth * Math.tan((c.maxYawDeg * Math.PI) / 180)) return null
+  const from = Math.max(depth * Math.tan((c.startDeg * Math.PI) / 180), side - c.maxLengthCm)
+  if (from >= side) return null
+  const foot = add(head, scale(ahead, depth))
+  return {foot: {x: foot.x, y: markBase.y, z: foot.z}, left: left, ahead: ahead, from: from, to: side + c.pastMarkCm}
+}
+
+export function sidePoint(s: SideSheet, leftCm: number, aheadCm: number): Vec3 {
+  return add(s.foot, add(scale(s.left, leftCm), scale(s.ahead, aheadCm)))
+}

@@ -42,6 +42,7 @@ export class LeftmarkC1AllWellScenario extends Scenario {
       if (s.cueActive) fail("cue became active at " + (nowS() - t0).toFixed(2) + " s")
       if (s.totalChimes !== chimes0) fail("a chime played at " + (nowS() - t0).toFixed(2) + " s")
       if (s.beadVisible) fail("bead visible at " + (nowS() - t0).toFixed(2) + " s")
+      if (s.litSideCm > 0) fail("lit side visible at " + (nowS() - t0).toFixed(2) + " s")
       if (markChildEnabled("A", "Glow1") || markChildEnabled("A", "Glow2")) fail("mark A glow on at " + (nowS() - t0).toFixed(2) + " s")
       await nextFrame()
     }

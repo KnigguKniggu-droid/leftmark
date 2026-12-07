@@ -1,6 +1,6 @@
 # LEAF results: Leftmark (Lens Studio preview)
 
-Latest full run: 2026-12-07, 07:45 to 07:48 CST, one rule update per frame: all nine scenarios (c1 to c8 and c10) PASSED, clear 0.423 s (`regression-dec6-sunlit-room.txt`, section "Step 16", run 7). Run 6, 00:44 to 00:47: all PASSED, clear 0.404 s. Run 5, 00:17 to 00:25, the build of the film takes: all PASSED, clear 0.412 s. Run 4, 00:00 to 00:03: all PASSED, clear 0.408 s. Run 3, 23:47 to 23:50: all PASSED, clear 0.409 s. In run 2 (23:27 to 23:30) c6 failed once: the PC stalled and the scenario's own 1 s limit was too short; it is 3 s now.
+Latest full run: 2026-12-07, 08:31 to 08:35 CST, with the lit side: all nine scenarios (c1 to c8 and c10) PASSED, clear 0.424 s (`regression-dec6-sunlit-room.txt`, section "Step 16", run 9; run 8, 08:18 to 08:22, an earlier version of the light: all PASSED, clear 0.424 s). Run 7, 07:45 to 07:48 CST, one rule update per frame: all nine scenarios (c1 to c8 and c10) PASSED, clear 0.423 s (`regression-dec6-sunlit-room.txt`, section "Step 16", run 7). Run 6, 00:44 to 00:47: all PASSED, clear 0.404 s. Run 5, 00:17 to 00:25, the build of the film takes: all PASSED, clear 0.412 s. Run 4, 00:00 to 00:03: all PASSED, clear 0.408 s. Run 3, 23:47 to 23:50: all PASSED, clear 0.409 s. In run 2 (23:27 to 23:30) c6 failed once: the PC stalled and the scenario's own 1 s limit was too short; it is 3 s now.
 
 Run of 2026-12-06, 19:08 to 19:11 CST, evening build: c1 to c7 and c10 all PASSED, clear 0.423 s (`regression-dec6-sunlit-room.txt`, section "Step 15"). The run before it, 18:43 to 18:48: all PASSED, clear 0.419 to 0.421 s ("Step 14").
 - One failure before it, 18:17: c3-clear checked for the bead 0.858 s after the cue start, after its 0.8 s pulse (the PC was at 96 percent CPU; the check is meant to run at 0.6 s). The scenario now waits until bead and glow are on together. The 0.5 s limit is unchanged.
@@ -17,7 +17,7 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - "Result" is the scenario-manager line `DefaultLeafScenarioManager ... PASSED: <id>`.
 - **TEST SETTING:** criteria 1, 2, 3, 4, 6 and the cue step of criterion 5 run with N = 3 s (`setTestSetting(true, 3)`). The demo value is 10 s.
 - The exact 10 s timing was measured separately, with the real preview camera and no test setting: `../preview-cue-timing-dec6.txt` (cue at +10.001 s, chimes at +0 / +3.0 / +6.0 s, quiet end at +9.0 s).
-- Node unit and stress tests: `../node-cue-logic.txt` (196 tests in 14 files: 195 pass, 0 fail, 1 skipped on purpose).
+- Node unit and stress tests: `../node-cue-logic.txt` (200 tests in 15 files: 199 pass, 0 fail, 1 skipped on purpose).
 
 | Criterion | Scenario file | Result (Dec 6) | Time | How it was driven |
 |---|---|---|---|---|

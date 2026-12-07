@@ -17,7 +17,7 @@ export interface LeftmarkReadout {
   armedMarkId: string | null; secondsSinceLook: number; secondsSinceLastLook: number; cueActive: boolean;
   currentN: number; fadedN: number; testNActive: boolean; chimesPlayed: number; chimeCount: number; totalChimes: number;
   lookStreak: number; timerRunning: boolean; reasonPaused: string | null; gateState: string; lookingAtMark: boolean;
-  setupActive: boolean; beadVisible: boolean; marks: LeftmarkMarkReadout[]; frame: number; lastEvents: string[]
+  setupActive: boolean; beadVisible: boolean; litSideCm: number; marks: LeftmarkMarkReadout[]; frame: number; lastEvents: string[]
 }
 export interface LeftmarkActions { addMark(): string; moveMark(id: string, x: number, y: number, z: number): boolean; done(): void; resetEngine(): void }
 

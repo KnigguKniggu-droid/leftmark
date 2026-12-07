@@ -60,6 +60,7 @@ export async function silentCase(name: string, holdS: number, expectReason: stri
     if (s.cueActive) fail("C4-" + name + " cue active at " + (nowS() - t0).toFixed(2) + " s")
     if (s.totalChimes !== chimes0) fail("C4-" + name + " chime at " + (nowS() - t0).toFixed(2) + " s")
     if (s.beadVisible) fail("C4-" + name + " bead visible")
+    if (s.litSideCm > 0) fail("C4-" + name + " lit side visible")
     if (nowS() - t0 > 1.5 && s.gateState === "running") fail("C4-" + name + " timer running at " + (nowS() - t0).toFixed(2) + " s")
     if (reasons.indexOf(s.gateState) < 0) reasons.push(s.gateState)
     await nextFrame()

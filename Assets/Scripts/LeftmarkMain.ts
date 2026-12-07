@@ -30,6 +30,7 @@ import {CueEngine, DEFAULT_CUE_CONFIG, SetupIdleTimer, nextWait} from "./Leftmar
 import type {CueConfig, CueEvent, HeadSample} from "./LeftmarkCueLogic"
 import {PanelRecall, setupPanelSide} from "./LeftmarkGeometry"
 import {HeadSource, toVec3} from "./LeftmarkHeadSource"
+import {LitSide} from "./LeftmarkLitSide"
 import {LeftmarkMarkController, MAX_MARKS} from "./LeftmarkMarkController"
 import {LeftmarkCueView} from "./LeftmarkCueView"
 import {LeftmarkAudioController} from "./LeftmarkAudioController"
@@ -149,6 +150,8 @@ export class LeftmarkMain extends BaseScriptComponent {
   private panelRecall = new PanelRecall()
   /** Only for a start as on glasses: the carer's wait and marks from the last session. */
   private remember: Remember | null = null
+  /** During a cue: the part of the surface that the wearer has not looked at. */
+  private litSide: LitSide | null = null
 
   onAwake(): void {
     if (
@@ -202,6 +205,12 @@ export class LeftmarkMain extends BaseScriptComponent {
     this.markController.onMarkSettled.add((id: string) => {
       if (this.setupActive && this.activeMarkId === id && !this.markController.isDragging()) this.showSetupFor(id)
     })
+    try {
+      this.litSide = new LitSide(this.cueView.accentColor)
+    } catch (e) {
+      // The cue works without it.
+      print(LOG_TAG + " no lit side: " + e)
+    }
     this.setupUI.onAddMark.add(() => this.addMark())
     this.setupUI.onDone.add(() => this.endSetup())
     this.setupUI.onNextWait.add(() => this.nextWait())
@@ -262,6 +271,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     // One update per head sample. Cut into pieces, a slow frame made a walking wearer look still.
     const events = this.engine.update(Math.min(getDeltaTime(), MAX_FRAME_S), head, marks, paused)
     for (let i = 0; i < events.length; i++) this.route(events[i])
+    if (this.litSide) this.litSide.update(getDeltaTime())
     // During an active cue ONLY: the mark core brightens as the head turns toward it.
     const st = this.engine.getState()
     if (st.cueActive && st.armedMarkId) this.markController.setCueProximity(st.armedMarkId, st.lookAngleDeg)
@@ -280,6 +290,8 @@ export class LeftmarkMain extends BaseScriptComponent {
         if (id) {
           this.markController.setCueGlow(id, true, 0)
           this.markController.playRipple(id)
+          const base = this.markController.getMarkBase(id)
+          if (this.litSide && this.lastHead && base) this.litSide.show(this.lastHead, base)
         }
         break
       case "chime":
@@ -299,6 +311,7 @@ export class LeftmarkMain extends BaseScriptComponent {
           this.markController.setCueGlow(id, false, this.clearFadeS)
         }
         this.cueView.stop(this.clearFadeS)
+        if (this.litSide) this.litSide.hide(this.clearFadeS)
         this.audio.stopChime()
         break
       case "nChanged":
@@ -514,6 +527,7 @@ export class LeftmarkMain extends BaseScriptComponent {
       lookingAtMark: s.lookingAtMark,
       setupActive: this.setupActive,
       beadVisible: this.cueView.isBeadVisible(),
+      litSideCm: this.litSide ? this.litSide.lengthCm() : 0,
       marks: marks.map((m) => ({
         id: m.id,
         x: m.pos.x,

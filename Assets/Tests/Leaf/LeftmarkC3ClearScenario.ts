@@ -16,11 +16,11 @@ export class LeftmarkC3ClearScenario extends Scenario {
     await sleep(300)
     // The bead shows for 0.8 s of every 2 s: turn the head while it is on, also on a slow PC.
     await waitFor((s) => s.beadVisible === true && markChildEnabled("A", "Glow1"), 2.5, "bead and glow on together")
-    check(state().beadVisible && markChildEnabled("A", "Glow1"), "C3 cue fully on (bead + glow) before the head turn")
+    check(state().beadVisible && markChildEnabled("A", "Glow1") && state().litSideCm > 10, "C3 cue fully on (bead, glow, lit side " + state().litSideCm.toFixed(0) + " cm) before the head turn")
     const t0 = nowS()
     lookAt(SHELF_HEAD, markA())
-    await waitFor((s) => s.cueActive === false && s.beadVisible === false && !markChildEnabled("A", "Glow1") && !markChildEnabled("A", "Glow2"),
-      2, "cue, bead and glow all gone")
+    await waitFor((s) => s.cueActive === false && s.beadVisible === false && s.litSideCm === 0 && !markChildEnabled("A", "Glow1") && !markChildEnabled("A", "Glow2"),
+      2, "cue, bead, glow and lit side all gone")
     const clearS = nowS() - t0
     log("C3 all cue output gone " + clearS.toFixed(3) + " s after the head turned to the mark (frame-sampled)")
     check(clearS <= 0.5, "C3 cleared within 0.5 s (brief, no tolerance): " + clearS.toFixed(3) + " s")

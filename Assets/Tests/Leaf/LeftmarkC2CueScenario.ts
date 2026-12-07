@@ -29,6 +29,7 @@ export class LeftmarkC2CueScenario extends Scenario {
     log("OK C2 bead visible within 0.3 s of cue start")
     await sleep(300)
     check(markChildEnabled("A", "Glow1"), "C2 mark A glow (Glow1) on")
+    check(state().litSideCm > 10, "C2 the surface left of the gaze is lit (" + state().litSideCm.toFixed(0) + " cm and growing)")
     // Chime schedule: 3 chimes 3 s apart, then quiet.
     const tCue = nowS() - 0.3
     const chimeTimes: number[] = [0]
@@ -44,6 +45,7 @@ export class LeftmarkC2CueScenario extends Scenario {
     const sEnd = state()
     log("C2 chime times (s after cue start, frame-sampled): " + chimeTimes.map((t) => t.toFixed(2)).join(", ") + "; cue ended after " + (nowS() - tCue).toFixed(2) + " s")
     check(chimeTimes.length === 3 && !sEnd.cueActive, "C2 three chimes then quiet")
+    await waitFor((x) => x.litSideCm === 0, 0.5, "lit side gone after the cue")
     log("C2 NOTE: chime is positioned at the mark centre and the listener is the real preview camera (LeftmarkAudioController); the bead is head-locked to the real camera. LEAF proves the cue fired for the left-side mark; it does not prove audible left placement or bead direction relative to the override pose.")
     teardown()
     log("C2 PASS")
