@@ -1,12 +1,14 @@
 # Leftmark
 
-**A look-left reminder for SPECS.** For a person with left-sided spatial neglect after a stroke (they can see, but do not notice things on their left): a thin mark of light stands on the left edge of the task, and the glasses stay silent until the wearer has gone too long without turning their head to it.
+**A look-left reminder for SPECS.** For a person with left-sided spatial neglect after a stroke (they can see, but do not notice things on their left): a thin mark of light stands on the left edge of the task, and the glasses stay silent until the wearer has gone too long without turning their head to it. The mark is the fixed reference. The cue only reminds them to look there.
 
 Film (under 3 minutes): link follows.
 Design brief (written before the build, updated to match it): [`devpost/design-brief.md`](devpost/design-brief.md)
+Built with: the `plan-lens` skill (the brief), Claude Code with Snap's CLAD plugin and the Lens Studio MCP (scene and scripts), and LEAF (tests in the preview). See [How it was built](#how-it-was-built).
+Try it: see [Run it](#run-it).
 
 ## The moment it is for
-Someone stands at a sideboard and looks for their mug. Their head stays on the right half. The mug is at the left end. After 10 seconds without a head turn to the left edge, a soft chime sounds on the left, a small bead of light slides from the centre of their view toward the left, and the mark at the left end glows. They turn their head, find the mark and the mug beside it, and everything fades.
+Someone stands at a sideboard (the brief calls it the shelf) and looks for their mug. Their head stays on the right half. The mug is at the left end. After 10 seconds without a head turn to the left edge, a soft chime sounds on the left, a small bead of light slides from the centre of their view toward the left, and the mark at the left end glows. They turn their head, find the mark and the mug beside it, and everything fades.
 
 ## What it does
 - **Nothing, most of the time.** While the wearer looks left on their own, nothing is drawn and no sound plays.
@@ -31,7 +33,7 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - Spatial neglect follows about 3 in 10 strokes: 29% overall, 38% after right-brain damage and 18% after left-brain damage (systematic review of 41 studies and 6,324 patients: Esposito, Shekhtman and Chen 2021, PubMed 33246185).
 
 ## Limits (read this)
-- One mark is armed (can give a cue): the nearest one within 1.5 m, even when it stands behind the wearer. So keep marks of different tasks well apart. Another mark takes over only when it is more than 10 cm nearer, or when the armed mark is removed or more than 1.5 m away.
+- One mark is armed (can give a cue): the nearest one within 1.5 m, even when it stands behind the wearer. A mark farther away than that never gives a cue: drag it back, or press Remove and then Add mark. So keep marks of different tasks well apart. Another mark takes over only when it is more than 10 cm nearer, or when the armed mark is removed or more than 1.5 m away.
 - Below 30 frames per second the stillness check is less strict (frame rate not measured on glasses).
 - Built from published practice. **Not tested with patients. It claims no benefit.** A Cochrane review found that no rehabilitation approach for neglect is supported or refuted by current trial evidence, and rates that evidence as very low certainty (PMC8247630).
 - Not a medical device. It does not detect, diagnose, treat or reduce neglect, and it does not prevent falls.
@@ -48,12 +50,11 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 
 ## Run it
 1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
-2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue.
+2. Open `specs-r2.esproj`. Preview panel: Interactive Preview, device SPECS, environment **Sunlit Room**. Turn the preview's sound on and wear headphones: the chime's side is part of the cue. Refresh the preview before you try the Lens by hand, above all after a LEAF run: it starts again at 10 s.
 3. Controls: hold the right mouse button, then WASD to move and Q and E to go down and up; drag with it held to look around. A left click is a pinch. (Keys without the right button did not move the preview in our check on Dec 6.)
-4. Sideboard moment: walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (from standing height a level gaze may not start the wait). Stay still. The mark is at the left end, out of view. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. In evening film take 1 the cue came 11.7 s after the walk into range (19:27:34.8 to 19:27:46.5 in `devpost/test-results/film-takes-log.txt`): the wait starts when the head is still.
-5. Coffee-table moment: move the camera to about x 24, y -66, z -190 (seated on the sofa, facing -z, about 78 cm above the table top) and face the place setting. Hold Q to go down. The mark stands to the left of the setting. With the preview camera set to this pose the cue came after 9.995 s (Dec 6, real clock, no test setting).
-6. Tests of the rules, no Lens Studio needed: `npm test` (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`; nothing to install). 195 tests, 192 pass, 3 skipped on purpose (about 20 s).
-7. After a LEAF run, refresh the preview before you try the Lens by hand.
+4. Sideboard moment (mark A): walk forward about 100 cm (to about z -90), turn around to face the sideboard, and look down at the laptop (from standing height a level gaze may not start the wait). Stay still. The mark is at the left end, out of view. **Expect:** after about 10 s a chime on the left, a bead that slides left, and a glow on the mark. Turn left until the mark is in the middle of the view: all of it stops. To show "Add mark", press it from this pose, not from the start pose. By the rule engine this pose gives the cue at 10.0 s from z -60 to z -120. In evening film take 1 the cue came 11.7 s after the walk into range (19:27:34.8 to 19:27:46.5 in `devpost/test-results/film-takes-log.txt`): the wait starts when the head is still.
+5. Coffee-table moment (mark B): move the camera to about x 24, y -66, z -190 (seated on the sofa, facing -z, about 78 cm above the table top) and face the place setting. Hold Q to go down. The mark stands to the left of the setting. With the preview camera set to this pose the cue came after 9.995 s (Dec 6, real clock, no test setting).
+6. Optional, no Lens Studio needed: tests of the rules, `npm test` (run here on Node 24.19; the loader uses Node's `module.stripTypeScriptTypes`; nothing to install). 195 tests, 192 pass, 3 skipped on purpose (about 20 s).
 
 ## Done criteria and results
 Each criterion comes from the brief. The column "How it was driven" says what moved the wearer in the test: a real simulated hand, or a labelled test hook.
