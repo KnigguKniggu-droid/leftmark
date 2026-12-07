@@ -37,9 +37,10 @@ export class LeftmarkCueView extends BaseScriptComponent {
   @allowUndefined
   cameraObject: SceneObject;
 
+  /** The accent without its red part: light adds to the room, so red only makes the bead pale over a white plate. */
   @input
   @widget(new ColorWidget())
-  accentColor: vec4 = new vec4(0.2, 0.9, 1.0, 1.0);
+  accentColor: vec4 = new vec4(0.0, 0.9, 1.0, 1.0);
 
   @input
   beadSizeCm: number = 3.5;

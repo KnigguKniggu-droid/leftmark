@@ -1932,7 +1932,6 @@
   Enabled: true
   ScriptAsset: !<reference> dbd01825-8c32-4fd7-b5b0-6b269243a634
   ScriptInputsDefault:
-    accentColor: true
     beadTravelS: true
   ScriptTypesDefault:
     {}
@@ -1940,7 +1939,7 @@
     "":
       beadMaterial: !<reference.Material> 373f62e4-4088-4548-beb0-b3bb976b2b77
       cameraObject: !<reference.SceneObject> 00000000-0000-0065-0000-000000000064
-      accentColor: !<Vec4> {x: 0.200000, y: 0.900000, z: 1.000000, w: 1.000000}
+      accentColor: !<Vec4> {x: 0.000000, y: 0.900000, z: 1.000000, w: 1.000000}
       beadSizeCm: 3.500000
       beadTravelS: 0.800000
       beadEndAngleDeg: !<float> 12.000000

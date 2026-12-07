@@ -57,6 +57,10 @@ const GLOW2_GAIN = 0.22
 const RIPPLE_DURATION_S = 0.8
 const RIPPLE_END_SCALE = 1.6
 const RIPPLE_GAIN = 0.6
+/** With the ripple the mark itself swells once: Shell and Glow1 up to 1.5 times as thick. */
+const ARRIVAL_SWELL = 0.5
+/** The look can end the ripple at full swell: the mark then eases back in this time, no jump. */
+const SWELL_BACK_S = 0.15
 const GLOW_ON_RAMP_S = 0.25
 const HOVER_RATE_PER_S = 4
 const ACK_CORE_GAIN = 0.4
@@ -105,6 +109,7 @@ interface MarkState {
   glowTarget: number
   glowRate: number
   rippleT: number // < 0 when inactive
+  swell: number // 0..1
   proximity: number | null
   ackT: number // < 0 when inactive
   ackDur: number
@@ -448,6 +453,7 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       glowTarget: 0,
       glowRate: 1 / GLOW_ON_RAMP_S,
       rippleT: -1,
+      swell: 0,
       proximity: null,
       ackT: -1,
       ackDur: 0.15
@@ -617,6 +623,17 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       // core: max(touch, cue proximity) + ack
       this.updateCore(m, ack * ACK_CORE_GAIN)
 
+      // ripple time: 0..1, then off (-1 is idle)
+      let ripple = -1
+      if (m.rippleT >= 0) {
+        m.rippleT += dt
+        ripple = Math.min(1, m.rippleT / RIPPLE_DURATION_S)
+        if (ripple >= 1) m.rippleT = -1
+      }
+      m.swell = ripple >= 0 ? Math.sin(Math.PI * ripple) : approach(m.swell, 0, dt / SWELL_BACK_S)
+      this.setThickness(m, m.shell, 1 + ARRIVAL_SWELL * m.swell)
+      this.setThickness(m, m.glow1, 1 + ARRIVAL_SWELL * m.swell)
+
       // glow1
       if (m.glow1) {
         const g1 = GLOW1_GAIN * m.glowLevel + ACK_GLOW1_GAIN * ack
@@ -627,17 +644,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       if (m.glow2) {
         let g2 = GLOW2_GAIN * m.glowLevel
         let s = 1
-        if (m.rippleT >= 0) {
-          m.rippleT += dt
-          const p = Math.min(1, m.rippleT / RIPPLE_DURATION_S)
-          s = 1 + (RIPPLE_END_SCALE - 1) * p
-          g2 = Math.max(g2, RIPPLE_GAIN * (1 - p))
-          if (p >= 1) {
-            m.rippleT = -1
-            s = 1
-          }
+        if (ripple >= 0 && ripple < 1) {
+          s = 1 + (RIPPLE_END_SCALE - 1) * ripple
+          g2 = Math.max(g2, RIPPLE_GAIN * (1 - ripple))
         }
-        m.glow2.obj.getTransform().setLocalScale(m.upright ? new vec3(s, 1, s) : new vec3(s, s, 1))
+        this.setThickness(m, m.glow2, s)
         this.showLevel(m.glow2, g2)
       }
     }
@@ -668,6 +679,11 @@ export class LeftmarkMarkController extends BaseScriptComponent {
       m.arrivalDone = true
       m.rippleT = 0
     }
+  }
+
+  /** Scales a layer across the bar, not along it. */
+  private setThickness(m: MarkState, layer: Layer | null | undefined, s: number): void {
+    if (layer) layer.obj.getTransform().setLocalScale(m.upright ? new vec3(s, 1, s) : new vec3(s, s, 1))
   }
 
   private showLevel(layer: Layer, level: number): void {
