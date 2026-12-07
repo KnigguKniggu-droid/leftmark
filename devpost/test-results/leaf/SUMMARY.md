@@ -47,3 +47,5 @@ Raw log lines: `regression-dec6-sunlit-room.txt`, section "Step 4". Earlier sect
 - The table moment: no scenario drives mark B. Live check with the preview camera (Step 11): cue on mark B after 9.995 s, cleared by turning to it. Older note, before the mark moved: Screenshot `devpost/screenshots/v5-02-table-markB-upright.png` shows the upright 24 cm mark B on the coffee table from the seated pose; that pose logged `looked:B` at once (B is in view there).
 - Surface settling by the device's world hit test: in the preview the moves came from the fallback list. No run has yet moved a mark by a world hit.
 - Placing with the mouse in Interactive Preview: a person must click through it.
+
+Long run in the preview (no LEAF, no input), 2026-12-07, 01:02 to 04:11 CST, build a559721, wait 10 s: the head stayed on the task for 3 h 9 min. 597 cues and 1,791 chimes (three for each cue). Time from cue to cue: mean 19.03 s, shortest 19.00 s, longest 19.95 s (expected: 9 s of cue plus the 10 s wait). No script error in the log.

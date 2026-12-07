@@ -114,3 +114,4 @@ Decisions made during the build, with the reason. Times are CST.
 - 00:31 to 00:43: four film takes on commit cecf938 (sideboard, table, setup with seven Wait presses, Add mark and Remove). The Lens log agrees with each take.
 - 00:43: a review that followed a judge's first clicks found that Add mark pressed twice with a still head put the second mark exactly on the first. Now the new mark goes 14 cm to the wearer's left, and Add mark is greyed out at four marks. Test first in Node; seen in the preview with two presses. Nothing that the takes show changed.
 - 00:44 to 00:47 LEAF: all nine scenarios passed, clear 0.404 s. Node: 196 tests, 193 pass, 0 fail, 3 skipped.
+- 01:02 to 04:11: the preview ran without input for 3 h 9 min. 597 cues, mean 19.03 s from cue to cue, no script error. An unanswered cue still repeats every 19 s (a stated limit).
