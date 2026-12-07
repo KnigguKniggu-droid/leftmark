@@ -2,6 +2,7 @@
  * LeftmarkCueView — the bead: one small head-locked dot with a short trail of
  * 3 dimmer copies. It travels from the view centre toward the mark and ends
  * beadEndAngleDeg (12) off axis, inside the ~18 deg half-view (measured FOV about 37 deg).
+ * The head bead swells once in the middle of each travel (beadSwell), for notice.
  * The trail copies follow the head bead by a fixed gap along the path, so the
  * tail points back to the view centre for the whole travel (also in a still).
  *
@@ -18,7 +19,7 @@
  *   this SceneObject, its children and its material clones.
  */
 import { BEAD_DEPTH_CM } from "./LeftmarkSceneContracts";
-import { beadTravel, beadTrailDistanceCm } from "./LeftmarkGeometry";
+import { beadSwell, beadTravel, beadTrailDistanceCm } from "./LeftmarkGeometry";
 
 type BeadMode = "idle" | "travel" | "fading";
 
@@ -185,6 +186,10 @@ export class LeftmarkCueView extends BaseScriptComponent {
         continue;
       }
       so.getTransform().setLocalPosition(new vec3(this.dirX * d, this.dirY * d, 0));
+      if (k === 0) {
+        const s = beadSwell(u);
+        so.getTransform().setLocalScale(new vec3(s, s, s));
+      }
       this.applyBrightness(k, head.brightness * TRAIL_GAIN[k]);
       so.enabled = true;
     }

@@ -177,6 +177,19 @@ export function beadTravel(u: number, endAngleDeg: number, depthCm: number): {di
   return {distanceCm: reach * eased, brightness: brightness}
 }
 
+/** How much the head bead grows in the middle of its travel (0.3 = 30 percent wider). */
+export const BEAD_SWELL = 0.3
+
+/**
+ * Size factor of the head bead at travel progress u (0..1): one smooth swell per travel, 1 at both
+ * ends. A change of size, not of brightness, and only one per travel: no flashing.
+ */
+export function beadSwell(u: number): number {
+  if (!isFinite(u) || u <= 0 || u >= 1) return 1
+  const s = Math.sin(Math.PI * u)
+  return 1 + BEAD_SWELL * s * s
+}
+
 /**
  * Distance from the view centre of trail copy k (1, 2, 3 ...) behind the head bead (k = 0), cm.
  * The copies follow by a fixed gap along the path, so the tail keeps its length when the bead

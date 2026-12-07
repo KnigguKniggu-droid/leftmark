@@ -13,7 +13,7 @@ const inAssets = join(here, "..", "Assets", "Scripts", "LeftmarkGeometry.ts")
 const srcFile = existsSync(inAssets) ? inAssets : join(here, "LeftmarkGeometry.ts")
 const out = mkdtempSync(join(tmpdir(), "leftmark-bead-test-"))
 writeFileSync(join(out, "geo.mjs"), stripTypeScriptTypes(readFileSync(srcFile, "utf8"), {mode: "strip"}))
-const {beadTravel, beadTrailDistanceCm} = await import(pathToFileURL(join(out, "geo.mjs")).href)
+const {beadTravel, beadTrailDistanceCm, beadSwell, BEAD_SWELL} = await import(pathToFileURL(join(out, "geo.mjs")).href)
 
 const END_DEG = 12
 const DEPTH = 100
@@ -82,4 +82,19 @@ test("the bead arrives at full brightness and fades only in the last 15 percent"
     last = b
   }
   assert.equal(beadTravel(1, END_DEG, DEPTH).brightness, 0)
+})
+
+test("bead swell: one smooth swell per travel, size 1 at both ends", () => {
+  assert.equal(beadSwell(0), 1)
+  assert.equal(beadSwell(1), 1)
+  assert.equal(beadSwell(NaN), 1)
+  assert.ok(Math.abs(beadSwell(0.5) - (1 + BEAD_SWELL)) < 1e-9)
+  let turns = 0
+  let rising = true
+  for (let i = 1; i <= 200; i++) {
+    const up = beadSwell(i / 200) > beadSwell((i - 1) / 200)
+    if (up !== rising) turns++
+    rising = up
+  }
+  assert.equal(turns, 1)
 })
