@@ -325,6 +325,16 @@ test("the wait ends during a turn to the mark: no cue, and the look counts as th
       }
 })
 
+test("a slow turn to the mark (8 to 20 deg/s) that arrives within 1 s is not interrupted either", () => {
+  for (const fps of [10, 15, 30, 60, 90])
+    for (const degS of [8, 12, 16, 20]) {
+      // 25 degrees off at the start; the head enters the 10 degree cone 0.6 s after the wait ends.
+      const r = firstCue(turning(25, 0, 10.6 - 15 / degS, degS), fps)
+      assert.equal(r.cue, null, `cue at ${r.cue}: ${degS} deg/s, ${fps} fps`)
+      assert.equal(r.look.prompted, false)
+    }
+})
+
 test("a turn that stops short of the mark: the cue comes within half a second", () => {
   const stop = 9.7 + 15 / 60
   const r = firstCue(turning(40, 25, 9.9, 60))
@@ -332,7 +342,7 @@ test("a turn that stops short of the mark: the cue comes within half a second", 
 })
 
 test("a slow drift, a turn away or a long turn cannot keep the cue back", () => {
-  assert.ok(Math.abs(firstCue(turning(60, 20, 5, 6)).cue - 10) < 0.1, "drift")
+  assert.ok(Math.abs(firstCue(turning(60, 20, 5, 4)).cue - 10) < 0.1, "drift")
   assert.ok(Math.abs(firstCue(turning(20, 60, 9.7, 60)).cue - 10) < 0.1, "turn away")
   const long = firstCue(turning(74, 11, 9.5, 24)).cue
   assert.ok(long > 10.9 && long < 11.1, "1 s at the most: " + long)

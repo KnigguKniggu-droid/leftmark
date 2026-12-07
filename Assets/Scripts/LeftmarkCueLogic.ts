@@ -55,7 +55,7 @@ export interface CueConfig {
   lookHoldS: number
   /** A look counts toward a longer wait only after the head rested on the mark this long. */
   lookRestS: number
-  /** Smoothed turn speed toward the mark (a steady turn of about 25 deg/s reaches 20): a due cue is held back ... */
+  /** Smoothed turn speed toward the mark (a steady turn of about 8 deg/s passes 6): a due cue is held back ... */
   turnToMarkDegS: number
   /** ... for at most this long. */
   turnHoldMaxS: number
@@ -106,7 +106,7 @@ export const DEFAULT_CUE_CONFIG: CueConfig = {
   lookReleaseDeg: 12,
   lookHoldS: 0.25,
   lookRestS: 0.5,
-  turnToMarkDegS: 20,
+  turnToMarkDegS: 6,
   turnHoldMaxS: 1,
   chimeIntervalS: 3,
   maxChimes: 3,

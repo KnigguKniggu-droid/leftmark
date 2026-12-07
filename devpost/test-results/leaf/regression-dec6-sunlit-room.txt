@@ -545,3 +545,38 @@ Engine warnings in this window: 58 x 'SceneMaterialBatcher ... batching retries 
 00:03:05.454  OK C6 no cue at the old N (3 s) + 0.5 s
 00:03:07.944  OK C6 next cue at 5.99 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
 00:03:07.946  [ 12.278s]PASSED: c6-fading
+
+# Run 5, 2026-12-07 00:17 to 00:25, frozen build: slow turns to the mark are not interrupted (turn limit 20 -> 6 degrees per second).
+# At 00:18:52 several calls cancelled each other on the caller side (c3 had logged its clear time); c1, c3, c4 and c6 ran again from 00:23.
+
+00:17:01.687  OK 5a mark A moved by the hand drag (15.27 cm >= 2 cm)
+00:17:07.897  OK 5c look at the new spot of A cleared the cue after 0.26 s
+00:17:17.348  [ 18.559s]PASSED: c5-placing
+00:17:44.397  OK C7 real clock: cue at 5.01 s = chosen wait 5 +/- 0.5 s
+00:17:44.401  [ 24.954s]PASSED: c7-wait
+00:17:47.174  OK C8 start: marks A and B, setup closed
+00:17:49.637  OK 8a drag of mark A opened setup, markCount 2
+00:17:51.827  OK 8b Remove destroyed Mark_A, markCount 1, only B left
+00:17:52.337  OK 8b setup still visible, panel did not move held for 0.5 s (23 frames)
+00:17:52.338  OK 8c RemoveButton is shown but inactive, so it takes no pinch (no second pinch made)
+00:17:52.841  OK 8c markCount 1, setup still visible held for 0.5 s (23 frames)
+00:17:52.841  OK 8c mark B still there
+00:17:55.031  OK 8d Done closed setup, markCount 1
+00:17:57.492  OK 8e drag of mark B opened setup, markCount 1
+00:17:59.714  OK 8e last mark removed: Mark_B destroyed, markCount 0, firstRun true, hint shown
+00:18:02.207  OK 8f Add mark: mark M3 made, markCount 1, firstRun false, setup still open
+00:18:02.208  OK 8f RemoveButton takes a pinch again
+00:18:02.213  [ 15.635s]PASSED: c8-remove
+00:18:32.186  [ 27.988s]PASSED: c10-device-start
+00:18:37.335  OK C2 cue at 2.99 s = test N 3 +/- 0.5 s
+00:18:46.340  C2 chime times (s after cue start, frame-sampled): 0.00, 2.99, 5.98; cue ended after 8.99 s
+00:18:46.342  [ 12.293s]PASSED: c2-cue
+00:18:52.307  OK C3 cleared within 0.5 s (brief, no tolerance): 0.418 s
+00:23:51.075  OK C3 cleared within 0.5 s (brief, no tolerance): 0.412 s
+00:23:52.103  [  5.040s]PASSED: c3-clear
+00:24:33.276  [ 38.682s]PASSED: c4-silent
+00:24:41.884  OK C6 after 3 unprompted looks N doubled: fadedN 10 -> 20 (test N 3 -> 6 s)
+00:24:45.404  OK C6 no cue at the old N (3 s) + 0.5 s
+00:24:47.892  OK C6 next cue at 6.00 s = doubled test N 6 +/- 0.5 s (demo equivalent: 20 s)
+00:24:47.897  [ 12.300s]PASSED: c6-fading
+00:25:00.412  [  9.802s]PASSED: c1-all-well

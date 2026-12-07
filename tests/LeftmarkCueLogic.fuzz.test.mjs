@@ -283,7 +283,7 @@ function runSession(spec) {
   const hist = [] // {t,pos}
   let lastLookT = -1e9, lastCueEndT = -1e9, preN = CFG.baseNSeconds
   let dwell = 0, holdAcc = 0, inConeRun = false, nearPrev = null, tainted = false
-  let liveCnt = 0, liveN = -1
+  let liveCnt = 0, liveN = -1, liveAng = null, sinceTurn = 9
   let prevS = 0, pauseRun = 0, active = false
   const fail = (prop, msg) => ({prop, t: tE, msg, trace: trace.slice(-10)})
   const baseDt = 1 / spec.fps
@@ -393,7 +393,11 @@ function runSession(spec) {
     if (!cond || startedNow || st.cueActive || preN !== liveN) liveCnt = 0
     else liveCnt += dtE
     liveN = st.currentN
-    if (liveCnt >= st.currentN + 0.3 + 2 * dtE)
+    // While the head turns to the mark (and 0.5 s after) the engine may hold a due cue back, 1 s at the most.
+    sinceTurn = liveAng !== null && dtE > 0 && (liveAng - g.ang) / dtE >= CFG.turnToMarkDegS ? 0 : sinceTurn + dtE
+    liveAng = g.ang
+    const held = sinceTurn <= 0.5 ? CFG.turnHoldMaxS : 0
+    if (liveCnt >= st.currentN + held + 0.3 + 2 * dtE)
       return {fail: fail("LIVENESS", `no cue after ${liveCnt.toFixed(1)} s of armed, in range, still, in zone, not looking (N=${st.currentN})`), cues, frames}
 
     // --- PAUSE: brief "Outside the zone the timer pauses." (it does not say it resets)
