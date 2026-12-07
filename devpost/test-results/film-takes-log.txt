@@ -176,3 +176,32 @@ Mark B is 30 degrees left of the plate gaze (yaw; 25 degrees as a 3D angle), 110
 Right turn: 50 degrees right of the laptop gaze is 96 degrees from mark A (the quiet side starts at 75). About 14 s in the take, 11 s shown.
 The count drawn in the film is an edit, not part of the Lens. Its times come from a replay of the take through the cue code (within 0.15 s of the logged looks and cues).
 Walk-away: 130 cm back from that place is 232 cm from mark A (range limit 150 cm).
+
+# Morning takes with the lit side: Lens log, 2026-12-07 08:38 to 08:45, build 54e139d, same room, same PC clock
+Driven by scripted mouse and key input. The preview was refreshed and the start pose set with the Lens Studio MCP before each take. Wait N = 10 s. No test setting and no head-pose override.
+
+Take 1, sideboard (mark A)
+08:38:33.116 event armedChanged:A
+08:38:44.800 event cueStart:A, chime
+08:38:47.803 event chime:A
+08:38:48.307 event looked:A, cueEnd:A:look
+08:39:00.938 event looked:A (own look, no cue)
+(right turn of 50 degrees at eye level: no cue, no event)
+08:39:27.734 event armedChanged:B (walked away from mark A)
+08:39:32.053 event armedChanged:A
+08:39:43.759 event cueStart:A, chime
+08:39:46.769 event chime:A
+08:39:47.159 event looked:A, cueEnd:A:look
+
+Take 2, table (mark B), second recording, the one used (slower head turn)
+08:42:41.905 event cueStart:B, chime
+08:42:44.910 event chime:B
+08:42:46.710 event looked:B, cueEnd:B:look
+
+Take 3, setup at the table (mark B)
+08:44:25.857 to 08:44:34.446 wait set by the carer: 15, 20, 30, 45, 60, 5, 10 s
+08:44:50.415 event cueStart:B, chime
+08:44:53.420 event chime:B
+08:44:54.007 event looked:B, cueEnd:B:look
+
+Count replay of take 1 through the cue code: all seven logged events within 0.13 s.
