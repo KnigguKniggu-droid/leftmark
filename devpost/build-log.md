@@ -76,3 +76,15 @@ Decisions made during the build, with the reason. Times are CST.
 - 15:14 Decision, earlier Lens freeze: the film is required and does not exist yet. After this commit the Lens changes only for a defect seen on a take or by the user trying it by hand.
 - 15:36 First real-mouse check (second agent session): cue, drag and Add mark worked; after a drag to the right the setup panel ran out of the view. Fix: the panel opens on the left when the mark is more than 3 degrees right of the view centre. The mug hid the foot of mark A; it moved to (73, -96, -3). LEAF c1-c6 + c10 passed, Node 129 pass / 3 skipped / 0 fail.
 - 15:45 Found while testing setup by pointer: the gaze left on the mark after setup counted as a look without a cue, so three setups doubled the wait to 20 s. The first look after setup no longer counts. LEAF c1-c6 + c10 passed, Node 131 pass / 3 skipped / 0 fail. Lens name set to Leftmark. All film takes use this build.
+
+### 2026-12-06 evening: second build wave (branch dev-r2b)
+- Rule for this wave: merge only when Node and LEAF pass, the CLAD audit has no open blocker, and a person has clicked through the preview by hand. Until then the earlier build stays the entry.
+- Wait button in the carer's setup (5, 10, 15, 20, 30, 45, 60 s; one wait for the wearer, kept until the Lens restarts). The faded wait never goes above 60 s. Setup closes after 20 s without a touch (was 10). New LEAF scenario c7, test setting off, real clock: first pass with the cue at 5.10 s for a 5 s wait.
+- 18:17 LEAF c3 failed once: it looked for the bead 0.858 s after the cue start, after the 0.8 s pulse, on a PC at 96 percent CPU. The scenario now waits until bead and glow are on together. The 0.5 s limit did not change.
+- Setup panel: turns to face the head (yaw and pitch), text 62, icons 2 cm, buttons 9.5 cm apart. Order: Add mark, Done, Wait.
+- Bead 2.5 -> 3.5 cm (2 degrees at 1 m). Plate and mat darker: stand-ins add light to the preview room. Bead against its background, from preview frames: plate 1.32 times before, 1.63 now; mat 2.14; table 2.65 (the last three calculated from the bead colour measured over the plate). An even darker plate no longer read as a plate.
+- A short accidental pinch on a mark does nothing: while setup is closed a pinch counts after 3 cm or 0.5 s. Why: a pinch while eating could open setup and stop a cue. Limit: a pinch held for 0.5 s or more still counts.
+- Reviews: seven specialist reviews (legibility, contrast, sound, speed, device start, hands, test strength) and two reviewers of the pinch rule (no defects). A mutation run led to three more rule tests. Node: 156 tests, 153 pass, 0 fail, 3 skipped.
+- CLAD specs-audit-build, static mode: no blocker. One file is over the skill's 700-line limit (LeftmarkMarkController.ts, 724 lines). Accepted for now: its parts share one private record.
+- Decided against: a longer look before the cue clears. 0.5 s instead of 0.25 s would break the 0.5 s clear rule, and it still would not show that the person noticed anything.
+- Wording: "forget to look" is out. Neglect is not forgetting.
