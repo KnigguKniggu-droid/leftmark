@@ -69,7 +69,7 @@ Decisions made during the build, with the reason. Times are CST.
 
 ### 2026-12-06 15:00 CST: armed-mark margin, stand-in, setup text
 - Armed mark: held by a 10 cm margin (fe69b96). Before, two marks at nearly equal distance swapped on a 2 cm head sway and no cue fired.
-- Place setting: the voxel mesh is replaced by a smooth mesh from `tools/make_place_setting.py` (3252062). Frame v5-05.
+- Place setting: the voxel mesh is replaced by a smooth mesh from `tools/make_place_setting.py` (now `tools/make_stand_ins.py`; 3252062). Frame v5-05.
 - Setup panel: text 36/40 -> 48 (hint), 52 (buttons), 44 (note); dark slate button fill. Frame v5-06. The fill cannot darken a bright background on an additive display.
 - Code review of fe69b96 and the first-run paths (Sonnet, read-only): no serious defect. Three plausible items, open: (1) on glasses the first-run panel opens on the first frame, before the head pose may be valid; (2) a mark added from closer than 95 cm may not take over at once; (3) the zero-marks Done branch does not reopen a closed panel (test hooks only).
 - 15:14 Round 1: the first-run panel comes back to the wearer (a0f7dd1). Round 2: mark B (-15,-307) -> (-22,-290); in view before a cue at 2 % of seated head positions, was 30 %. LEAF c1-c6 + c10 passed, Node 126 pass / 3 skipped / 0 fail.
@@ -90,3 +90,4 @@ Decisions made during the build, with the reason. Times are CST.
 - Wording: "forget to look" is out. Neglect is not forgetting.
 - 18:43 to 18:48 LEAF on the evening build: all eight scenarios passed. The sessions now also use GitHub issues 1 and 2 for build status and review answers.
 - 18:57 Bead: it stays at full brightness until 85 percent of its 0.8 s travel (before: 55 percent), so it arrives before it fades (design audit, item 3). New Node test, red before the change. Compiled; c2-cue and c3-clear passed (cleared in 0.430 s); a preview frame shows the bead bright at its end point; real cue 9.98 s after arming. One c2 call timed out after the recompile; the rerun passed.
+- 19:01 Mug: the block model is replaced by a smooth mug, 8 cm wide and 9.5 cm high, from `tools/make_stand_ins.py`. It stands 3.5 cm nearer to the left end, so it covers less of the book. Stand-in only; no Lens code uses its size. Checked in a preview frame.
