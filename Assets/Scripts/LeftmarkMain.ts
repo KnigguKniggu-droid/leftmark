@@ -289,7 +289,7 @@ export class LeftmarkMain extends BaseScriptComponent {
     const searching = !!this.remember && this.remember.isSearching()
     this.firstRunPending = this.markController.getMarkIds().length === 0 && !searching
     this.startCardPending =
-      this.showStartCard &&
+      this.showStartCard !== false && // a scene saved before this input may not hold a value
       this.demoMark !== null &&
       this.caption !== null &&
       !this.markController.isDeviceStart() &&

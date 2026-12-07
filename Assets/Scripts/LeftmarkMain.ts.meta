@@ -47,6 +47,7 @@
     maxChimes: false
     nCapSeconds: false
     setupUI: false
+    showStartCard: false
     stillHoldS: false
     stillSpeedCmS: false
     testHooks: false
@@ -88,6 +89,7 @@
       logEvents: true
       firstRunDistanceCm: !<float> 70.000000
       firstRunDropCm: !<float> 15.000000
+      showStartCard: true
   ScriptTypes:
     -
       {}
@@ -127,3 +129,4 @@
     - // @input bool logEvents = true
     - '// @input float firstRunDistanceCm = 70 {"hint":"First-run setup (no marks at start): panel centre distance ahead of the head, horizontal, cm"}'
     - '// @input float firstRunDropCm = 9 {"hint":"First-run setup: panel centre below eye level, cm"}'
+    - '// @input bool showStartCard = true {"hint":"Lens Studio only: a card with Show me at the start"}'
