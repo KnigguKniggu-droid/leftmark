@@ -186,6 +186,9 @@ function pickArmedMark(
   return nearest
 }
 
+/** Used when the Inspector cap is below the Inspector wait. */
+const DEFAULT_CAP_RATIO = DEFAULT_CUE_CONFIG.nCapSeconds / DEFAULT_CUE_CONFIG.baseNSeconds
+
 /** The waits the carer can choose, s. */
 export const WAIT_STEPS_S: number[] = [5, 10, 15, 20, 30, 45, 60]
 
@@ -214,6 +217,8 @@ export class CueEngine {
   private lookStreak = 0
   /** Set while setup is open or a mark is dragged: the first look after it is the carer's and does not count for fading. */
   private setupLook = false
+  /** Longest faded wait / base wait, fixed at start so that repeated presses cannot change it. */
+  private readonly capRatio: number
 
   private secondsSinceLook = 0
   private pauseS = 0
@@ -237,6 +242,7 @@ export class CueEngine {
 
   constructor(cfg?: Partial<CueConfig>) {
     this.cfg = Object.assign({}, DEFAULT_CUE_CONFIG, cfg || {})
+    this.capRatio = this.cfg.nCapSeconds >= this.cfg.baseNSeconds ? this.cfg.nCapSeconds / this.cfg.baseNSeconds : DEFAULT_CAP_RATIO
     this.reset()
   }
 
@@ -293,10 +299,9 @@ export class CueEngine {
     const events: CueEvent[] = []
     if (!(n >= WAIT_STEPS_S[0] && n <= WAIT_STEPS_S[WAIT_STEPS_S.length - 1])) return events
     if (this.cueActive) this.endCue("reset", events)
-    const capRatio = Math.max(1, this.cfg.nCapSeconds / this.cfg.baseNSeconds)
     this.cfg.baseNSeconds = n
     this.cfg.nFloorSeconds = n
-    this.cfg.nCapSeconds = n * capRatio
+    this.cfg.nCapSeconds = n * this.capRatio
     this.fadedN = n
     this.lookStreak = 0
     this.neededSinceLook = false
