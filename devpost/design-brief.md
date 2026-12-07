@@ -12,7 +12,7 @@ The wearer stands still about 1 m from a shelf, looking for a belonging. Their h
 Second moment, same mechanism: seated at a table, the mark stands at the left edge of the place setting (not the plate rim).
 
 ## Why it belongs on glasses
-- Uses: shares your view (head direction is the only input the cue needs); draws in the world (the mark stands on the real left edge of the task); leaves your body free (both hands stay free to reach and eat).
+- Uses: shares your view (the rule that starts the cue needs only head position and direction); draws in the world (the mark stands on the real left edge of the task); leaves your body free (both hands stay free to reach and eat).
 - Why it's better than the phone or laptop version: the glasses know where the head points, so a cue can start in the centre of the wearer's view and lead to the real left edge of the task.
 
 ## Product or overlay
