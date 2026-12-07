@@ -13,7 +13,7 @@ export class LeftmarkC3ClearScenario extends Scenario {
     await freshStart()
     await faceTaskRunning()
     await waitFor((s) => s.cueActive === true, TEST_N_S + 3, "cue start")
-    await sleep(300)
+    await waitFor((s) => s.litSideCm > 10, 1.5, "lines of light on the surface")
     // The bead shows for 0.8 s of every 2 s: turn the head while it is on, also on a slow PC.
     await waitFor((s) => s.beadVisible === true && markChildEnabled("A", "Glow1"), 2.5, "bead and glow on together")
     check(state().beadVisible && markChildEnabled("A", "Glow1") && state().litSideCm > 10, "C3 cue fully on (bead, glow, lit side " + state().litSideCm.toFixed(0) + " cm) before the head turn")

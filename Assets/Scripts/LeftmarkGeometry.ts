@@ -292,3 +292,52 @@ export function sideSheet(head: Vec3, look: Vec3, right: Vec3, markBase: Vec3): 
 export function sidePoint(s: SideSheet, leftCm: number, aheadCm: number): Vec3 {
   return add(s.foot, add(scale(s.left, leftCm), scale(s.ahead, aheadCm)))
 }
+
+/** The two lines of the lit side: wide apart near the gaze, together at the foot of the mark. */
+export const SIDE_LINES = {
+  halfCm: 18, // from the middle line, where there is room
+  unknownCm: 7, // where the surface could not be measured
+  minCm: 3,
+  marginCm: 3, // stay this far inside a measured edge
+  dropCm: 2, // lower than the surface by more than this = past its edge
+  stepCm: 2,
+  steps: 11,
+  bow: 2.2
+}
+
+/**
+ * Room on one side of the middle line, cm: the last place before the surface ends.
+ * heights[i] = measured height over the surface at (i + 1) steps from the middle; null = nothing there.
+ * Higher things (a cup, a book) stand on the surface, so they count as surface. Infinity = an upright
+ * face: if nothing but that is seen from some place on, it is taken for a wall, and the surface ends there.
+ */
+export function sideRoom(heights: (number | null)[]): number {
+  let end = heights.length
+  while (end > 0 && heights[end - 1] === Infinity) end--
+  for (let i = 0; i < end; i++) {
+    const h = heights[i]
+    if (h === null || !(h >= -SIDE_LINES.dropCm)) return i * SIDE_LINES.stepCm
+  }
+  return end * SIDE_LINES.stepCm
+}
+
+export interface SideLine {
+  half: number
+  bow: number
+}
+
+/**
+ * Shape of one line. With enough room it bows out, so that things on the surface stay clear of it.
+ * Near an edge it is straight: between two points of a straight-edged or round top, a straight line stays on the top.
+ */
+export function sideLine(room: number | null): SideLine {
+  const c = SIDE_LINES
+  if (room === null) return {half: c.unknownCm, bow: 1}
+  if (room >= c.halfCm + c.marginCm) return {half: c.halfCm, bow: c.bow}
+  return {half: Math.max(c.minCm, room - c.marginCm), bow: 1}
+}
+
+/** Distance of a line from the middle line at t (0 = gaze end, 1 = foot of the mark), cm. */
+export function sideLineAt(l: SideLine, t: number): number {
+  return l.half * (1 - Math.pow(Math.max(0, Math.min(1, t)), l.bow))
+}

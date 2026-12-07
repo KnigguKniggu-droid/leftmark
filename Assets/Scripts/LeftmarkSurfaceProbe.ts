@@ -1,5 +1,5 @@
 /**
- * LeftmarkSurfaceProbe.ts — asks where the real surface under a mark is.
+ * LeftmarkSurfaceProbe.ts — asks where the real surface under a mark is, and where it ends.
  * Owns: one World Query HitTestSession. Pattern from Snap's guide (Capabilities > AR > World >
  *   World Query) and from UIKit's Frame SnappingHandler: require("LensStudio:WorldQueryModule"),
  *   HitTestSessionOptions.create(), createHitTestSessionWithOptions(), start(), hitTest(), stop().
@@ -95,6 +95,39 @@ export class SurfaceProbe {
         answered = true
         finish(null, false)
       }
+    }
+  }
+
+  /**
+   * Heights of what stands at some points of a surface, seen from the eye: cm above each point,
+   * null where the ray meets nothing (or the point is out of view), Infinity for an upright face
+   * in front of the point (a wall, the side of a cup).
+   * done is called once, when the last ray has answered. Never called if a ray throws.
+   */
+  heights(eye: SnapVec3, points: SnapVec3[], done: (heights: (number | null)[]) => void): void {
+    if (!this.session || !this.running) return
+    const out: (number | null)[] = points.map(() => null)
+    let left = points.length
+    try {
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i]
+        // Twice as far as the point, so that a ray past the edge can reach the floor.
+        const end = new vec3(2 * p.x - eye.x, 2 * p.y - eye.y, 2 * p.z - eye.z)
+        this.session.hitTest(new vec3(eye.x, eye.y, eye.z), end, (hit) => {
+          if (hit) {
+            const h = hit.position.y - p.y
+            out[i] = h > 2 && Math.abs(hit.normal.y) < 0.5 ? Infinity : h
+          }
+          if (--left > 0) return
+          try {
+            done(out)
+          } catch (e) {
+            print(LOG_TAG + " SurfaceProbe: heights step failed: " + e)
+          }
+        })
+      }
+    } catch (e) {
+      this.fail(e)
     }
   }
 

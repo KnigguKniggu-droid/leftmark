@@ -29,9 +29,11 @@ export class LeftmarkC2CueScenario extends Scenario {
     log("OK C2 bead visible within 0.3 s of cue start")
     await sleep(300)
     check(markChildEnabled("A", "Glow1"), "C2 mark A glow (Glow1) on")
-    check(state().litSideCm > 10, "C2 the surface left of the gaze is lit (" + state().litSideCm.toFixed(0) + " cm and growing)")
-    // Chime schedule: 3 chimes 3 s apart, then quiet.
     const tCue = nowS() - 0.3
+    // The lines wait for the surface measurement (0.4 to 0.7 s).
+    await waitFor((x) => x.litSideCm > 10, 1.2, "lines of light on the surface")
+    log("OK C2 lines of light on the surface left of the gaze " + (nowS() - tCue).toFixed(2) + " s after the cue start")
+    // Chime schedule: 3 chimes 3 s apart, then quiet.
     const chimeTimes: number[] = [0]
     let prev = state().totalChimes
     while (state().cueActive && nowS() - tCue < 12) {

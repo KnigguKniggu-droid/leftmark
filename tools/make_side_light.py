@@ -1,17 +1,12 @@
-"""Makes Assets/Textures/SideLight.png: the light of the lit side (512 x 256, grey = brightness).
-Left edge of the picture = gaze end, right end of the shape = the foot of the mark. Standard library only.
-Open shape: two bright soft lines start wide on both sides of the gaze line and meet at the mark.
-Between them only a faint glow, so that things on the table are not covered by the light."""
+"""Makes Assets/Textures/SideLight.png: the light of the lit side (128 x 64, grey = brightness).
+Left to right: from the gaze end (dark) toward the mark. Lower half: a soft line, across its width.
+Upper half: the faint glow between the two lines. Standard library only."""
 import math
 import struct
 import zlib
 
-W, H = 512, 256
-HALF = 0.4  # half width at the gaze end, as a part of the sheet's depth
-TIP = 0.945  # where the lines meet, as a part of the sheet's length
-CURVE = 2.2  # 1 = straight wedge; higher = stays wide longer
-LINE = 0.026  # soft half width of a line
-FILL = 0.15  # glow between the lines
+W, H = 128, 64
+GLOW = 0.15
 
 
 def smooth(x):
@@ -21,14 +16,13 @@ def smooth(x):
 
 rows = b""
 for j in range(H):
-    off = abs((j + 0.5) / H - 0.5)
+    v = 1 - (j + 0.5) / H  # 0 = bottom of the picture
+    across = GLOW if v > 0.5 else math.exp(-(((v - 0.25) / 0.1) ** 2))
+    if abs(v - 0.5) < 0.03 or v < 0.03:
+        across = min(across, GLOW)
     row = b"\x00"
     for i in range(W):
-        u = (i + 0.5) / W
-        half = HALF * (1 - min(1.0, u / TIP) ** CURVE)
-        line = math.exp(-(((off - half) / LINE) ** 2))
-        inside = FILL * smooth((half - off) / 0.08 + 0.5)
-        g = round(255 * max(line, inside) * smooth(u / 0.3) * smooth((TIP + 0.03 - u) / 0.03))
+        g = round(255 * across * smooth((i + 0.5) / W / 0.3))
         row += bytes((g, g, g))
     rows += row
 
