@@ -1,10 +1,8 @@
-<!-- [FILL] marks a value that is still owed. Replace or remove every one before the repo goes public. -->
-
 # Leftmark
 
 **A look-left reminder for SPECS.** For a person with left-sided spatial neglect after a stroke: a thin mark of light stands on the left edge of the task, and the glasses stay silent until the wearer has gone too long without turning their head to it.
 
-Film (under 3 minutes): [FILL: YouTube link]
+Film (under 3 minutes): link follows.
 Design brief (written before the build): [`devpost/design-brief.md`](devpost/design-brief.md)
 
 ## The moment it is for
@@ -41,7 +39,6 @@ Leftmark borrows the idea of two published rehabilitation practices. It is not a
 - Frame rate was not measured, in the preview or on glasses.
 - The setup panel's text has no backing. On a bright wall it may be hard to read. Not tested on glasses.
 - Surface settling (a dropped or added mark settles onto the surface under it) was run in the Lens Studio preview only. On glasses, a low drop can settle on the floor: the world hit test cannot tell the floor from a table. "Add mark" from the start pose cannot settle: its base is too far above the sideboard top and outside its edge. Show "Add mark" from the shelf pose.
-- I have no clinical training. [FILL or delete: one line about who made this]
 
 ## Run it
 1. Lens Studio **5.25.1** or later. **Clone or unzip into a short folder such as `C:\leftmark`, or run `git config --global core.longpaths true` before cloning.** The LEAF plugin under `Plugins/` has paths up to 147 characters, and a deep folder fails on Windows with "Filename too long".
