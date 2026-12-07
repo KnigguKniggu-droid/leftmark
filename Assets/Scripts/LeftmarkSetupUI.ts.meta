@@ -66,7 +66,7 @@
     -
       {}
   InputLines:
-    - '// @ui {"widget":"label", "label":"Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 12 cm apart."}'
+    - '// @ui {"widget":"label", "label":"Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 9.5 cm apart. The panel scale follows the distance."}'
     - '// @input float buttonWidthCm = 16 {"hint":"Button width in cm (min 8)"}'
     - '// @input float buttonHeightCm = 7 {"hint":"Button height in cm (min 6.5)"}'
     - '// @ui {"widget":"label", "label":"Superseded by the distance-scaled placement below (kept so the saved scene still loads; not read)."}'
@@ -75,8 +75,8 @@
     - '// @input float towardOffsetCm = 4 {"hint":"NOT USED any more. See refTowardCm."}'
     - '// @ui {"widget":"label", "label":"Placement relative to the active mark, defined at the reference distance (cm). Offsets and scale grow in proportion to the head-to-mark distance, so the panel keeps the same visual angle."}'
     - '// @input float refDistanceCm = 100 {"hint":"Head-to-mark distance at which the offsets below apply (scale = distance / this)"}'
-    - "// @input float refRightCm = 12 {\"hint\":\"Offset to the wearer's right of the mark, at the reference distance. Panel centre; far edge = this + half the button width\"}"
-    - '// @input float panelUpCm = 15 {"hint":"Height of the panel centre above the mark base. NOT scaled with distance: 15 = the middle of the 30 cm upright mark, so the panel stays centred on the head-to-mark line"}'
+    - "// @input float refRightCm = 14 {\"hint\":\"Offset to the wearer's right of the mark, at the reference distance. Panel centre; far edge = this + half the button width\"}"
+    - '// @input float panelUpCm = 21 {"hint":"Height of the panel centre above the mark base. NOT scaled with distance. 21 keeps the lowest button above the table top"}'
     - '// @input float refTowardCm = 4 {"hint":"Offset from the mark toward the wearer, at the reference distance"}'
     - '// @input float minDistanceCm = 40 {"hint":"Distance is clamped to this range before scaling (cm)"}'
     - '// @input float maxDistanceCm = 200 {"hint":"Distance is clamped to this range before scaling (cm)"}'

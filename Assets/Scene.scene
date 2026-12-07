@@ -1486,8 +1486,6 @@
     upOffsetCm: true
     towardOffsetCm: true
     refDistanceCm: true
-    refRightCm: true
-    panelUpCm: true
     refTowardCm: true
     minDistanceCm: true
     maxDistanceCm: true
@@ -1502,8 +1500,8 @@
       upOffsetCm: !<float> 28.000000
       towardOffsetCm: !<float> 4.000000
       refDistanceCm: !<float> 100.000000
-      refRightCm: !<float> 12.000000
-      panelUpCm: !<float> 15.000000
+      refRightCm: !<float> 14.000000
+      panelUpCm: !<float> 21.000000
       refTowardCm: !<float> 4.000000
       minDistanceCm: !<float> 40.000000
       maxDistanceCm: !<float> 200.000000

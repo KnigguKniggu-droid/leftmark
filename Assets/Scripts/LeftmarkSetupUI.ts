@@ -6,8 +6,8 @@
 // (its base). This module applies the offset itself: wearer-right `refRightCm`,
 // `refTowardCm` toward `faceTowardWorldPos` (the wearer's head), both scaled by
 // k = clamp(head-to-mark distance, 40..200 cm) / 100 (the panel scale is k too), and up
-// `panelUpCm` (NOT scaled: the middle of the mark),
-// and turns yaw-only so the content faces the head.
+// `panelUpCm` (NOT scaled: a little above the middle of the mark),
+// and turns (yaw and pitch, no roll) so the content faces the head.
 //
 // Structure: the script's own SceneObject (authored root "LeftmarkSetupUI") must stay
 // ENABLED. All visible content lives under one child "SetupContent", which hideSetup()
@@ -16,7 +16,7 @@
 //
 // First-run setup (no marks yet, e.g. a start on glasses): showFirstRun(panelCentre, head)
 // places the panel centre at a given point (no mark offsets), with the same distance scale
-// and yaw-only facing, and shows one hint line above the buttons: FIRST_RUN_HINT. The hint
+// and the same facing, and shows one hint line above the buttons: FIRST_RUN_HINT. The hint
 // is the first item of the column; it is disabled (and left out of the layout) at all other
 // times. The Wait button is the reverse: off while the hint is on. The hint
 // turns off with setHintVisible(false) (LeftmarkMain, after the first mark) and with
@@ -39,7 +39,7 @@ export const FIRST_RUN_HINT = "Look at the left edge of the task, then Add mark.
 
 @component
 export class LeftmarkSetupUI extends BaseScriptComponent {
-  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 12 cm apart.")
+  @ui.label("Targets (cm). Minimums are enforced: 8 x 6.5 cm, centres 9.5 cm apart. The panel scale follows the distance.")
   @input
   @hint("Button width in cm (min 8)")
   buttonWidthCm: number = 16
@@ -68,11 +68,11 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   @input
   @hint("Offset to the wearer's right of the mark, at the reference distance. Panel centre; far edge = this + half the button width")
-  refRightCm: number = 12
+  refRightCm: number = 14
 
   @input
-  @hint("Height of the panel centre above the mark base. NOT scaled with distance: 15 = the middle of the 30 cm upright mark, so the panel stays centred on the head-to-mark line")
-  panelUpCm: number = 15
+  @hint("Height of the panel centre above the mark base. NOT scaled with distance. 21 keeps the lowest button above the table top")
+  panelUpCm: number = 21
 
   @input
   @hint("Offset from the mark toward the wearer, at the reference distance")
@@ -94,13 +94,17 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
   // Fixed look constants (not builder-facing).
   private readonly textColor: vec4 = new vec4(0.92, 0.95, 0.98, 1)
   private readonly idleBorderColor: vec4 = new vec4(0.62, 0.7, 0.74, 1)
-  private readonly buttonTextSize: number = 52
+  private readonly buttonTextSize: number = 62
+  private readonly buttonIconCm: number = 2
+  /** Largest tilt toward the head (rad, 45 degrees). */
+  private readonly maxPitchRad: number = Math.PI / 4
   private readonly hintTextSize: number = 48
   /** Button fill: dark slate, but not black (black is transparent on an additive display). */
   private readonly buttonFillColor: vec4 = new vec4(0.1, 0.16, 0.19, 1)
   /** Room for the hint at its text size: up to three wrapped lines. */
   private readonly hintHeightCm: number = 6.5
-  private readonly minCentreSpacingCm: number = 12
+  /** 2.5 cm between 7 cm buttons = 1.4 degrees at any distance (Snap asks for 1 degree). */
+  private readonly minCentreSpacingCm: number = 9.5
 
   // ---- Public events (ui_api) ----
   private readonly addMarkEvent: Event<void> = new Event<void>()
@@ -179,7 +183,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
 
   /**
    * First-run setup: panel CENTRE at panelCentreWorldPos (no mark offsets), scaled by the
-   * head distance like the normal panel, yaw-only facing the head, hint line on.
+   * head distance like the normal panel, facing the head, hint line on.
    */
   public showFirstRun(panelCentreWorldPos: vec3, faceTowardWorldPos: vec3): void {
     if (!this.sceneObject.enabled) {
@@ -338,6 +342,7 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     const content = icon
       ? addContentToElement(obj, {text: label, leadingIcon: icon, textSize: this.buttonTextSize})
       : addContentToElement(obj, {text: label, textSize: this.buttonTextSize})
+    content.leadingIconSize = this.buttonIconCm
     content.useTextColorOverride = true
     content.textColorOverride = this.textColor
     button.onTriggerUp.add(() => {
@@ -413,13 +418,13 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     // Distance-scaled placement. k = clamp(|head - mark|, min, max) / refDistance.
     // Scale, right and toward are multiplied by k, so the panel width and its sideways
     // angle from the head-to-mark line are the same at any distance. The up offset is
-    // fixed (the mark is a fixed-size object), which keeps the panel centred on the
-    // mark's middle: vertical extent is +-atan(15.5 k / d) = +-8.8 deg at any d.
+    // fixed (the mark is a fixed-size object): the panel centre is 6 cm above the middle of the
+    // 30 cm mark, so the lowest button clears the table. Half height: atan(13 k / d) = 7.4 deg.
     const k = this.scaleFor(faceTowardWorldPos.sub(markWorldPos).length)
 
     const pos = markWorldPos
-      .add(right.uniformScale(this.num(this.refRightCm, 12) * k * side))
-      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 15)))
+      .add(right.uniformScale(this.num(this.refRightCm, 14) * k * side))
+      .add(vec3.up().uniformScale(this.num(this.panelUpCm, 21)))
       .add(toWearer.uniformScale(this.num(this.refTowardCm, 4) * k))
 
     this.applyPose(pos, faceTowardWorldPos, toWearer, k)
@@ -449,9 +454,12 @@ export class LeftmarkSetupUI extends BaseScriptComponent {
     t.setWorldPosition(pos)
     t.setWorldScale(new vec3(k, k, k))
 
-    // Yaw-only: rotate local +Z (UI front) toward the wearer.
+    // Turn local +Z (UI front) to the wearer: yaw, then pitch, so that a panel on a low table
+    // leans back and its lower buttons are not squashed. No roll.
     const face = new vec3(faceTowardWorldPos.x - pos.x, 0, faceTowardWorldPos.z - pos.z)
     const yaw = face.length < 0.001 ? Math.atan2(toWearer.x, toWearer.z) : Math.atan2(face.x, face.z)
-    t.setWorldRotation(quat.fromEulerAngles(0, yaw, 0))
+    const up = Math.atan2(faceTowardWorldPos.y - pos.y, Math.max(1, face.length))
+    const pitch = Math.max(-this.maxPitchRad, Math.min(this.maxPitchRad, up))
+    t.setWorldRotation(quat.fromEulerAngles(0, yaw, 0).multiply(quat.fromEulerAngles(-pitch, 0, 0)))
   }
 }
